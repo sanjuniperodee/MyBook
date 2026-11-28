@@ -34,6 +34,13 @@ export const reads = {
     return { report, links, waNumber, spendRows, targets };
   }),
 
+  /** Вкладка «Лендинг» страницы «Ссылки и каналы»: заходы, нажатия WhatsApp и заявки с рекламного лендинга. Права — как у страницы. */
+  "pages.marketingLanding": op([], z.object({ p: z.string().max(20).optional(), from: z.string().max(10).optional(), to: z.string().max(10).optional() }), async (q, staff) => {
+    if (!can(staff, "analytics.view") && !can(staff, "promo.manage")) return null;
+    const report = await container().marketing.landing.report({ preset: q.p, from: q.from, to: q.to });
+    return { ...report, canLabel: can(staff, "promo.manage") };
+  }),
+
   "pages.team": op(["team.manage"], none, async () => {
     const [roles, members] = await Promise.all([container().access.queries.roles(), container().access.queries.team()]);
     return { roles, members };

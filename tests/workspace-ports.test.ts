@@ -102,9 +102,11 @@ describe("sales: настройки и график", () => {
 
 describe("marketing: настройки", () => {
   it("предел скидки — число (пусто — 0); номер WhatsApp — цифры из настроек, иначе из контактов сайта", async () => {
-    const settings = new MemSettings<"crm.maxDiscount" | "crm.whatsappNumber">();
+    const settings = new MemSettings<"crm.maxDiscount" | "crm.whatsappNumber" | "marketing.adLabels">();
     const s = crmMarketingSettings(settings);
-    expect([await s.maxDiscount(), await s.whatsappNumber()]).toEqual([0, "77000000000"]);
+    expect([await s.maxDiscount(), await s.whatsappNumber(), await s.adLabels()]).toEqual([0, "77000000000", {}]);
+    settings.values.set("marketing.adLabels", '{"120252037946190026":" Новый год ","bad id":"x","1":""}');
+    expect(await s.adLabels()).toEqual({ "120252037946190026": "Новый год" });
     settings.values.set("crm.maxDiscount", "15");
     settings.values.set("crm.whatsappNumber", "+7 (701) 123-45-67");
     expect([await s.maxDiscount(), await s.whatsappNumber()]).toEqual([15, "77011234567"]);

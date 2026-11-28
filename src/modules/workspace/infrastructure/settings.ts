@@ -114,6 +114,8 @@ export const settingDefs = {
   "crm.maxDiscount": { default: "15" },
   /** Номер WhatsApp магазина: рекламные ссылки «написать в WhatsApp» и контакты сайта (футер, сертификат, оплата); пусто — заглушка из config/site.ts. */
   "crm.whatsappNumber": {},
+  /** Подписи объявлений Meta в отчёте «Лендинг» («Ссылки и каналы»): JSON { id объявления: название }. */
+  "marketing.adLabels": { default: "{}" },
   /** Бот-автоответчик: off | fallback (если менеджер не ответил за N минут) | off_hours | always — по умолчанию (docs/features/bot-autoresponder.md). */
   "bot.mode": { default: "always" },
   /** Настройки бота: JSON BotConfig (каналы, вопросы и тексты ru/kk, частые вопросы, акция); старый { greeting, questions: [{ text, field }], finish } тоже читается. */

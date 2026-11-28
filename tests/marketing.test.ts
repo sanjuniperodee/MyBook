@@ -82,7 +82,7 @@ describe("короткие ссылки", () => {
       { load: async () => ({ locale: "ru", order: null, book: null }) },
       { issuePersonal: async () => null },
       () => "MB-TEST",
-      { maxDiscount: async () => 15, whatsappNumber: async () => "77010000000" },
+      { maxDiscount: async () => 15, whatsappNumber: async () => "77010000000", adLabels: async () => ({}) },
       { appUrl: "https://mybook.kz", link: (p) => `https://mybook.kz${p}`, formatDate: (d) => d.toISOString() },
       { now: () => now },
     );
@@ -103,7 +103,7 @@ describe("предложения из чата", () => {
       { load: async () => ({ locale: "kk", order: null, book: { id: "b1", title: "Анаға" } }) },
       { issuePersonal: async (i) => (issued.push(i), { code: i.code, expiresAt: now }) },
       () => "MB-ABC123",
-      { maxDiscount: async () => 15, whatsappNumber: async () => "" },
+      { maxDiscount: async () => 15, whatsappNumber: async () => "", adLabels: async () => ({}) },
       { appUrl: "https://mybook.kz", link: (p, l) => `https://mybook.kz/${l}${p}`, formatDate: () => "02.10.2026" },
       { now: () => now },
     );

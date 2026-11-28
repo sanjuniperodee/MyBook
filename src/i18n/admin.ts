@@ -35,6 +35,8 @@ export const admin = {
   invalidTransition: "Такой переход статуса невозможен",
   staffNotFound: "Ответственным может быть только сотрудник CRM",
   promoExists: "Такой промокод уже есть",
+  adIdInvalid: "Неверный номер объявления",
+  adLabelTooLong: (max: number) => `Название — до ${max} знаков`,
   sellerNameInvalid: "Юр. название — до 120 знаков",
   sellerBinInvalid: "БИН — 12 цифр, не нули",
   sellerPhoneInvalid: "Телефон — 10–15 цифр в международном формате, не заглушка +7 700 000 00 00",

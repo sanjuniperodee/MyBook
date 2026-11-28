@@ -1,5 +1,5 @@
 import type { Locale } from "@/i18n/config";
-import type { ClickRow, ClientRow, DealRow, LandingMatch, LandingVisit, SpendRow, TrackedLink } from "../domain";
+import type { ClickRow, ClientRow, DealRow, LandingMatch, LandingReportRow, LandingVisit, SpendRow, TrackedLink } from "../domain";
 
 export interface ReportSource {
   /** since — null за всё время. */
@@ -40,6 +40,8 @@ export type PromoCodeGenerator = () => string;
 export interface MarketingSettings {
   maxDiscount(): Promise<number>;
   whatsappNumber(): Promise<string>;
+  /** Подписи объявлений Meta в отчёте «Лендинг»: id объявления → название (сотрудники подписывают сами). */
+  adLabels(): Promise<Record<string, string>>;
 }
 
 export interface AppLinks {
@@ -84,4 +86,9 @@ export interface LandingVisitRepository {
    * код в сообщении надёжнее прежней догадки по времени. false — не привязали.
    */
   claim(id: string, conversationId: string, match: LandingMatch, at: Date, onlyFree: boolean): Promise<boolean>;
+}
+
+/** Переходы на лендинг за период (по времени захода) — с диалогом, сделкой, оплатой и первым сообщением клиента. */
+export interface LandingReportSource {
+  rows(from: Date, to: Date): Promise<LandingReportRow[]>;
 }

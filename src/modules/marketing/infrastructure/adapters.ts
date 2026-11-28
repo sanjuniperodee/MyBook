@@ -7,9 +7,10 @@ import type { SettingsReader } from "@/shared/application";
 import { appLink } from "@/shared/infrastructure/mail";
 import { normalizePhone } from "@/shared/domain/phone";
 import type { AppLinks, MarketingSettings } from "../application";
+import { parseAdLabels } from "../domain";
 
-/** Настройки CRM, которые читает маркетинг: предел скидки из чата и номер WhatsApp для рекламных ссылок. */
-export type MarketingSettingKey = "crm.maxDiscount" | "crm.whatsappNumber";
+/** Настройки CRM, которые читает маркетинг: предел скидки из чата, номер WhatsApp для рекламных ссылок, подписи объявлений Meta. */
+export type MarketingSettingKey = "crm.maxDiscount" | "crm.whatsappNumber" | "marketing.adLabels";
 
 export const crmMarketingSettings = (settings: SettingsReader<MarketingSettingKey>): MarketingSettings => ({
   maxDiscount: async () => Number(await settings.get("crm.maxDiscount")) || 0,
@@ -18,6 +19,7 @@ export const crmMarketingSettings = (settings: SettingsReader<MarketingSettingKe
     const fromSettings = normalizePhone(await settings.get("crm.whatsappNumber"));
     return fromSettings || site.contacts.whatsapp.replace(/\D/g, "");
   },
+  adLabels: async () => parseAdLabels(await settings.get("marketing.adLabels")),
 });
 
 export const personalPromoCode = () => `MB-${randomBytes(4).toString("hex").toUpperCase().slice(0, 6)}`;

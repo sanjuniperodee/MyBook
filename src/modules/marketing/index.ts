@@ -2,7 +2,7 @@ import type { Clock, SettingsReader } from "@/shared/application";
 import { storeTimeZone } from "@/shared/domain/time";
 import { LandingService, MarketingService, type PromoIssuer } from "./application";
 import { crmMarketingSettings, personalPromoCode, siteLinks, type MarketingSettingKey } from "./infrastructure/adapters";
-import { drizzleClientContext, drizzleLandingVisits, drizzleLinks, drizzleSpend, sqlReportSource } from "./infrastructure/persistence";
+import { drizzleClientContext, drizzleLandingVisits, drizzleLinks, drizzleSpend, sqlLandingReport, sqlReportSource } from "./infrastructure/persistence";
 
 export { type VisitAttribution } from "./application";
 export { conversion, costPerLead, romi, type ChatOffers, type OfferRequest, type Report } from "./domain";
@@ -17,7 +17,8 @@ export class MarketingModule {
   readonly landing: LandingService;
 
   constructor(deps: { clock: Clock; promos: PromoIssuer; settings: SettingsReader<MarketingSettingKey> }) {
-    this.service = new MarketingService(sqlReportSource, drizzleLinks, drizzleClientContext, deps.promos, personalPromoCode, crmMarketingSettings(deps.settings), siteLinks, deps.clock);
-    this.landing = new LandingService(drizzleLandingVisits, deps.clock, storeTimeZone);
+    const settings = crmMarketingSettings(deps.settings);
+    this.service = new MarketingService(sqlReportSource, drizzleLinks, drizzleClientContext, deps.promos, personalPromoCode, settings, siteLinks, deps.clock);
+    this.landing = new LandingService(drizzleLandingVisits, deps.clock, storeTimeZone, sqlLandingReport, () => settings.adLabels());
   }
 }

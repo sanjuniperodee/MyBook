@@ -7,6 +7,7 @@ import { admin } from "@/i18n/admin";
 import { BAD_FORM, textForm, uuid } from "@/server/input";
 import { channels } from "@/shared/domain/channels";
 import { zonedDay } from "@/shared/domain/time";
+import { AD_LABEL_MAX, isAdId, parseAdLabels, withAdLabel } from "@/modules/marketing/domain";
 
 export type LinkState = { ok?: string; error?: string; slug?: string };
 
@@ -97,4 +98,21 @@ export async function saveWhatsappNumberAction(_: LinkState, form: FormData): Pr
   await saveSettings({ "crm.whatsappNumber": number }, staff.user.id);
   await audit(staff, "settings.update", "settings", "crm.whatsappNumber", { from: before, to: number });
   return { ok: "Сохранено" };
+}
+
+const adLabelSchema = z.object({ adId: z.string().trim().refine(isAdId, admin.adIdInvalid), name: z.string().trim().max(AD_LABEL_MAX, admin.adLabelTooLong(AD_LABEL_MAX)) });
+
+/**
+ * Подпись объявления Meta в отчёте «Лендинг»: Meta передаёт в адрес только номер объявления, название сотрудник пишет
+ * сам. Пустое название снимает подпись. Право «Промокоды и ссылки» (как у рекламных ссылок), изменение — в журнал.
+ */
+export async function saveAdLabelAction(input: z.input<typeof adLabelSchema>): Promise<{ ok: true } | { ok: false; error: string }> {
+  const staff = await assertStaff("promo.manage");
+  const parsed = adLabelSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const { adId, name } = parsed.data;
+  const before = parseAdLabels(await getSetting("marketing.adLabels"));
+  await saveSettings({ "marketing.adLabels": JSON.stringify(withAdLabel(before, adId, name)) }, staff.user.id);
+  await audit(staff, "settings.update", "settings", "marketing.adLabels", { adId, from: before[adId] ?? "", to: name });
+  return { ok: true };
 }

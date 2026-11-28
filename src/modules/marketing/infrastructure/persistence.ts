@@ -3,7 +3,7 @@ import { and, asc, desc, eq, gte, isNotNull, isNull, lte, sql } from "drizzle-or
 import { books, crmLinkClicks, crmLinks, landingVisits, marketingSpend, orders, users } from "@/shared/infrastructure/db/schema";
 import { executor } from "@/shared/infrastructure/database";
 import { zonedDay } from "@/shared/domain/time";
-import type { ClientContext, LandingVisitRepository, LinkRepository, ReportSource, SpendRepository } from "../application";
+import type { ClientContext, LandingReportSource, LandingVisitRepository, LinkRepository, ReportSource, SpendRepository } from "../application";
 
 /** Заказ клиента (алиас o) оплачен по paid_at и не отменён — выручка канала; не isPaid() из ordering (тот — по статусу). */
 const paidAndNotCancelled = sql`o.paid_at is not null and o.status <> 'cancelled'`;
@@ -147,5 +147,75 @@ export const drizzleLandingVisits: LandingVisitRepository = {
       .where(onlyFree ? and(eq(landingVisits.id, id), isNull(landingVisits.conversationId)) : eq(landingVisits.id, id))
       .returning({ id: landingVisits.id });
     return rows.length > 0;
+  },
+};
+
+/**
+ * Переходы на лендинг за период по времени захода: диалог (имя, номер), сделка с оплатой (платежи за вычетом возвратов
+ * или оплаченный заказ), первое входящее сообщение после нажатия (диалог мог быть и раньше — тогда это сообщение, по
+ * которому CRM связала заявку). Индекс по created_at не нужен: переходов — сотни в день.
+ */
+export const sqlLandingReport: LandingReportSource = {
+  async rows(from, to) {
+    const r = await executor().execute<{
+      id: string;
+      utm_source: string;
+      utm_campaign: string;
+      utm_content: string;
+      ad_id: string;
+      creative: string;
+      in_app: string;
+      created_at: string | Date;
+      clicked_at: string | Date | null;
+      conversation_id: string | null;
+      match: "code" | "time" | null;
+      contact_name: string | null;
+      phone: string | null;
+      deal_id: string | null;
+      deal_number: number | null;
+      paid: boolean | null;
+      first_text: string | null;
+      first_at: string | Date | null;
+    }>(sql`
+      select v.id, v.utm_source, v.utm_campaign, v.utm_content, v.ad_id, v.creative, v.in_app, v.created_at, v.clicked_at,
+        v.conversation_id, v.match,
+        coalesce(nullif(d.contact_name, ''), c.contact_name) as contact_name,
+        coalesce(nullif(d.contact_phone, ''), case when c.chat_id ~ '^[0-9]{10,15}$' then c.chat_id end) as phone,
+        d.id as deal_id, d.number as deal_number,
+        (coalesce((select sum(case when p.kind = 'refund' then -p.amount else p.amount end) from crm_payments p where p.deal_id = d.id), 0) > 0
+          or exists (select 1 from orders o where o.id = d.order_id and ${paidAndNotCancelled})) as paid,
+        m.text as first_text, m.created_at as first_at
+      from landing_visits v
+      left join crm_conversations c on c.id = v.conversation_id
+      left join crm_deals d on d.id = c.deal_id
+      left join lateral (
+        select x.text, x.created_at from crm_messages x
+        where x.conversation_id = v.conversation_id and x.direction = 'in' and x.deleted_at is null
+          and x.created_at >= coalesce(v.clicked_at, v.created_at) - interval '1 minute'
+        order by x.created_at limit 1
+      ) m on v.conversation_id is not null
+      where v.created_at >= ${from.toISOString()}::timestamptz and v.created_at < ${to.toISOString()}::timestamptz
+      order by v.created_at`);
+    const date = (v: string | Date) => (v instanceof Date ? v : new Date(v));
+    return r.rows.map((x) => ({
+      id: x.id,
+      utmSource: x.utm_source,
+      utmCampaign: x.utm_campaign,
+      utmContent: x.utm_content,
+      adId: x.ad_id,
+      creative: x.creative,
+      inApp: x.in_app,
+      createdAt: date(x.created_at),
+      clickedAt: x.clicked_at ? date(x.clicked_at) : null,
+      conversationId: x.conversation_id,
+      match: x.match,
+      contactName: x.contact_name ?? "",
+      phone: x.phone ?? "",
+      dealId: x.deal_id,
+      dealNumber: x.deal_number,
+      paid: !!x.paid,
+      firstMessage: x.first_text ?? "",
+      firstMessageAt: x.first_at ? date(x.first_at) : null,
+    }));
   },
 };

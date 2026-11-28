@@ -16,7 +16,7 @@ vi.mock("@/modules/workspace", () => ({
 }));
 vi.mock("@/server/container", () => ({ container: () => ({}) }));
 
-const { saveWhatsappNumberAction } = await import("@/server/crm-actions/marketing");
+const { saveAdLabelAction, saveWhatsappNumberAction } = await import("@/server/crm-actions/marketing");
 const { crmMarketingSettings } = await import("@/modules/marketing/infrastructure/adapters");
 const { admin } = await import("@/i18n/admin");
 
@@ -52,5 +52,28 @@ describe("WhatsApp магазина в «Маркетинге»", () => {
   it("номер, сохранённый раньше как 87011234567, рекламные ссылки и /love читают как 77011234567", async () => {
     const settings = crmMarketingSettings({ get: async () => "87011234567", getMany: async () => ({}) as never });
     expect(await settings.whatsappNumber()).toBe("77011234567");
+  });
+});
+
+describe("подпись объявления Meta в отчёте «Лендинг»", () => {
+  beforeEach(() => {
+    w.stored = {};
+    w.audits = [];
+    w.perms = [];
+  });
+
+  it("по праву «Промокоды и ссылки», в настройку marketing.adLabels и в журнал; пустое название снимает подпись", async () => {
+    expect(await saveAdLabelAction({ adId: "120252037946190026", name: " Новый год " })).toEqual({ ok: true });
+    expect(w.perms).toEqual(["promo.manage"]);
+    expect(JSON.parse(w.stored["marketing.adLabels"])).toEqual({ "120252037946190026": "Новый год" });
+    expect(w.audits[0]).toEqual(["settings.update", "settings", "marketing.adLabels", { adId: "120252037946190026", from: "", to: "Новый год" }]);
+    expect(await saveAdLabelAction({ adId: "120252037946190026", name: "" })).toEqual({ ok: true });
+    expect(JSON.parse(w.stored["marketing.adLabels"])).toEqual({});
+  });
+
+  it("неверный номер объявления и длинное название — ошибка, настройка не меняется", async () => {
+    expect(await saveAdLabelAction({ adId: "id с пробелом", name: "x" })).toEqual({ ok: false, error: admin.adIdInvalid });
+    expect(await saveAdLabelAction({ adId: "1", name: "x".repeat(81) })).toEqual({ ok: false, error: admin.adLabelTooLong(80) });
+    expect(w.stored["marketing.adLabels"]).toBeUndefined();
   });
 });

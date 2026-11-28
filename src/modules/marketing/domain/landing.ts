@@ -39,10 +39,10 @@ export function visitAttribution(v: Pick<LandingVisit, "landing" | "utmSource" |
 }
 
 /**
- * Тестовый переход сотрудника: креатив `?c=lp-check…`, `?c=test…` (или такая же метка кампании). По времени к заявке
+ * Тестовый переход сотрудника: креатив `?c=lp-check…`, `?c=test…` (или такая же метка кампании; креатив хранится и при метках Meta). По времени к заявке
  * клиента не привязывается — 27.11 тестовые нажатия при проверке лендинга «достались» двум настоящим клиентам.
  */
-export const isTestVisit = (v: Partial<Pick<LandingVisit, "utmCampaign">>) => /^(lp-?check|test)/i.test((v.utmCampaign ?? "").trim());
+export const isTestVisit = (v: Partial<Pick<LandingVisit, "utmCampaign" | "creative">>) => [v.utmCampaign, v.creative].some((x) => /^(lp-?check|test)/i.test((x ?? "").trim()));
 
 /**
  * Стандартный текст кнопки WhatsApp в самом объявлении Meta (Click-to-WhatsApp): человек пришёл из рекламы напрямую,
@@ -58,7 +58,7 @@ export const isMetaAdDefaultText = (text: string) => META_AD_DEFAULT_TEXTS.inclu
  * Переход для нового диалога без кода: ближайшее к первому сообщению нажатие WhatsApp, ещё ни к кому не привязанное,
  * в окне [сообщение − 10 мин, сообщение + 1 мин], кроме тестовых (isTestVisit). Нет такого — null.
  */
-export function nearestFreeClick<T extends Pick<LandingVisit, "clickedAt" | "conversationId"> & Partial<Pick<LandingVisit, "utmCampaign">>>(visits: T[], at: Date): T | null {
+export function nearestFreeClick<T extends Pick<LandingVisit, "clickedAt" | "conversationId"> & Partial<Pick<LandingVisit, "utmCampaign" | "creative">>>(visits: T[], at: Date): T | null {
   const t = at.getTime();
   let best: T | null = null;
   let bestGap = Infinity;
