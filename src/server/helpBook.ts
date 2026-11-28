@@ -393,7 +393,10 @@ export function bookEditor(bookId: string, userId: string): HelpBookEditor {
 /** Номера заказов в тексте обращения: «ордер 106», «заказ №107», «order 124», «N124», «тапсырыс 93». */
 export function orderNumbersIn(text: string): number[] {
   const out = new Set<number>();
-  for (const m of text.matchAll(/(?:ордер\w*|order\w*|заказ\w*|тапсырыс\w*|номер\w*|№|\bN)\s*(?:№|N|#)?\s*(\d{2,6})\b/giu)) out.add(Number(m[1]));
+  // «обращение N44», «тикет 12», «запрос №3» — номер обращения, а не заказа: убрать до поиска (28.11 «обращение N44»
+  // нашло книгу заказа №44).
+  text = text.replace(/(?:обращени\p{L}*|өтініш\p{L}*|тикет\p{L}*|ticket\p{L}*|запрос\p{L}*)\s*(?:№|N|#)?\s*\d{1,6}\b/giu, " ");
+  for (const m of text.matchAll(/(?:ордер\p{L}*|order\p{L}*|заказ\p{L}*|тапсырыс\p{L}*|номер\p{L}*|№|\bN)\s*(?:№|N|#)?\s*(\d{2,6})\b/giu)) out.add(Number(m[1]));
   for (const m of text.matchAll(/\b(\d{2,6})\s*(?:ордер|order|заказ)/giu)) out.add(Number(m[1]));
   return [...out];
 }

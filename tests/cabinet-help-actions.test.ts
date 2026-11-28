@@ -489,6 +489,10 @@ describe("правки помощника: обращения в поддерж�
     const { orderNumbersIn, phonesIn } = await import("@/server/helpBook");
     expect(orderNumbersIn("Готовый заказ 106 ордер убери там название книги")).toEqual([106]);
     expect(orderNumbersIn("Клиентка Айгерим, под номером 107 order")).toEqual([107]);
+    expect(orderNumbersIn("обращение N44, а какое сообщение приветственное она удалила")).toEqual([]);
+    expect(orderNumbersIn("см. тикет 12 и запрос №3, заказ 132")).toEqual([132]);
+    expect(orderNumbersIn("в заказе №132 и у ордера 106")).toEqual([132, 106]);
+    expect(orderNumbersIn("тапсырысы 127 бойынша")).toEqual([127]);
     expect(orderNumbersIn("Ордер N124, есть полупустые страницы такие как 8,10,11")).toEqual([124]);
     expect(orderNumbersIn("заказ №93")).toEqual([93]);
     expect(orderNumbersIn("фото на 23странице можешь чуть ниже")).toEqual([]);
