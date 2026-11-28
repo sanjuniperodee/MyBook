@@ -25,6 +25,7 @@ const input = (p: Partial<LandingVisitInput> = {}): LandingVisitInput => ({
   adsetId: "",
   adId: "",
   placement: "",
+  creative: "",
   referrer: "",
   userAgent: IG_IPHONE,
   device: "iphone",
@@ -78,9 +79,18 @@ describe("код перехода и разбор адреса лендинга"
     expect(f).toEqual({ utmSource: "instagram", utmMedium: "paid", utmCampaign: "skidka", fbclid: "IwAR0", adId: "120200" });
   });
 
-  it("креатив из адреса (?c=) — кампания перехода, если utm_campaign нет", () => {
-    expect(landingUrlFields(new URLSearchParams("c=NurTik"))).toEqual({ utmCampaign: "nurtik" });
-    expect(landingUrlFields(new URLSearchParams("c=nurtik&utm_campaign=dec"))).toEqual({ utmCampaign: "dec" });
+  it("креатив из адреса (?c=) хранится всегда, а без utm_campaign — ещё и кампания перехода", () => {
+    expect(landingUrlFields(new URLSearchParams("c=NurTik"))).toEqual({ utmCampaign: "nurtik", creative: "nurtik" });
+    expect(landingUrlFields(new URLSearchParams("c=nurtik&utm_campaign=dec"))).toEqual({ utmCampaign: "dec", creative: "nurtik" });
+    // Реклама Meta: кампания — id, креатив — отдельно (28.11 не узнали, какую фразу стёрла клиентка).
+    expect(landingUrlFields(new URLSearchParams("utm_source=ig&utm_campaign=120252037883290026&c=predmetnaya"))).toMatchObject({ utmCampaign: "120252037883290026", creative: "predmetnaya" });
+  });
+
+  it("примечание к сделке называет креатив, если он не совпадает с кампанией", () => {
+    const at = new Date("2026-11-27T09:05:00Z");
+    const v = { ...input({ utmCampaign: "120252037883290026" }), id: "v1", createdAt: at, clickedAt: at, conversationId: null, creative: "predmetnaya" };
+    expect(visitNote(v, "time", at, "Asia/Almaty")).toContain("креатив predmetnaya");
+    expect(visitNote({ ...v, utmCampaign: "predmetnaya" }, "time", at, "Asia/Almaty")).not.toContain("креатив");
   });
 
   it("текст сообщения по креативу: регистр не важен, неизвестный или пустой — «Здравствуйте! Хочу книгу»", () => {

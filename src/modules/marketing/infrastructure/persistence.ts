@@ -105,6 +105,7 @@ const visitColumns = {
   utmContent: landingVisits.utmContent,
   utmTerm: landingVisits.utmTerm,
   adId: landingVisits.adId,
+  creative: landingVisits.creative,
   inApp: landingVisits.inApp,
   device: landingVisits.device,
   createdAt: landingVisits.createdAt,

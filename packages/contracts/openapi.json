@@ -49328,6 +49328,10 @@
             "type": "string",
             "maxLength": 300
           },
+          "creative": {
+            "type": "string",
+            "maxLength": 300
+          },
           "referrer": {
             "type": "string",
             "maxLength": 300

@@ -64,6 +64,8 @@ export interface LandingVisitInput {
   adsetId: string;
   adId: string;
   placement: string;
+  /** Креатив из адреса (?c=). */
+  creative: string;
   referrer: string;
   userAgent: string;
   device: string;

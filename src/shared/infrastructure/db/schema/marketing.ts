@@ -83,6 +83,8 @@ export const landingVisits = pgTable(
     adsetId: text("adset_id").notNull().default(""),
     adId: text("ad_id").notNull().default(""),
     placement: text("placement").notNull().default(""),
+    /** Креатив из адреса (?c=nurtik) — от него зависит первое сообщение в WhatsApp; хранится и при метках Meta. */
+    creative: text("creative").notNull().default(""),
     referrer: text("referrer").notNull().default(""),
     userAgent: text("user_agent").notNull().default(""),
     /** iphone, android, ipad, desktop, other. */

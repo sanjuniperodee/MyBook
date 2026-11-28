@@ -170,6 +170,7 @@ export class PublicService {
         adsetId: f(body.adsetId),
         adId: f(body.adId),
         placement: f(body.placement),
+        creative: f(body.creative).toLowerCase(),
         referrer: f(body.referrer),
         userAgent: ua,
         ...landingDevice(ua),

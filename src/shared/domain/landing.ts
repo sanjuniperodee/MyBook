@@ -44,7 +44,7 @@ export const LANDING_URL_PARAMS = {
   ad_id: "adId",
   placement: "placement",
 } as const;
-export type LandingUrlFields = Partial<Record<(typeof LANDING_URL_PARAMS)[keyof typeof LANDING_URL_PARAMS], string>>;
+export type LandingUrlFields = Partial<Record<(typeof LANDING_URL_PARAMS)[keyof typeof LANDING_URL_PARAMS] | "creative", string>>;
 
 /** Предел длины любого поля перехода (fbclid бывает ~200 знаков). */
 export const LANDING_FIELD_MAX = 300;
@@ -66,7 +66,7 @@ export const landingWhatsappUrl = (number: string, text: string) => `https://wa.
 
 /**
  * Поля перехода из адреса страницы; пустые и незаполненные шаблоны Meta («{{ad.id}}») отбрасываются. Креатив (?c=)
- * без utm_campaign становится кампанией: так CRM видит, с какого креатива заявка.
+ * хранится всегда (creative), а без utm_campaign ещё и становится кампанией: так CRM видит, с какого креатива заявка.
  */
 export function landingUrlFields(search: URLSearchParams): LandingUrlFields {
   const out: LandingUrlFields = {};
@@ -75,6 +75,7 @@ export function landingUrlFields(search: URLSearchParams): LandingUrlFields {
     if (v && !/^\{\{.*\}\}$/.test(v)) out[field] = v.slice(0, LANDING_FIELD_MAX);
   }
   const creative = landingCreative(search);
+  if (creative) out.creative = creative;
   if (creative && !out.utmCampaign) out.utmCampaign = creative;
   return out;
 }

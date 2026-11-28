@@ -28,6 +28,7 @@ const visit = (p: Partial<LandingVisitInput>): LandingVisitInput => ({
   adsetId: "",
   adId: "",
   placement: "",
+  creative: "",
   referrer: "",
   userAgent: "test",
   device: "iphone",

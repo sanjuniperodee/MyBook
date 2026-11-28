@@ -1,0 +1,1 @@
+ALTER TABLE "landing_visits" ADD COLUMN "creative" text DEFAULT '' NOT NULL;

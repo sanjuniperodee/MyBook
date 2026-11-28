@@ -12,6 +12,8 @@ export interface LandingVisit {
   utmContent: string;
   utmTerm: string;
   adId: string;
+  /** Креатив из адреса (?c=); у старых переходов при метках Meta — пусто. */
+  creative?: string;
   inApp: string;
   device: string;
   createdAt: Date;
@@ -78,7 +80,7 @@ export function visitNote(v: LandingVisit, match: LandingMatch, firstMessageAt: 
   const at = v.clickedAt ?? v.createdAt;
   const time = new Intl.DateTimeFormat("ru-RU", { timeZone, hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }).format(at);
   const labels = [a.source, a.medium, a.campaign].filter(Boolean).join(" / ");
-  const ad = a.content ? `, объявление ${a.content}` : "";
+  const ad = `${a.content ? `, объявление ${a.content}` : ""}${v.creative && v.creative !== a.campaign ? `, креатив ${v.creative}` : ""}`;
   const head = `Пришёл(а) с лендинга /${v.landing} (${labels}${ad}), переход ${time}`;
   if (match === "code") return `${head}, код ${v.code} в сообщении.`;
   const min = Math.max(0, Math.round((firstMessageAt.getTime() - at.getTime()) / 60_000));

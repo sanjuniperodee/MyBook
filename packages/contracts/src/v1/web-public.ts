@@ -209,6 +209,8 @@ export const WebLandingVisitBody = z
     adsetId: landingField,
     adId: landingField,
     placement: landingField,
+    /** Креатив из адреса (?c=): какая фраза была в сообщении WhatsApp, даже если в адресе метки Meta. */
+    creative: landingField,
     referrer: landingField,
   })
   .register(schemas, { id: "WebLandingVisitBody" });
