@@ -340,6 +340,7 @@ export const books: typeof ru = {
     noPrepaid: "Menejer siz uchun narxni kelishdi — u buyurtma rasmiylashtirilganda qo‘llanadi.",
     price: "Kelishuv bo‘yicha kitob narxi",
     plan: (name: string) => `Tarif: ${name}`,
+    copies: (n: number) => `Tiraj: bitta kitobning ${n} nusxasi — narx hammasi uchun`,
     extras: "Yetkazib berish va qo‘shimchalar buyurtma rasmiylashtirilganda ustiga hisoblanadi.",
     gifts: (list: string) => `Kelishuv bo‘yicha bepul: ${list} — buyurtma rasmiylashtirilganda tanlang.`,
     paid: "Kiritilgan",

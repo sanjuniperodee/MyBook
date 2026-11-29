@@ -340,6 +340,7 @@ export const books: typeof ru = {
     noPrepaid: "The manager has agreed a price for you — it will be applied when you place the order.",
     price: "Book price by arrangement",
     plan: (name: string) => `Plan: ${name}`,
+    copies: (n: number) => `Print run: ${n} copies of one book — the price covers all`,
     extras: "Delivery and add-ons are added on top when you place the order.",
     gifts: (list: string) => `Free by arrangement: ${list} — choose them when you place the order.`,
     paid: "Paid",

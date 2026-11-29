@@ -157,13 +157,14 @@ export function giftOptionsForPlan(planId: string | null): AgreementGift[] {
   return planId ? giftsForPlan(planId) : ["giftwrap", "delivery"];
 }
 
-export function invoicePreview(i: { locale: Locale; clientName: string; plan: string; books?: number; purpose: InvoicePurpose; amount: number; link: string; until: string; kaspiPhone: string | null; gifts?: readonly AgreementGift[] }) {
+export function invoicePreview(i: { locale: Locale; clientName: string; plan: string; books?: number; /** Тираж одной книги (экземпляров). */ copies?: number; purpose: InvoicePurpose; amount: number; link: string; until: string; kaspiPhone: string | null; gifts?: readonly AgreementGift[] }) {
   const t = payTexts[i.locale];
   return t.message({
     name: i.clientName.trim().split(" ")[0] ?? "",
     label: "P…",
     plan: planNames[i.locale][i.plan as PlanId]?.name ?? i.plan,
     books: i.books,
+    copies: i.copies,
     purpose: t.purpose[i.purpose],
     amount: formatPrice(i.amount),
     link: i.link,
