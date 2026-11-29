@@ -25,6 +25,7 @@ import {
   editsWithRefs,
   helpEditLines,
   helpEditWarning,
+  helpEditsWarning,
   parseHelpEdits,
   planHelpEdits,
   type HelpEdit,
@@ -433,7 +434,7 @@ export class CabinetHelpService {
     let proposal: HelpProposalView | null = null;
     if (decision.action === "propose" && input.edit && "book" in input.edit && edits.length) {
       const book = input.edit.book;
-      proposal = { id: this.d.uuid(), lines: helpEditLines(edits, book, input.uiLang), warning: helpEditWarning(book.order, input.uiLang), state: "pending" };
+      proposal = { id: this.d.uuid(), lines: helpEditLines(edits, book, input.uiLang), warning: helpEditsWarning(edits, book.order, input.uiLang), state: "pending" };
       await this.d.store.propose(conv.id, { id: proposal.id, bookId: input.book.id, userId: input.user.id, messageId: sent.id, edits: editsWithIds(edits, book), lines: proposal.lines, warning: proposal.warning });
     }
     if (decision.action === "handoff") {

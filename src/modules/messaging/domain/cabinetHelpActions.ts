@@ -90,6 +90,8 @@ const SPEC = {
   photoMove: { ref: "photo", value: oneOf(["before", "after"]) },
   photoPlace: { ref: "photo", value: { t: "text", max: 10, empty: true } },
   coverPhoto: { ref: "photo", value: { t: "text", max: 10, empty: true } },
+  photoDelete: { ref: "photo", value: { t: "text", max: 10, empty: true } },
+  deleteUnprinted: { ref: "book", value: { t: "text", max: 10, empty: true } },
 } as const satisfies Record<string, { ref: Ref; value: Value }>;
 
 export type HelpEditKind = keyof typeof SPEC;
@@ -124,6 +126,11 @@ export interface HelpEditPhoto {
   caption: string;
   /** Вид на отдельной странице (фото не в ответе): целиком, до краёв, два или четыре на странице. */
   layout: PhotoLayout;
+  /**
+   * Нигде не печатается (photo-place: kind off, не на обложке, не в ответе и не ждёт главу) — его можно удалить
+   * правкой deleteUnprinted без названия по одному.
+   */
+  unprinted: boolean;
 }
 
 export interface HelpEditQuestion {
@@ -345,6 +352,7 @@ function check(e: HelpEdit, book: HelpEditBook): string | null {
     const s = spotOf(book, e.target, e.value.toLowerCase());
     return typeof s === "string" ? s : null;
   }
+  if (e.kind === "deleteUnprinted" && !book.photos.some((p) => p.unprinted)) return null;
   if (e.kind === "photoLayout" && photoByRef(book, e.ref)!.questionId) return `photoLayout: фото ${e.ref} в ответе — у него photoPage и photoFit`;
   if (e.kind === "photoMove") {
     const t = photoByRef(book, e.target);
@@ -467,6 +475,10 @@ function changes(e: HelpEdit, book: HelpEditBook): boolean {
     }
     case "coverPhoto":
       return p!.id !== book.coverPhotoId;
+    case "photoDelete":
+      return true;
+    case "deleteUnprinted":
+      return book.photos.some((x) => x.unprinted);
   }
 }
 
@@ -609,8 +621,18 @@ export function helpEditLines(edits: readonly HelpEdit[], book: HelpEditBook, la
         return `${photo(p!)}: ${placeOf(p!)} → ${spotText(spotOf(book, e.target, e.value.toLowerCase()) as Spot)}`;
       case "coverPhoto":
         return `${a.coverPhoto}: ${photo(p!)}`;
+      case "photoDelete":
+        return `${a.deletePhoto}: ${photo(p!)}`;
+      case "deleteUnprinted":
+        return a.deleteUnprinted(book.photos.filter((x) => x.unprinted).length);
     }
   });
+}
+
+/** Все предупреждения карточки: о заказе и согласовании и об удалении фото (его не вернуть). */
+export function helpEditsWarning(edits: readonly HelpEdit[], order: HelpEditBook["order"], lang: Locale): string | null {
+  const parts = [edits.some((e) => e.kind === "photoDelete" || e.kind === "deleteUnprinted") ? messagesFor(lang).help.actions.warnDelete : null, helpEditWarning(order, lang)].filter(Boolean);
+  return parts.length ? parts.join(" ") : null;
 }
 
 /** Предупреждение к правке книги с заказом: макет согласован — снимется; заказ ждёт согласования — согласовать заново. */
@@ -647,6 +669,8 @@ export interface HelpEditPlan {
   order: string[] | null;
   /** Правки ответов для QuestionsService.edit: с новой страницы и текст с пометками (слова те же). */
   questions: { id: string; patch: { pageBreak?: boolean; answer?: string } }[];
+  /** Фото на удаление (PhotosService.delete, с файлами): названные клиентом и все непечатаемые (deleteUnprinted). */
+  deletes: string[];
 }
 
 /** Проверенные правки → вызовы штатных сервисов (по книге, какая она сейчас). */
@@ -663,6 +687,7 @@ export function planHelpEdits(edits: readonly HelpEdit[], book: HelpEditBook): H
   const questions = new Map<string, HelpEditPlan["questions"][number]["patch"]>();
   const answers = new Map(book.questions.map((q) => [q.id, q.answer]));
   let order: string[] | null = null;
+  const deletes = new Set<string>();
   const patchOf = (id: string) => {
     if (!photos.has(id)) photos.set(id, {});
     return photos.get(id)!;
@@ -823,11 +848,22 @@ export function planHelpEdits(edits: readonly HelpEdit[], book: HelpEditBook): H
       case "coverPhoto":
         settings.coverPhotoId = p!.id;
         break;
+      case "photoDelete":
+        deletes.add(p!.id);
+        break;
+      case "deleteUnprinted":
+        for (const x of book.photos) if (x.unprinted) deletes.add(x.id);
+        break;
     }
+  }
+  // Удаляемые фото другими правками не трогаем (и в порядке фото их нет — удаление идёт последним).
+  for (const id of deletes) {
+    photos.delete(id);
+    inlines.delete(id);
   }
   if (styleTouched) settings.interiorStyle = style;
   for (const [id, s] of inlines) patchOf(id).inline = normalizeStyle(s);
-  return { settings, photos: [...photos].map(([id, patch]) => ({ id, patch })), order, questions: [...questions].map(([id, patch]) => ({ id, patch })) };
+  return { settings, photos: [...photos].map(([id, patch]) => ({ id, patch })), order, questions: [...questions].map(([id, patch]) => ({ id, patch })), deletes: [...deletes] };
 }
 
 // ─── журнал: ссылки ↔ id ───────────────────────────────────────────────────

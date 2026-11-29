@@ -1,4 +1,8 @@
 import "server-only";
+import { withCoverPhotos } from "@/lib/book/cover-photos";
+import { photoPlaceOf, type PhotoPlace } from "@/lib/book/photo-place";
+import { maxPhotos } from "@/server/photoLimit";
+import { MAX_PHOTOS } from "@/shared/domain/photos";
 import { container } from "@/server/container";
 import type { BookRow } from "@/modules/authoring";
 import { checkReadiness } from "@/modules/authoring/domain/readiness";
@@ -34,6 +38,7 @@ import {
   editsWithRefs,
   helpEditLines,
   helpEditWarning,
+  helpEditsWarning,
   parseHelpEdits,
   planHelpEdits,
   type HelpEdit,
@@ -104,6 +109,9 @@ export interface HelpBookFacts {
   detail(anchor: string): string;
 }
 
+/** Нигде не печатается: «не печатается», не на обложке, не в ответе и не ждёт главу (тогда напечатается позже). */
+const isUnprinted = (p: PhotoPlace | undefined) => !!p && p.kind === "off" && !p.onCover && !p.questionId && !p.waitingFor;
+
 /** Книга клиента текстом для помощника и подробности места, на которое он нажал. */
 export async function helpBookFacts(book: BookRow): Promise<HelpBookFacts> {
   const a = container().authoring.queries;
@@ -117,6 +125,7 @@ export async function helpBookFacts(book: BookRow): Promise<HelpBookFacts> {
     container().ordering.queries.lastOrderOfBook(book.id).catch(() => null),
     designAiAllowance(book.userId).catch(() => null),
   ]);
+  const photoLimit = await maxPhotos().catch(() => MAX_PHOTOS);
   const kind = bookKind(book.theme);
   const approved = letters.filter((l) => l.status === "approved");
   const content = buildBookContent(book, questions, photos.map(toPhotoItem), ownChapters, undefined, approved);
@@ -239,6 +248,9 @@ export async function helpBookFacts(book: BookRow): Promise<HelpBookFacts> {
     const sorted = [...list].sort((a2, b2) => a2 - b2);
     return sorted.length === 1 ? `стр. ${sorted[0]}` : `стр. ${sorted[0]}–${sorted[sorted.length - 1]}`;
   };
+  // Где фото стоит по правилам книги (как во вкладке «Фото»): «не печатается» и не на обложке — можно удалить пачкой.
+  const covered = withCoverPhotos(book, photos.map((p) => p.id));
+  const placeById = photoPlaceOf(buildBookContent(covered, questions, photos.map(toPhotoItem), ownChapters, undefined, approved), photos, covered);
   const editChapters: HelpEditChapter[] = [];
   const editQuestions: HelpEditQuestion[] = [];
   const editPhotos: HelpEditPhoto[] = [];
@@ -265,7 +277,7 @@ export async function helpBookFacts(book: BookRow): Promise<HelpBookFacts> {
       const ref = `p${editPhotos.length + 1}`;
       const inline = normalizeStyle(p.inline);
       const heading = one(questionHeading(x, book), 90);
-      editPhotos.push({ ref, id: p.id, questionId: x.id, chapter: null, opener: false, heading, width: p.width, height: p.height, inline, caption: p.caption ?? "", layout: p.layout });
+      editPhotos.push({ ref, id: p.id, questionId: x.id, chapter: null, opener: false, heading, width: p.width, height: p.height, inline, caption: p.caption ?? "", layout: p.layout, unprinted: false });
       const qref = editQuestions.find((qq) => qq.id === x.id)!.ref;
       if (editPhotos.length <= MAX_PHOTO_LINES)
         E.push(
@@ -276,10 +288,12 @@ export async function helpBookFacts(book: BookRow): Promise<HelpBookFacts> {
     if (p.questionId) continue;
     const ref = `p${editPhotos.length + 1}`;
     const placeText = places.get(p.id)?.text ?? "не печатается";
-    editPhotos.push({ ref, id: p.id, questionId: null, chapter: p.chapter ?? null, opener: !!p.opener, heading: placeText, width: p.width, height: p.height, inline: normalizeStyle(null), caption: p.caption ?? "", layout: p.layout });
+    editPhotos.push({ ref, id: p.id, questionId: null, chapter: p.chapter ?? null, opener: !!p.opener, heading: placeText, width: p.width, height: p.height, inline: normalizeStyle(null), caption: p.caption ?? "", layout: p.layout, unprinted: isUnprinted(placeById.get(p.id)) });
     if (editPhotos.length <= MAX_PHOTO_LINES) E.push(`[${ref}] ${placeText}, вид ${p.layout}${pagesText(photoPages.get(p.id)) ? `, ${pagesText(photoPages.get(p.id))}` : ""}${p.id === book.coverPhotoId ? ", на обложке" : ""}${p.caption ? `, подпись ${q(p.caption, 60)}` : ""}`);
   }
   if (editPhotos.length > MAX_PHOTO_LINES) E.push(`… остальные фото не перечислены (всего ${editPhotos.length}).`);
+  const unprintedCount = editPhotos.filter((p) => p.unprinted).length;
+  E.push(`Фото в книге: ${photos.length} из предела ${photoLimit}${unprintedCount ? `; нигде не печатаются (не в ответах, не в главах и альбоме, не на обложке): ${unprintedCount} — их можно удалить разом (deleteUnprinted), это освободит место` : ""}.`);
   // Ответ, на который нажал клиент или о котором обращение, — целиком в detail(); здесь только начало.
   const editBook: HelpEditBook = {
     status: book.status === "ordered" ? "ordered" : "draft",
@@ -376,6 +390,8 @@ export function bookEditor(bookId: string, userId: string): HelpBookEditor {
       if (Object.keys(plan.settings).length) await a.books.updateSettings(bookId, viewer, plan.settings, a.photoRepository);
       // Ответы: «С новой страницы» и пометки оформления (слова те же — проверено в cabinetHelpActions.markAnswer).
       for (const q of plan.questions) await a.questions.edit(bookId, viewer, q.id, q.patch);
+      // Удаление — последним: файлы фото уходят из хранилища, вернуть нельзя (клиент подтвердил в карточке).
+      for (const id of plan.deletes) await a.photos.delete(bookId, viewer, id);
     },
   };
 }
@@ -544,7 +560,7 @@ export async function draftTicketAssist(t: Ticket, opts: { pretendOpen?: boolean
       reply: draft.reply,
       edits: editsWithIds(draft.edits, eb),
       lines: helpEditLines(draft.edits, eb, "ru"),
-      warning: reopen ? messagesFor("ru").help.actions.warnReopen : helpEditWarning(eb.order, "ru"),
+      warning: reopen ? [helpEditsWarning(draft.edits, null, "ru"), messagesFor("ru").help.actions.warnReopen].filter(Boolean).join(" ") : helpEditsWarning(draft.edits, eb.order, "ru"),
       reopenOrderId: reopen,
     };
   }

@@ -9,6 +9,7 @@ import {
   sameWords,
   helpEditLines,
   helpEditWarning,
+  helpEditsWarning,
   parseHelpEdits,
   planHelpEdits,
   type HelpEditBook,
@@ -39,6 +40,7 @@ const photo = (ref: string, id: string, questionId: string, over: Partial<HelpEd
   opener: false,
   caption: "",
   layout: "full" as const,
+  unprinted: false,
 });
 
 function book(over: Partial<HelpEditBook> = {}): HelpEditBook {
@@ -126,13 +128,13 @@ describe("правки помощника: разбор и проверка", ()
   });
 
   it("запрещённое и незнакомое — не правка: деньги, заказ, удаление, текст ответа", () => {
-    for (const kind of ["discount", "price", "deleteAnswer", "deletePhoto", "answerText", "orderCancel", "coverDesign", "coverTemplate"]) {
+    for (const kind of ["discount", "price", "deleteAnswer", "deleteAllPhotos", "answerText", "orderCancel", "coverDesign", "coverTemplate"]) {
       const r = parseHelpEdits([raw(kind, "x")], book());
       expect(r.edits, kind).toEqual([]);
       expect(r.problems.join(" "), kind).toMatch(/нет в списке/);
       expect((HELP_EDIT_KINDS as readonly string[]).includes(kind)).toBe(false);
     }
-    expect(parseHelpEdits([raw("titlePage", "off"), raw("deletePhoto", "", "p1")], book()).edits).toEqual([]);
+    expect(parseHelpEdits([raw("titlePage", "off"), raw("deleteAnswer", "", "q1")], book()).edits).toEqual([]);
   });
 
   it("ссылки — только этой книги: чужое фото, несуществующий ответ и глава; вид фото — только у фото в ответе", () => {
@@ -286,7 +288,7 @@ describe("правки помощника: модель", () => {
     const sys = helpSystemPrompt("ru");
     for (const k of HELP_EDIT_KINDS) expect(sys, k).toMatch(new RegExp(`(- |; |/ )${k} (—|/)`));
     expect(sys).toMatch(/Слова ответов ты не пишешь и не меняешь никогда/);
-    expect(sys).toMatch(/Удалять ответы и фото/);
+    expect(sys).toMatch(/Удалять ответы, менять обложку конструктора/);
   });
 
   it("разбор ответа: propose с правками; у других действий правки отбрасываются", () => {
@@ -547,7 +549,7 @@ describe("правки помощника: обращения в поддерж�
   });
 
   it("правки не прошли проверку дважды — без правок, с причиной", async () => {
-    const t = draftHarness([propose([raw("deletePhoto", "", "p1")]), propose([raw("deletePhoto", "", "p1")])]);
+    const t = draftHarness([propose([raw("deleteAnswer", "", "q1")]), propose([raw("deleteAnswer", "", "q1")])]);
     const d = await t.service.draft({ bookText: "", question: "удали повторы фото", edit: { book: book(), photos: "" } });
     expect(d.edits).toEqual([]);
     expect(d.failure).toMatch(/нет в списке/);
@@ -581,5 +583,44 @@ describe("правки по обращению: заказанная книга"
 
   it("в кабинете у клиента правило прежнее: заказанную книгу помощник не правит", () => {
     expect(parseHelpEdits([raw("titlePage", "off")], book({ status: "ordered" })).problems.join(" ")).toMatch(/книга заказана/);
+  });
+});
+
+describe("правки помощника: удаление фото", () => {
+  const withOff = () =>
+    book({
+      photos: [photo("p1", "ph-a", "q1"), { ...photo("p2", "ph-off1", "q1"), questionId: null, chapter: "__off", unprinted: true }, { ...photo("p3", "ph-off2", "q1"), questionId: null, unprinted: true }, { ...photo("p4", "ph-album", "q1"), questionId: null, chapter: "__gallery" }],
+      photoOrder: ["ph-a", "ph-off1", "ph-off2", "ph-album"],
+    });
+  it("все непечатаемые — разом; фото в ответе и в альбоме не трогаются", () => {
+    const b = withOff();
+    const { edits, problems } = parseHelpEdits([raw("deleteUnprinted")], b);
+    expect(problems).toEqual([]);
+    const plan = planHelpEdits(edits, b);
+    expect(plan.deletes).toEqual(["ph-off1", "ph-off2"]);
+    expect(helpEditLines(edits, b, "ru")).toEqual([messagesFor("ru").help.actions.deleteUnprinted(2)]);
+    expect(helpEditsWarning(edits, null, "ru")).toBe(messagesFor("ru").help.actions.warnDelete);
+  });
+  it("непечатаемых нет — правка ничего не меняет", () => {
+    expect(parseHelpEdits([raw("deleteUnprinted")], book()).problems[0]).toMatch(/уже так/);
+  });
+  it("названное фото — по ссылке, любое; другие правки удаляемого фото отбрасываются", () => {
+    const b = withOff();
+    const plan = planHelpEdits(parseHelpEdits([raw("photoDelete", "", "p4"), raw("photoLayout", "bleed", "p4"), raw("photoSize", "large", "p1")], b).edits, b);
+    expect(plan.deletes).toEqual(["ph-album"]);
+    expect(plan.photos.map((x) => x.id)).toEqual(["ph-a"]);
+    expect(parseHelpEdits([raw("photoDelete", "", "p9")], b).problems[0]).toMatch(/нет в списке фото/);
+  });
+  it("в журнале — id фото; удалённое уже фото — правка устарела", () => {
+    const b = withOff();
+    const stored = editsWithIds(parseHelpEdits([raw("photoDelete", "", "p4")], b).edits, b);
+    expect(stored[0].ref).toBe("ph-album");
+    expect(editsWithRefs(stored, book())).toBeNull();
+  });
+  it("инструкция: удаление — только по просьбе, «убрать из книги» — не печатать", () => {
+    const sys = helpSystemPrompt("ru");
+    expect(sys).toMatch(/photoDelete/);
+    expect(sys).toMatch(/deleteUnprinted/);
+    expect(sys).toMatch(/photoPlace off/);
   });
 });
