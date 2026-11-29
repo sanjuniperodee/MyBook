@@ -138,6 +138,8 @@ export class MessagingService {
     private readonly atomic: <T>(work: () => Promise<T>) => Promise<T> = (work) => work(),
     /** Сообщение живого менеджера клиенту (не бот и не рассылка) — для доменного события и push клиенту. */
     private readonly onManagerReply: ((reply: ManagerReplyPayload) => Promise<void>) | null = null,
+    /** Текст автоприветствия WhatsApp Business из настроек («whatsapp.autoGreeting»); пусто — автоприветствий нет. */
+    private readonly autoGreetingText: () => Promise<string> = async () => "",
   ) {}
 
   /**
@@ -285,7 +287,7 @@ export class MessagingService {
       if (await this.messages.claimPendingEcho(base.id, m.text, new Date(Math.min(this.clock.now().getTime(), m.at.getTime()) - 120_000), m.externalId)) return;
       // Автоприветствие WhatsApp Business — не ответ человека: в ленте как автоматическое, клиент всё ещё ждёт, заявка
       // не принимается, задачи «ответить» не закрываются, бот продолжает диалог.
-      if (isAutoGreetingEcho(m.at, await this.messages.recent(base.id, 50))) {
+      if (isAutoGreetingEcho(m.at, await this.messages.recent(base.id, 50), m.text, await this.autoGreetingText().catch(() => ""))) {
         if (!(await this.messages.insertEcho(base.id, m, null, "system"))) return;
         await this.conversations.recordHistory(base.id, preview(m.text), m.at);
         this.live.chatChanged(base.id);

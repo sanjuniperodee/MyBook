@@ -51,8 +51,8 @@ describe("домен переписки", () => {
 // ─── инбокс и бот на двойниках ─────────────────────────────────────────────
 
 describe("MessagingService", () => {
-  it("автоприветствие WhatsApp Business (эхо через секунды после сообщения клиента): автоматическое, клиент ждёт, заявка не принята, бот работает", async () => {
-    const t = setup({ bot: "always" });
+  it("автоприветствие WhatsApp Business (текст из настроек, эхо через секунды после сообщения клиента): автоматическое, клиент ждёт, заявка не принята, бот работает", async () => {
+    const t = setup({ bot: "always", autoGreeting: "Спасибо, что написали в MyBooks!" });
     await t.service.ingest(inbound({ text: "Здравствуйте" }));
     await t.service.ingest(inbound({ externalId: "G1", isEcho: true, text: "Спасибо, что написали в MyBooks!", contactName: "", at: new Date(start.getTime() + 6_000) }));
     expect(t.msgs.find((m) => m.externalId === "G1")).toMatchObject({ dir: "out", source: "system", attributedTo: null });
@@ -63,6 +63,14 @@ describe("MessagingService", () => {
     await t.service.ingest(inbound({ externalId: "P1", isEcho: true, text: "Сейчас подскажу", contactName: "", at: phoneAt() }));
     expect(t.msgs.find((m) => m.externalId === "P1")?.source ?? null).toBeNull();
     expect(t.conv().botState).toMatchObject({ outcome: "stopped_by_manager", reason: "phone" });
+  });
+
+  it("быстрый ответ менеджера «/…» с телефона через секунды — ответ человека: заявка принята, клиент не ждёт (29.11, Д2061)", async () => {
+    const t = setup({ autoGreeting: "Спасибо, что написали в MyBooks!", phoneHolder: { id: "m1", name: "Индира" } });
+    await t.service.ingest(inbound({ text: "Здравствуйте! Хочу книгу в подарок на Новый год." }));
+    await t.service.ingest(inbound({ externalId: "Q1", isEcho: true, text: "Вас приветствует Mybooks! Меня зовут Индира, я буду вашим личным менеджером", contactName: "", at: new Date(start.getTime() + 25_000) }));
+    expect(t.msgs.find((m) => m.externalId === "Q1")?.source ?? null).toBeNull();
+    expect(t.conv()).toMatchObject({ awaiting: null });
   });
 
   it("быстрый ответ с телефона после недавней переписки с магазином — не автоприветствие", async () => {

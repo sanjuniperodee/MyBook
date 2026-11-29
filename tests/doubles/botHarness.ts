@@ -66,6 +66,8 @@ export function setup(
     invoices?: BotInvoices;
     /** Читатель файлов вложений: id сообщения → байты (для распознавания голосовых и фото). */
     mediaFiles?: (id: string) => { data: Uint8Array; mime: string } | null;
+    /** Текст автоприветствия WhatsApp Business из настроек; без него эхо — всегда ответ человека. */
+    autoGreeting?: string;
     /** У кого телефон WhatsApp; claimNewLead — что вернёт продажи (по умолчанию заявка новая, ничья). */
     phoneHolder?: { id: string; name: string } | null;
     claimNewLead?: (dealId: string, userId: string) => { claimed: boolean; previous: string | null };
@@ -346,6 +348,9 @@ export function setup(
     async () => opts.ruleSending ?? DEFAULT_RULE_SENDING,
     opts.staffLine ?? null,
     opts.answeredTasks ?? null,
+    undefined,
+    null,
+    async () => opts.autoGreeting ?? "",
   );
   const deps = {
     conversations,

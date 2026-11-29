@@ -118,12 +118,22 @@ export const AUTO_GREETING_WINDOW_MS = 30_000;
 /** WhatsApp шлёт приветствие новому контакту и тому, кто не писал дольше 14 дней. */
 export const AUTO_GREETING_QUIET_MS = 14 * 86_400_000;
 
+/** Текст для сравнения с приветствием: регистр, пробелы, переводы строк и эмодзи не важны. */
+export function greetingKey(text: string) {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
 /**
- * Эхо с телефона магазина — автоприветствие WhatsApp Business, а не ответ человека: оно пришло в течение 30 с после
- * сообщения клиента, и до этого магазин (сотрудник из CRM или телефон) клиенту 14 дней не писал. Бот, правила,
- * прошлые автоприветствия (у всех них source есть) и заметки не в счёт. `history` — переписка до эха, от старых к новым.
+ * Эхо с телефона магазина — автоприветствие WhatsApp Business, а не ответ человека: его текст — приветствие из настроек
+ * («whatsapp.autoGreeting»: то, что включено в WhatsApp Business), оно пришло в течение 30 с после сообщения клиента, и
+ * до этого магазин (сотрудник из CRM или телефон) клиенту 14 дней не писал. Бот, правила, прошлые автоприветствия (у всех
+ * них source есть) и заметки не в счёт. `history` — переписка до эха, от старых к новым.
+ * Нет приветствия в настройках — эхо всегда ответ человека: по одному времени их не отличить (29.11 так ~1 000 ответов
+ * менеджеров быстрыми ответами «/…» за 30 дней записались автоприветствием, и заявки не принимались в работу).
  */
-export function isAutoGreetingEcho(echoAt: Date, history: { direction: "in" | "out"; source: string | null; internal: boolean; createdAt: Date }[]) {
+export function isAutoGreetingEcho(echoAt: Date, history: { direction: "in" | "out"; source: string | null; internal: boolean; createdAt: Date }[], echoText = "", greetingText = "") {
+  const greeting = greetingKey(greetingText);
+  if (!greeting || greetingKey(echoText) !== greeting) return false;
   const t = echoAt.getTime();
   const dialog = history.filter((m) => !m.internal && m.createdAt.getTime() <= t && !(m.direction === "out" && m.source !== null));
   const last = dialog[dialog.length - 1];
