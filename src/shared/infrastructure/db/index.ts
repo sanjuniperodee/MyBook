@@ -10,11 +10,23 @@ const globalForDb = globalThis as unknown as { __mybookPool?: Pool; __mybookDb?:
  * соединение под блокировку, deploy/ecosystem.config.cjs). Простаивающее соединение закрывается через 10 с.
  * Пик занятых и очередь — в журнале замеров (kind: mem, db*), см. poolStats.
  */
+/**
+ * Параметры сессии Postgres для соединений пула. JIT выключен (29.11): база маленькая (~140 МБ), а планировщик сильно
+ * переоценивает коррелированные подзапросы по сделкам (оценка 0,8–6 млн при jit_above_cost 100 000) и компилирует
+ * LLVM-ом каждый раз — «Финансы» 525 мс, из них JIT 509; реестр продаж 442 мс, JIT 407. Без JIT — 25 и 33 мс.
+ * Вернуть — DATABASE_JIT=on. Свой PGOPTIONS (если задан) дописывается следом.
+ */
+export function sessionOptions(env: Record<string, string | undefined> = process.env): string | undefined {
+  const parts = [env.DATABASE_JIT === "on" ? "" : "-c jit=off", env.PGOPTIONS ?? ""].map((x) => x.trim()).filter(Boolean);
+  return parts.length ? parts.join(" ") : undefined;
+}
+
 function createPool() {
   const p = new Pool({
     connectionString: process.env.DATABASE_URL ?? "postgres://mybook:mybook@localhost:5432/mybook",
     max: Number(process.env.DATABASE_POOL_SIZE) || 10,
     idleTimeoutMillis: Number(process.env.DATABASE_IDLE_MS) || 10_000,
+    options: sessionOptions(),
   });
   const stats = poolStats();
   const note = () => {
