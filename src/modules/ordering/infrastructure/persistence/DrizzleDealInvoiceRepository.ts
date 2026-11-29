@@ -24,6 +24,7 @@ const toDomain = (r: Row) =>
     plan: r.plan,
     agreedTotal: r.agreedTotal,
     booksCount: r.booksCount,
+    copies: r.copies,
     gifts: readGifts(r.gifts),
     amount: r.amount,
     purpose: r.purpose,

@@ -149,6 +149,7 @@ export async function localCheckoutPageDto(
         ? {
             dealNumber: agreement.dealNumber,
             agreedTotal: agreement.agreedTotal,
+            ...(agreement.copies && agreement.copies > 1 ? { copies: agreement.copies } : {}),
             prepaid: agreement.prepaid,
             batch: agreement.batch && !agreement.batch.implicit ? { index: agreement.batch.index, size: agreement.batch.size } : null,
             plan: agreement.plan && getPlan(agreement.plan) ? (agreement.plan as PlanId) : null,
@@ -215,6 +216,7 @@ export async function localOrdersListDto(userId: string, locale: Locale): Promis
         dealId: rawAgreement.dealId,
         dealNumber: rawAgreement.dealNumber,
         agreedTotal: rawAgreement.agreedTotal,
+        ...(rawAgreement.copies && rawAgreement.copies > 1 ? { copies: rawAgreement.copies } : {}),
         prepaid: rawAgreement.prepaid,
         plan: rawAgreement.plan,
         ...(rawAgreement.gifts !== undefined ? { gifts: rawAgreement.gifts } : {}),
@@ -410,6 +412,7 @@ export async function localPayPageDto(token: string): Promise<WebPayPageResponse
     plan: s.plan,
     purpose: s.purpose,
     booksCount: s.booksCount,
+    ...(s.copies > 1 ? { copies: s.copies } : {}),
     gifts: [...s.gifts],
     expiresAt: toIsoOrEpoch(s.expiresAt),
     claimed: !!s.claimedAt,

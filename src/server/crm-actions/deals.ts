@@ -2,6 +2,8 @@ import { locales, localizePath } from "@/i18n/config";
 import { container } from "@/server/container";
 import { readGifts } from "@/shared/domain/agreementGifts";
 import { giftsForPlan } from "@/config/site";
+import { MAX_COPIES } from "@/shared/domain/pricing";
+import { agreementLabels } from "@/i18n/crm-agreement";
 import { getSetting, listFields, readFieldValues, saveSettings } from "@/modules/workspace";
 import { entryGroups } from "@/modules/sales/domain/meta";
 import { STAGE_ORDER_DEFAULTS, STAGE_ORDER_LIMITS } from "@/shared/domain/stageOrder";
@@ -198,6 +200,34 @@ export async function setDealAgreedPlanAction(dealId: string, plan: string | nul
   await container().sales.deals.note(deal, `Тариф договорённости: ${before ?? "не указан"} → ${value ?? "не указан"}`, staff.user.id, "system");
   await audit(staff, "deal.plan", "deal", deal.id, { from: before, to: value });
   if (before !== value) await auditDiscount(staff, { entity: "deal", id: deal.id }, changed.price, limit, "plan", { number: deal.number, from: before });
+  return { ok: true };
+}
+
+/**
+ * Тираж договорённости: сколько экземпляров одной книги покрывает сумма сделки (1 — обычная книга). Пока по сделке нет заказа.
+ * Сумма сравнивается с прайсом тиража (первый экземпляр по цене тарифа, остальные — допэкземпляры): сверх лимита скидки — отказ.
+ */
+export async function setDealAgreedCopiesAction(dealId: string, copies: number): Promise<{ ok: boolean; message?: string }> {
+  const staff = await assertStaff("deals.edit");
+  const deal = await loadDeal(staff, dealId);
+  if (deal.orderId) return { ok: false, message: "По сделке уже оформлен заказ: условия не изменить" };
+  const value = Math.floor(Number(copies));
+  if (!Number.isInteger(value) || value < 1 || value > MAX_COPIES) return { ok: false, message: `Экземпляров — от 1 до ${MAX_COPIES}` };
+  const limit = await discountLimit(staff);
+  let changed;
+  try {
+    changed = await container().sales.deals.changeAgreedCopies(deal.id, value, limit);
+  } catch (err) {
+    const message = staffActionError(err, DiscountError);
+    if (message) return { ok: false, message };
+    throw err;
+  }
+  if (!changed) return { ok: false, message: "Не удалось сохранить тираж" };
+  if (changed.before !== value) {
+    await container().sales.deals.note(deal, agreementLabels.changed(changed.before, value), staff.user.id, "system");
+    await audit(staff, "deal.copies", "deal", deal.id, { from: changed.before, to: value });
+    await auditDiscount(staff, { entity: "deal", id: deal.id }, changed.price, limit, "copies", { number: deal.number, from: changed.before });
+  }
   return { ok: true };
 }
 

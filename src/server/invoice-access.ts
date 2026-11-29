@@ -10,6 +10,7 @@ import type { Clock, Logger, StaffNotification } from "@/shared/application";
 import { maskEmail, maskPhone } from "@/modules/access/domain";
 import { IdentityError, isPhoneEmail } from "@/modules/identity/domain";
 import { planLabels } from "@/modules/ordering/ui/labels";
+import { agreementLabels } from "@/i18n/crm-agreement";
 import type { AccessStatus, DealInvoice, DealInvoiceClaimed, DealInvoiceExtraMoney, DealInvoicePaid, DealInvoiceViewed } from "@/modules/ordering";
 import type { Container } from "./container";
 
@@ -348,7 +349,7 @@ export class InvoiceAccess {
     const login = isPhoneEmail(account.email) ? `вход по телефону ${phoneTail(account.phone ?? s.phone)}` : `вход по почте ${maskEmail(account.email)}`;
     const terms = [
       `Счёт ${label(s.number)} оплачен (${methodLabel(s.paidMethod ?? "manual")}): ${formatPrice(s.amount)}.`,
-      `Условия: тариф «${planLabels[s.plan as PlanId] ?? s.plan}», договорённость ${formatPrice(perBook)} за книгу${books > 1 ? ` × ${books} кн. = ${formatPrice(agreed)}` : ""}, оплачено всего ${formatPrice(paid)}${left > 0 ? `, остаток ${formatPrice(left)}` : " — договорённость оплачена полностью"}.`,
+      `Условия: тариф «${planLabels[s.plan as PlanId] ?? s.plan}», договорённость ${formatPrice(perBook)} ${(s.copies ?? 1) > 1 ? agreementLabels.noteCopies(s.copies) : "за книгу"}${books > 1 ? ` × ${books} кн. = ${formatPrice(agreed)}` : ""}, оплачено всего ${formatPrice(paid)}${left > 0 ? `, остаток ${formatPrice(left)}` : " — договорённость оплачена полностью"}.`,
       `Клиент на сайте: ${account.name || "без имени"}, ${login}, язык кабинета — ${s.locale === "kk" ? "казахский" : "русский"}.`,
     ].join("\n");
     await this.p.crm.noteOnce({ dealId: deal.id, clientId: account.id, text: terms });

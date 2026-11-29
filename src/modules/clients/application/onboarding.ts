@@ -3,6 +3,8 @@ import { formatPrice, getPlan, giftsForPlan } from "@/config/site";
 import { PAY_FORM_KEY } from "@/shared/domain/expenses";
 import { REMAINDER_TASK_PREFIX } from "@/shared/domain/dealTasks";
 import { DiscountPolicy } from "@/shared/domain/discount";
+import { agreementCopies, copiesListPrice } from "@/shared/domain/pricing";
+import { agreementLabels } from "@/i18n/crm-agreement";
 import type { AgreementGift } from "@/shared/domain/agreementGifts";
 import { channels, isManualChannel, manualAttribution, type ManualChannel } from "@/shared/domain/channels";
 import { ClientsError } from "../domain/errors";
@@ -34,6 +36,8 @@ export interface OnboardingSales {
   setAgreedPlan(dealId: string, plan: string): Promise<void>;
   /** Что по договорённости бесплатно (упаковка, доставка). */
   setAgreedGifts(dealId: string, gifts: AgreementGift[]): Promise<void>;
+  /** Экземпляров одной книги в договорённости (тираж). */
+  setAgreedCopies?(dealId: string, copies: number): Promise<void>;
   /** Сделка — книга пакета: клиент оплатил сразу несколько книг. */
   setBatch(dealId: string, batchId: string, index: number, size: number): Promise<void>;
   tagDeal(dealId: string, tag: string): Promise<void>;
@@ -78,8 +82,10 @@ export interface OnboardingInput {
 
 /** Условия договорённости: цена одной книги, сколько книг оплачено сразу и общая предоплата. */
 export interface DealTerms {
-  /** Цена одной книги по договорённости, ₸. */
+  /** Цена одной книги по договорённости (тиража из copies экземпляров этой книги), ₸. */
   agreed: number;
+  /** Экземпляров одной книги, которые покрывает цена (тираж): 1 — обычная книга. Не путать с count — разными книгами. */
+  copies?: number;
   /** Сколько книг клиент оплатил/заказал сразу (по умолчанию 1 — обычная сделка). */
   count?: number;
   /** Предоплата всего, по всем книгам, ₸. */
@@ -149,7 +155,7 @@ const ruDate = (iso: string) => iso.split("-").reverse().join(".");
 /** Цена книги по договорённости против прайса тарифа (лимит скидки): сверх лимита — DiscountError. Возвращает скидку, %. */
 function checkPrice(d: DealTerms): number {
   const plan = getPlan(d.plan);
-  return plan ? DiscountPolicy.check({ listPrice: plan.price, price: d.agreed, maxPercent: d.maxDiscountPercent }) : 0;
+  return plan ? DiscountPolicy.check({ listPrice: copiesListPrice(plan.id, d.copies ?? 1), price: d.agreed, maxPercent: d.maxDiscountPercent }) : 0;
 }
 
 /**
@@ -202,6 +208,7 @@ export class ClientOnboardingService {
    */
   private async openDeals(input: Pick<OnboardingInput, "name" | "phone" | "email" | "locale" | "city" | "recipient" | "assigneeId"> & { password?: string; channel?: ManualChannel }, d: DealTerms, clientId: string, actor: Actor) {
     const count = Math.max(1, Math.min(20, Math.floor(d.count || 1)));
+    const copies = agreementCopies(d.copies);
     const prices = Array.from({ length: count }, () => d.agreed);
     const prepaids = splitEven(d.prepaid, count);
     const batchId = count > 1 ? crypto.randomUUID() : null;
@@ -226,7 +233,7 @@ export class ClientOnboardingService {
         `Клиент: ${input.name}${input.city ? `, г. ${input.city}` : ""}, тел. ${formatPhone(phone) || phone}${input.email ? `, ${input.email}` : ""}, язык — ${input.locale === "kk" ? "казахский" : "русский"}.`,
         d.deadline ? `Срок: до ${ruDate(d.deadline)} (желательно раньше).` : null,
         `Тариф: ${d.planLabel} (зафиксирован для заказа клиента).`,
-        `Договорились на ${formatPrice(prices[i])} за книгу (${gifts.length ? `бесплатно: ${gifts.map((g) => GIFT_NAMES[g]).join(", ")}; остальные допы${gifts.includes("delivery") ? "" : " и доставка"} — сверху` : "доставка и допы — сверху"}); предоплата${count > 1 ? " по книге" : ""} ${formatPrice(prepaids[i])}${prices[i] > prepaids[i] ? `; остаток ${formatPrice(prices[i] - prepaids[i])}` : ""}.`,
+        `Договорились на ${formatPrice(prices[i])} ${copies > 1 ? agreementLabels.noteCopies(copies) : "за книгу"} (${gifts.length ? `бесплатно: ${gifts.map((g) => GIFT_NAMES[g]).join(", ")}; остальные допы${gifts.includes("delivery") ? "" : " и доставка"} — сверху` : "доставка и допы — сверху"}); предоплата${count > 1 ? " по книге" : ""} ${formatPrice(prepaids[i])}${prices[i] > prepaids[i] ? `; остаток ${formatPrice(prices[i] - prepaids[i])}` : ""}.`,
         count > 1 ? `Всего по пакету: ${count} × ${formatPrice(d.agreed)} = ${formatPrice(total)}; предоплата ${formatPrice(d.prepaid)}.` : null,
         d.comment || null,
         input.password !== undefined && !input.email ? "Почты нет: клиент входит по телефону." : null,
@@ -313,6 +320,7 @@ export class ClientOnboardingService {
     await this.sales.setAgreedPlan(deal.id, d.plan);
     const gifts = giftsForPlan(d.plan, d.gifts ?? []);
     if (gifts.length) await this.sales.setAgreedGifts(deal.id, gifts);
+    if (agreementCopies(d.copies) > 1) await this.sales.setAgreedCopies?.(deal.id, agreementCopies(d.copies));
     for (const tag of ["вручную", ...(d.prepaid > 0 ? ["предоплата"] : []), ...(input.city ? [input.city.toLowerCase().slice(0, 30)] : [])]) await this.sales.tagDeal(deal.id, tag);
     return { id: deal.id, number: deal.number };
   }

@@ -12,7 +12,7 @@ const deliveryOf = (method: DeliveryId) => ({ method, city: method === "pickup" 
 describe("Оформление: форма и сервер считают одинаково", () => {
   const plans: PlanId[] = ["digital", "hardcover", "premium"];
   const deliveries: DeliveryId[] = ["courier", "post", "pickup", "abroad"];
-  const agreements = [null, { agreedTotal: 20_000, prepaid: 5_000, plan: null }, { agreedTotal: 25_000, prepaid: 30_000, plan: "premium" as PlanId }];
+  const agreements = [null, { agreedTotal: 20_000, prepaid: 5_000, plan: null }, { agreedTotal: 25_000, prepaid: 30_000, plan: "premium" as PlanId }, { agreedTotal: 140_000, prepaid: 42_000, plan: "hardcover" as PlanId, copies: 10 }];
   const promos = [null, { code: "SALE10", kind: "percent" as const, value: 10 }, { code: "MINUS", kind: "fixed" as const, value: 50_000 }];
 
   it("тариф, допы, экземпляры, доставка, промокод, договорённость и «аванс»", async () => {
@@ -22,7 +22,7 @@ describe("Оформление: форма и сервер считают оди
         for (const agreement of agreements)
           for (const mode of ["agreed", "advance"] as const)
             for (const promo of promos)
-              for (const [quantity, addons] of [[1, []], [3, ["express", "giftwrap"]]] as const) {
+              for (const [quantity, addons] of [[1, []], [3, ["express", "giftwrap"]], [10, []], [12, ["giftwrap"]]] as const) {
                 if (!agreement && mode === "advance") continue;
                 const t = setup();
                 if (promo) await addPromo(t.promos, promo.code, { kind: promo.kind, value: promo.value });

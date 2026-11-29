@@ -1,6 +1,6 @@
 import "server-only";
 import { getDeliveryOptions, getPlan, getPlans, getVisiblePlans, giftNoteEnabled, isAbroadDelivery, isQuotedDelivery, soldAddons, formatPrice, site, type DeliveryId, type PlanId } from "@/config/site";
-import { quoteCheckout } from "@/shared/domain/pricing";
+import { agreementCopies, quoteCheckout } from "@/shared/domain/pricing";
 import { buildBookContent } from "@/lib/book/book-content";
 import { toPhotoItem } from "@/lib/book/layout";
 import { coverName, interiorName } from "@/i18n/labels";
@@ -58,7 +58,7 @@ async function agreementOf(book: Book) {
   const { container } = await import("./container");
   const a = await container().ordering.orders.agreementFor(book.userId);
   if (!a) return null;
-  return { dealNumber: a.dealNumber, agreedTotal: a.agreedTotal, prepaid: a.prepaid, batch: a.batch && !a.batch.implicit ? { index: a.batch.index, size: a.batch.size } : null, plan: a.plan && getPlan(a.plan) ? (a.plan as PlanId) : null, gifts: (a.gifts ?? []) as AgreementGift[] };
+  return { dealNumber: a.dealNumber, agreedTotal: a.agreedTotal, copies: agreementCopies(a.copies), prepaid: a.prepaid, batch: a.batch && !a.batch.implicit ? { index: a.batch.index, size: a.batch.size } : null, plan: a.plan && getPlan(a.plan) ? (a.plan as PlanId) : null, gifts: (a.gifts ?? []) as AgreementGift[] };
 }
 
 /**
@@ -104,7 +104,8 @@ export async function checkoutModel(book: Book, user: { id: string; name: string
     agreement: agreement
       ? {
           title: t.agreement.title,
-          summary: t.agreement.summary(agreement.dealNumber, formatPrice(agreement.agreedTotal), formatPrice(agreement.prepaid)),
+          summary: agreement.copies > 1 ? t.agreement.summaryCopies(agreement.dealNumber, agreement.copies, formatPrice(agreement.agreedTotal), formatPrice(agreement.prepaid)) : t.agreement.summary(agreement.dealNumber, formatPrice(agreement.agreedTotal), formatPrice(agreement.prepaid)),
+          ...(agreement.copies > 1 ? { copies: agreement.copies } : {}),
           batch: agreement.batch && agreement.batch.size > 1 ? t.agreement.batch(agreement.batch.index + 1, agreement.batch.size) : null,
           gifts: gifts.length ? t.agreement.gifts(gifts.map((g) => c.agreementGifts[g]).join(", ")) : null,
           modes: [

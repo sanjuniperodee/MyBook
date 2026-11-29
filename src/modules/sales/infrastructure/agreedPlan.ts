@@ -2,6 +2,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { executor } from "@/shared/infrastructure/database";
 import { readGifts, type AgreementGift } from "@/shared/domain/agreementGifts";
+import { agreementCopies } from "@/shared/domain/pricing";
 
 /** Тариф, о котором договорились по сделке (null — не указан). Меняется, пока по сделке нет заказа. */
 export async function setDealAgreedPlan(dealId: string, plan: string | null): Promise<boolean> {
@@ -14,6 +15,17 @@ export async function setDealAgreedGifts(dealId: string, gifts: AgreementGift[])
   const value = readGifts(gifts);
   const r = await executor().execute(sql`update crm_deals set agreed_gifts = ${`{${value.join(",")}}`}::text[], updated_at = now() where id = ${dealId} and order_id is null returning id`);
   return r.rows.length > 0;
+}
+
+/** Сколько экземпляров одной книги покрывает сумма договорённости (тираж). Меняется, пока по сделке нет заказа. */
+export async function setDealAgreedCopies(dealId: string, copies: number): Promise<boolean> {
+  const r = await executor().execute(sql`update crm_deals set agreed_copies = ${agreementCopies(copies)}, updated_at = now() where id = ${dealId} and order_id is null returning id`);
+  return r.rows.length > 0;
+}
+
+export async function dealAgreedCopies(dealId: string): Promise<number> {
+  const r = await executor().execute<{ copies: number | null }>(sql`select agreed_copies as copies from crm_deals where id = ${dealId}`);
+  return agreementCopies(r.rows[0]?.copies ?? 1);
 }
 
 export async function dealAgreedGifts(dealId: string): Promise<AgreementGift[]> {

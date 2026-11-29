@@ -4,6 +4,7 @@ import type { Clock, UnitOfWork } from "@/shared/application";
 import { getPlan, giftsForPlan } from "@/config/site";
 import type { AgreementGift } from "@/shared/domain/agreementGifts";
 import { DiscountPolicy } from "@/shared/domain/discount";
+import { agreementCopies, copiesListPrice } from "@/shared/domain/pricing";
 import { DealInvoice, OrderingError, type DealInvoicePurpose, type DealInvoiceRepository } from "../domain";
 
 /** Сделка глазами счёта (контекст «Продажи») — через порт, модули друг друга не импортируют. */
@@ -24,12 +25,14 @@ export interface InvoiceDeal {
   closed: boolean;
   /** Что сейчас бесплатно по договорённости сделки. */
   gifts?: AgreementGift[];
+  /** Экземпляров одной книги в договорённости сделки (тираж). */
+  copies?: number;
 }
 
 export interface InvoiceSales {
   deal(dealId: string): Promise<InvoiceDeal | null>;
   /** Договорённость в сделку: тариф и цена книги (журнал сделки — у продаж). */
-  setAgreement(dealId: string, input: { plan: string; agreedTotal: number; /** Сколько книг: больше одной — сделка становится пакетом (по сделке на книгу). */ count: number; /** Что бесплатно по договорённости (упаковка, доставка). */ gifts: AgreementGift[]; actorId: string | null }): Promise<void>;
+  setAgreement(dealId: string, input: { plan: string; agreedTotal: number; /** Сколько книг: больше одной — сделка становится пакетом (по сделке на книгу). */ count: number; /** Экземпляров одной книги за agreedTotal (тираж). */ copies?: number; /** Что бесплатно по договорённости (упаковка, доставка). */ gifts: AgreementGift[]; actorId: string | null }): Promise<void>;
   /** Онлайн-платёж по счёту: идемпотентно по операции; null — эта операция уже записана. */
   acceptOnline(input: { dealId: string; clientId: string | null; amount: number; paidAt: Date; method: "kaspi" | "cloudpayments"; externalRef: string; invoiceId: string; note: string }): Promise<{ paymentId: string } | null>;
 }
@@ -47,6 +50,8 @@ export interface IssueInvoiceInput {
   agreedTotal: number;
   /** Сколько книг оплачивает счёт (по умолчанию одна). */
   count?: number;
+  /** Экземпляров одной книги (тираж), которые покрывает agreedTotal; не указано (счёт бота) — одна. */
+  copies?: number;
   /** Что по договорённости бесплатно (упаковка, доставка); не указано (счёт бота) — как уже записано в сделке. */
   gifts?: AgreementGift[];
   amount: number;
@@ -83,7 +88,10 @@ export class DealInvoicesService {
     if (!plan) throw new OrderingError("paymentRule", "Выберите тариф договорённости");
     if (!Number.isInteger(input.agreedTotal) || input.agreedTotal <= 0) throw new OrderingError("paymentRule", "Укажите цену книги по договорённости");
     // Заниженная цена — способ «левака»: скидка от прайса сверх лимита — только с правом без лимита (DiscountError).
-    DiscountPolicy.check({ listPrice: plan.price, price: input.agreedTotal, maxPercent: input.maxDiscountPercent });
+    // Тираж одной книги: цена — за все экземпляры, сравнивается с прайсом тиража (первый по тарифу, остальные — допэкземпляры).
+    // Счёт бота тираж не указывает — это цена одной книги.
+    const copies = agreementCopies(input.copies ?? 1);
+    DiscountPolicy.check({ listPrice: copiesListPrice(plan.id, copies), price: input.agreedTotal, maxPercent: input.maxDiscountPercent });
     return this.uow.run(async () => {
       await this.invoices.lockDeal(input.dealId);
       const repeated = input.issueKey ? await this.invoices.findByIssueKey(input.issueKey) : null;
@@ -95,6 +103,7 @@ export class DealInvoicesService {
       if (!deal) throw new OrderingError("paymentRule", "Сделка не найдена");
       if (deal.orderId) throw new OrderingError("paymentRule", "По сделке уже оформлен заказ — оплата идёт в заказе");
       if (deal.closed) throw new OrderingError("paymentRule", "Сделка закрыта — верните её в работу, чтобы выставить счёт");
+
       // Пакет уже создан — счёт на весь пакет; иначе — столько книг, сколько указал менеджер.
       const books = deal.batchSize && deal.batchSize > 1 ? deal.batchSize : Math.max(1, Math.min(20, Math.floor(input.count ?? 1)));
       if (deal.batchSize && deal.batchSize > 1 && input.count && input.count !== deal.batchSize) throw new OrderingError("paymentRule", `По сделке уже пакет из ${deal.batchSize} книг — счёт выставляется на весь пакет`);
@@ -109,7 +118,7 @@ export class DealInvoicesService {
       }
       // Бесплатное — только то, что есть у тарифа: у электронной книги нет ни упаковки, ни доставки.
       const gifts = giftsForPlan(plan.id, input.gifts ?? deal.gifts ?? []);
-      await this.sales.setAgreement(deal.id, { plan: input.plan, agreedTotal: input.agreedTotal, count: books, gifts, actorId: input.actor.userId });
+      await this.sales.setAgreement(deal.id, { plan: input.plan, agreedTotal: input.agreedTotal, count: books, copies, gifts, actorId: input.actor.userId });
       const { id, number } = await this.invoices.nextIdentity();
       const invoice = DealInvoice.issue(
         id,
@@ -125,6 +134,7 @@ export class DealInvoicesService {
           plan: input.plan,
           agreedTotal: input.agreedTotal,
           booksCount: books,
+          copies,
           gifts,
           amount: input.amount,
           purpose: input.purpose,

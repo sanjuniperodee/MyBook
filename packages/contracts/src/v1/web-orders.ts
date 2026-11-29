@@ -28,6 +28,8 @@ export const WebCheckoutAgreement = z
   .object({
     dealNumber: z.number().int(),
     agreedTotal: z.number().int(),
+    /** Экземпляров одной книги, которые покрывает agreedTotal (тираж); нет — 1. По умолчанию столько и заказывают. */
+    copies: z.number().int().optional(),
     prepaid: z.number().int(),
     batch: z.object({ index: z.number().int(), size: z.number().int() }).nullable(),
     plan: PlanIdSchema.nullable(),
@@ -295,6 +297,8 @@ export const WebPayPageResponse = z
     plan: z.string(),
     purpose: DealInvoicePurposeSchema,
     booksCount: z.number().int(),
+    /** Тираж одной книги по договорённости (экземпляров); нет — 1. */
+    copies: z.number().int().optional(),
     gifts: z.array(AgreementGiftSchema),
     expiresAt: iso,
     claimed: z.boolean(),

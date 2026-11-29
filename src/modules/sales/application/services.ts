@@ -229,7 +229,7 @@ export class DealsService {
     const s = deal.snapshot();
     // По сделке заказ — цену уже взяли в заказ, бюджет её не меняет.
     const priced = !s.orderId && (patch.amount !== s.amount || patch.source !== s.source);
-    const price = priced ? checkDealPrice(await this.agreedPlans.get(deal.id), patch.source, patch.amount, maxDiscountPercent) : null;
+    const price = priced ? checkDealPrice(await this.agreedPlans.get(deal.id), patch.source, patch.amount, maxDiscountPercent, await this.copiesOf(deal.id)) : null;
     deal.edit(patch, actorId);
     await this.deals.save(deal);
     return price;
@@ -242,8 +242,27 @@ export class DealsService {
   async changeAgreedPlan(dealId: string, plan: string | null, maxDiscountPercent: number | null): Promise<{ before: string | null; price: DealPrice | null } | null> {
     const deal = (await this.load(dealId)).snapshot();
     const before = await this.agreedPlans.get(deal.id);
-    const price = deal.orderId ? null : checkDealPrice(plan, deal.source, deal.amount, maxDiscountPercent);
+    const price = deal.orderId ? null : checkDealPrice(plan, deal.source, deal.amount, maxDiscountPercent, await this.copiesOf(deal.id));
     if (!(await this.agreedPlans.set(deal.id, plan))) return null;
+    return { before, price };
+  }
+
+  /** Экземпляров одной книги в договорённости сделки (тираж; по умолчанию 1). */
+  private copiesOf(dealId: string): Promise<number> {
+    return this.agreedPlans.copies ? this.agreedPlans.copies(dealId) : Promise.resolve(1);
+  }
+
+  /**
+   * Сменить тираж договорённости — сколько экземпляров одной книги покрывает сумма сделки (пока по сделке нет заказа). Сумма
+   * сравнивается с прайсом тиража (первый экземпляр по цене тарифа, остальные — допэкземпляры), сверх лимита — DiscountError.
+   * null — не сохранено (по сделке заказ или порта нет).
+   */
+  async changeAgreedCopies(dealId: string, copies: number, maxDiscountPercent: number | null): Promise<{ before: number; price: DealPrice | null } | null> {
+    const deal = (await this.load(dealId)).snapshot();
+    if (deal.orderId || !this.agreedPlans.setCopies) return null;
+    const before = await this.copiesOf(deal.id);
+    const price = checkDealPrice(await this.agreedPlans.get(deal.id), deal.source, deal.amount, maxDiscountPercent, copies);
+    if (!(await this.agreedPlans.setCopies(deal.id, copies))) return null;
     return { before, price };
   }
 

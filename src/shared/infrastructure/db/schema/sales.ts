@@ -85,6 +85,8 @@ export const crmDeals = pgTable(
     agreedPlan: text("agreed_plan"),
     /** Что по договорённости бесплатно: giftwrap — подарочная упаковка, delivery — доставка (AgreementGift). */
     agreedGifts: text("agreed_gifts").array().notNull().default(sql`'{}'::text[]`),
+    /** Экземпляров одной книги, которые покрывает сумма договорённости (тираж); сверх них — допэкземпляры по прайсу. 1 — обычная книга. */
+    agreedCopies: integer("agreed_copies").notNull().default(1),
     /** Клиент оплатил сразу несколько книг: по сделке на каждую книгу, общий пакет — batch_id (batch_index с нуля, batch_size — сколько всего). */
     batchId: uuid("batch_id"),
     batchIndex: integer("batch_index"),
@@ -194,6 +196,8 @@ export const dealInvoices = pgTable(
     agreedTotal: integer("agreed_total").notNull(),
     /** Сколько книг оплачивается счётом (по умолчанию одна): сумма договорённости — цена книги × количество. */
     booksCount: integer("books_count").notNull().default(1),
+    /** Тираж договорённости на момент счёта: экземпляров одной книги за agreedTotal (1 — обычная книга). */
+    copies: integer("copies").notNull().default(1),
     /** Что по договорённости бесплатно (как в сделке на момент счёта) — строкой в счёте и в сообщении клиенту. */
     gifts: text("gifts").array().notNull().default(sql`'{}'::text[]`),
     amount: integer("amount").notNull(),

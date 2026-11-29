@@ -71,6 +71,7 @@ export interface RawDealAgreement {
   dealId: string;
   dealNumber: number;
   agreedTotal: number;
+  copies?: number;
   prepaid: number;
   plan: string | null;
   gifts?: WebDealAgreementDto["gifts"];
@@ -146,6 +147,7 @@ export function buildWebBookHubDto(input: {
         dealId: rawAgreement.dealId,
         dealNumber: rawAgreement.dealNumber,
         agreedTotal: rawAgreement.agreedTotal,
+        ...(rawAgreement.copies && rawAgreement.copies > 1 ? { copies: rawAgreement.copies } : {}),
         prepaid: rawAgreement.prepaid,
         plan: rawAgreement.plan,
         ...(rawAgreement.gifts !== undefined ? { gifts: rawAgreement.gifts } : {}),

@@ -32,6 +32,7 @@ const thrown = (p: Promise<unknown>) => p.then(() => undefined, (e: unknown) => 
 const invoice = (over: Partial<DealInvoiceProps> = {}) =>
   DealInvoice.restore(INV, {
     number: 12,
+    copies: 1,
     gifts: [],
     booksCount: 1,
     token: "t".repeat(43),
@@ -86,6 +87,7 @@ beforeEach(() => {
     deals: { findById: async (id: string) => (id === DEAL ? deal : null), stage: async () => ({ kind: "open" }) },
     agreedPlan: { get: async () => "hardcover" },
     agreedGifts: { get: async () => ["delivery"] },
+    agreedCopies: { get: async () => 1 },
     payments: { paidTotal: async () => 0 },
     batch: { money: async () => ({ size: null, paid: 0 }) },
   };

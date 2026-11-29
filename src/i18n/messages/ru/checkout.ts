@@ -81,6 +81,8 @@ export const checkout = {
   agreement: {
     title: "Вы уже договорились с менеджером",
     summary: (deal: number, total: string, paid: string) => `Сделка №${deal}: книга ${total}, внесено ${paid}. Доставка и допы считаются сверху.`,
+    /** Договорённость на тираж: N экземпляров одной книги за общую сумму. */
+    summaryCopies: (deal: number, copies: number, total: string, paid: string) => `Сделка №${deal}: ${copies} экз. одной книги за ${total}, внесено ${paid}. Доставка и допы считаются сверху.`,
     batch: (index: number, size: number) => `Книга ${index} из ${size}: вы оплатили сразу несколько книг — эта цена и предоплата относятся к одной из них.`,
     planLocked: (name: string) => `Тариф «${name}» зафиксирован договорённостью. Другой тариф можно выбрать, оформив заказ «с нуля».`,
     continueTitle: "Продолжить по договорённости",

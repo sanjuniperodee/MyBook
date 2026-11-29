@@ -83,6 +83,10 @@ export interface AgreedPlans {
   get(dealId: string): Promise<string | null>;
   /** false — по сделке уже заказ (договорённость закрыта) или сделки нет. */
   set(dealId: string, plan: string | null): Promise<boolean>;
+  /** Экземпляров одной книги в договорённости (тираж); нет порта — 1. */
+  copies?(dealId: string): Promise<number>;
+  /** false — по сделке уже заказ или сделки нет. */
+  setCopies?(dealId: string, copies: number): Promise<boolean>;
 }
 
 /** Без хранилища (тесты): тарифа нет, сменить нельзя. */

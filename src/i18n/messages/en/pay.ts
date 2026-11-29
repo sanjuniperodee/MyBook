@@ -12,7 +12,7 @@ export const pay: typeof ru = {
     custom: "payment",
   },
   /** The payment purpose: “Personal book: Hardcover, prepayment”. */
-  purposeLine: (plan: string, purpose: string, books = 1) => `${books > 1 ? `Personal books (${books})` : "Personal book"}: ${plan}, ${purpose}`,
+  purposeLine: (plan: string, purpose: string, books = 1, copies = 1) => `${books > 1 ? `Personal books (${books})` : copies > 1 ? `Personal book, ${copies} copies` : "Personal book"}: ${plan}, ${purpose}`,
   /** What is free by agreement — as a line on the invoice page and in the message. */
   gifts: (list: string) => `Free by agreement: ${list}.`,
   summary: (plan: string, purpose: string, agreed: string) => `${plan}, ${purpose}. The agreed price of the book is ${agreed}.`,
@@ -63,9 +63,9 @@ export const pay: typeof ru = {
     paid: "Payment received! Refreshing the page…",
   },
   /** The message with an invoice on WhatsApp. */
-  message: (i: { name: string; label: string; plan: string; books?: number; purpose: string; amount: string; link: string; until: string; kaspiPhone: string | null; kaspiOrg: string | null; gifts?: string | null }) =>
+  message: (i: { name: string; label: string; plan: string; books?: number; copies?: number; purpose: string; amount: string; link: string; until: string; kaspiPhone: string | null; kaspiOrg: string | null; gifts?: string | null }) =>
     [
-      `Hello${i.name ? `, ${i.name}` : ""}! Invoice ${i.label} for payment: ${i.books && i.books > 1 ? `personal books, ${i.books} copies (${i.plan})` : `a personal book (${i.plan})`}, ${i.purpose} — ${i.amount}.`,
+      `Hello${i.name ? `, ${i.name}` : ""}! Invoice ${i.label} for payment: ${i.books && i.books > 1 ? `personal books, ${i.books} copies (${i.plan})` : i.copies && i.copies > 1 ? `a personal book, ${i.copies} copies (${i.plan})` : `a personal book (${i.plan})`}, ${i.purpose} — ${i.amount}.`,
       i.gifts ? `🎁 Free by agreement: ${i.gifts}.` : null,
       `Pay here: ${i.link}`,
       i.kaspiPhone ? `The invoice has also been sent to the Kaspi app for ${i.kaspiPhone}${i.kaspiOrg ? ` — the recipient is ${i.kaspiOrg}` : ""}.` : null,

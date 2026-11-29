@@ -162,6 +162,7 @@ function makeDealInvoice(over: Partial<Parameters<typeof DealInvoice.restore>[1]
     number: 55,
     gifts: ["giftwrap"],
     booksCount: 1,
+    copies: 1,
     token: PAY_TOKEN_VALID,
     dealId: DEAL_ID,
     conversationId: null,

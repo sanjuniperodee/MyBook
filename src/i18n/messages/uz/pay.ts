@@ -12,7 +12,7 @@ export const pay: typeof ru = {
     custom: "to‘lov",
   } as Record<"prepayment" | "remainder" | "full" | "custom", string>,
   /** To‘lov maqsadi: «Shaxsiy kitob: Qattiq muqova, oldindan to‘lov». */
-  purposeLine: (plan: string, purpose: string, books = 1) => `${books > 1 ? `Shaxsiy kitoblar (${books} dona)` : "Shaxsiy kitob"}: ${plan}, ${purpose}`,
+  purposeLine: (plan: string, purpose: string, books = 1, copies = 1) => `${books > 1 ? `Shaxsiy kitoblar (${books} dona)` : copies > 1 ? `Shaxsiy kitob, ${copies} nusxa` : "Shaxsiy kitob"}: ${plan}, ${purpose}`,
   /** Kelishuv bo‘yicha nima bepul — hisob sahifasida va xabarda bir qator. */
   gifts: (list: string) => `Kelishuv bo‘yicha bepul: ${list}.`,
   summary: (plan: string, purpose: string, agreed: string) => `${plan}, ${purpose}. Kitobning kelishilgan narxi — ${agreed}.`,
@@ -63,9 +63,9 @@ export const pay: typeof ru = {
     paid: "To‘lov qabul qilindi! Sahifa yangilanmoqda…",
   },
   /** WhatsApp’dagi hisob xabari. */
-  message: (i: { name: string; label: string; plan: string; books?: number; purpose: string; amount: string; link: string; until: string; kaspiPhone: string | null; kaspiOrg: string | null; gifts?: string | null }) =>
+  message: (i: { name: string; label: string; plan: string; books?: number; copies?: number; purpose: string; amount: string; link: string; until: string; kaspiPhone: string | null; kaspiOrg: string | null; gifts?: string | null }) =>
     [
-      `Assalomu alaykum${i.name ? `, ${i.name}` : ""}! To‘lov uchun hisob ${i.label}: ${i.books && i.books > 1 ? `shaxsiy kitoblar, ${i.books} dona (${i.plan})` : `shaxsiy kitob (${i.plan})`}, ${i.purpose} — ${i.amount}.`,
+      `Assalomu alaykum${i.name ? `, ${i.name}` : ""}! To‘lov uchun hisob ${i.label}: ${i.books && i.books > 1 ? `shaxsiy kitoblar, ${i.books} dona (${i.plan})` : i.copies && i.copies > 1 ? `shaxsiy kitob, ${i.copies} nusxa (${i.plan})` : `shaxsiy kitob (${i.plan})`}, ${i.purpose} — ${i.amount}.`,
       i.gifts ? `🎁 Kelishuv bo‘yicha bepul: ${i.gifts}.` : null,
       `To‘lash: ${i.link}`,
       i.kaspiPhone ? `Hisob shuningdek Kaspi ilovasiga ${i.kaspiPhone} raqamiga ham keldi${i.kaspiOrg ? ` — oluvchi ${i.kaspiOrg}` : ""}.` : null,

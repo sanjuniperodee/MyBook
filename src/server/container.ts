@@ -387,6 +387,7 @@ export class Container {
         createDeal: (input) => this.sales.deals.create(input),
         setAgreedPlan: async (dealId, plan) => void (await this.sales.agreedPlan.set(dealId, plan)),
         setAgreedGifts: async (dealId, gifts) => void (await this.sales.agreedGifts.set(dealId, gifts)),
+        setAgreedCopies: async (dealId, copies) => void (await this.sales.agreedCopies.set(dealId, copies)),
         setBatch: (dealId, batchId, index, size) => this.sales.batch.set(dealId, batchId, index, size),
         tagDeal: async (dealId, tag) => void (await this.sales.deals.addTag(dealId, tag)),
         addPayment: (input) => this.sales.payments.add(input),
@@ -531,10 +532,12 @@ export class Container {
           const stage = await this.sales.deals.stage(d.stageId);
           // Деньги пакета (клиент оплатил сразу несколько книг) лежат в сделке счёта, а делятся между книгами при расчёте: счёт видит пакет целиком.
           const batch = await this.sales.batch.money(d.id);
-          return { id: d.id, number: d.number, title: d.title, clientId: d.clientId, assigneeId: d.assigneeId, amount: d.amount, paid: batch.size ? batch.paid : await this.sales.payments.paidTotal(d.id), batchSize: batch.size, orderId: d.orderId, closed: !!stage && stage.kind !== "open", gifts: await this.sales.agreedGifts.get(d.id) };
+          return { id: d.id, number: d.number, title: d.title, clientId: d.clientId, assigneeId: d.assigneeId, amount: d.amount, paid: batch.size ? batch.paid : await this.sales.payments.paidTotal(d.id), batchSize: batch.size, orderId: d.orderId, closed: !!stage && stage.kind !== "open", gifts: await this.sales.agreedGifts.get(d.id), copies: await this.sales.agreedCopies.get(d.id) };
         },
-        setAgreement: async (dealId, { plan, agreedTotal, count, gifts, actorId }) => {
+        setAgreement: async (dealId, { plan, agreedTotal, count, copies, gifts, actorId }) => {
           await this.sales.agreedPlan.set(dealId, plan);
+          // Тираж — до пакета: копии сделки его наследуют.
+          await this.sales.agreedCopies.set(dealId, copies ?? 1);
           // Бесплатное по договорённости — в сделку (до пакета: копии сделки его наследуют).
           await this.sales.changeAgreedGifts(dealId, gifts, actorId, "invoice");
           await this.sales.deals.setAgreedTotal(dealId, agreedTotal, actorId);

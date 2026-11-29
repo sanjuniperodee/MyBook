@@ -17,12 +17,14 @@ export interface PriceBreakdown {
 }
 
 /**
- * Договорённость менеджера с клиентом: цена книги (первого экземпляра выбранного тарифа), сколько уже внесено и тариф, на который договорились.
- * Доставка, допы и дополнительные экземпляры считаются сверху.
+ * Договорённость менеджера с клиентом: цена книги — тиража из copies экземпляров одной книги (по умолчанию один), сколько уже
+ * внесено и тариф, на который договорились. Доставка, допы и экземпляры сверх copies считаются сверху.
  */
 export interface Agreement {
   agreedTotal: number;
   prepaid: number;
+  /** Экземпляров одной книги, которые покрывает agreedTotal (тираж); нет — 1. Сверх них — допэкземпляры по прайсу. */
+  copies?: number;
   /** Тариф договорённости: при заказе по ней он фиксирован. Нет — клиент выбирает тариф сам. */
   plan?: PlanId | null;
   /** Что менеджер отдал бесплатно: если клиент выберет упаковку или доставку, они стоят 0 ₸ (сами не добавляются). */
@@ -41,11 +43,31 @@ function discountFor(itemsAmount: number, discount: Discount | null | undefined)
   return Math.min(Math.max(0, raw), itemsAmount);
 }
 
+/** Экземпляров в договорённости: целое 1…MAX_COPIES (мусор и пусто — 1). */
+export function agreementCopies(copies: number | null | undefined): number {
+  const n = Math.floor(Number(copies));
+  return Number.isFinite(n) && n > 1 ? Math.min(n, MAX_COPIES) : 1;
+}
+
+/** Больше экземпляров одной книги в заказе не бывает (calculatePrice): тираж договорённости — не больше. */
+export const MAX_COPIES = 20;
+
+/**
+ * Прайс тиража: copies экземпляров одной книги тарифа — первый по цене тарифа, остальные по цене допэкземпляра.
+ * С ним сравнивается цена договорённости (лимит скидки); 0 — тарифа нет.
+ */
+export function copiesListPrice(planId: string | null | undefined, copies = 1): number {
+  const plan = planId ? getPlan(planId) : undefined;
+  if (!plan) return 0;
+  const n = plan.printed ? agreementCopies(copies) : 1;
+  return plan.price + (n - 1) * (plan.extraCopyPrice ?? plan.price);
+}
+
 /** Расчёт стоимости заказа. Единственный источник правды — сервер пересчитывает цену при оформлении. */
 export function calculatePrice(planId: PlanId, quantity: number, delivery: DeliveryId | null, discount?: Discount | null, addonIds: readonly string[] = [], agreement?: Agreement | null): PriceBreakdown {
   const plan = getPlan(planId);
   if (!plan) throw new Error("Unknown plan");
-  const qty = plan.printed ? Math.min(Math.max(1, Math.floor(quantity)), 20) : 1;
+  const qty = plan.printed ? Math.min(Math.max(1, Math.floor(quantity)), MAX_COPIES) : 1;
   const itemsAmount = plan.price + (qty - 1) * (plan.extraCopyPrice ?? plan.price);
   const discountAmount = discountFor(itemsAmount, discount);
   // Бесплатное по договорённости — только то, что клиент выбрал сам: упаковка в допах, платная доставка.
@@ -60,12 +82,14 @@ export function calculatePrice(planId: PlanId, quantity: number, delivery: Deliv
   const gifted: AgreementGift[] = [...(freeWrap ? (["giftwrap"] as const) : []), ...(freeDelivery ? (["delivery"] as const) : [])];
   const base = { itemsAmount, discountAmount, deliveryAmount, addonsAmount, addons: chosen.map((a) => a.id), ...(gifted.length ? { gifted } : {}) };
   if (!agreement || agreement.agreedTotal <= 0) return { ...base, amount: total };
-  return applyAgreement({ ...base, amount: total }, agreement, itemsAmount - plan.price);
+  // Договорённость покрывает первые copies экземпляров (тираж); остальные — по прайсу сверху.
+  const covered = copiesListPrice(plan.id, Math.min(qty, agreementCopies(agreement.copies)));
+  return applyAgreement({ ...base, amount: total }, agreement, itemsAmount - covered);
 }
 
 /**
- * Договорённая цена относится к книге: стоимость книг не выше согласованной — разница идёт в скидку (повысить цену договорённость
- * не может), дополнительные экземпляры (extraCopiesAmount) — по прайсу сверху. Доставка и допы считаются сверху всегда.
+ * Договорённая цена относится к книге (тиражу из copies экземпляров): стоимость книг не выше согласованной — разница идёт в скидку
+ * (повысить цену договорённость не может), экземпляры сверх тиража (extraCopiesAmount) — по прайсу сверху. Доставка и допы считаются сверху всегда.
  * Внесённая предоплата вычитается из «к оплате» (но не больше итога). Промокод со скидкой, выгоднее договорённости, остаётся в силе.
  */
 function applyAgreement(price: PriceBreakdown, agreement: Agreement, extraCopiesAmount = 0): PriceBreakdown {
@@ -90,7 +114,8 @@ export function checkoutTerms(input: { plan: PlanId; agreement: Agreement | null
   const lockedPlan = agreed && found.plan && getPlan(found.plan) ? found.plan : null;
   // Бесплатные упаковка и доставка — часть договорённости: «с нуля» (аванс) по обычной цене их нет.
   const gifts = agreed && found.gifts?.length ? { gifts: found.gifts } : {};
-  return { plan: lockedPlan ?? input.plan, agreement: { agreedTotal: agreed ? found.agreedTotal : Number.POSITIVE_INFINITY, prepaid: found.prepaid, ...gifts }, lockedPlan };
+  const copies = agreed && agreementCopies(found.copies) > 1 ? { copies: agreementCopies(found.copies) } : {};
+  return { plan: lockedPlan ?? input.plan, agreement: { agreedTotal: agreed ? found.agreedTotal : Number.POSITIVE_INFINITY, prepaid: found.prepaid, ...gifts, ...copies }, lockedPlan };
 }
 
 /** Расчёт для формы оформления: итог как на сервере и отдельно скидка промокода и скидка по договорённости. */

@@ -5,7 +5,7 @@ import { storeTimeZone } from "@/shared/domain/time";
 import { crmSalesSettings, drizzleClients, orderOrigin, roundRobinRouter, sqlBookProgress, sqlPaidFunnel, type SalesSettingKey } from "./infrastructure/adapters";
 import { agreementForClient, attachAgreementOrder, dealMoney, dealRefundAfterOrder } from "./infrastructure/agreements";
 import { setClientDealsAttribution } from "./infrastructure/attribution";
-import { dealAgreedGifts, dealAgreedPlan, dealBatch, dealBatchMoney, markBatchMembers, setDealAgreedGifts, setDealAgreedPlan, setDealBatch } from "./infrastructure/agreedPlan";
+import { dealAgreedCopies, dealAgreedGifts, dealAgreedPlan, dealBatch, dealBatchMoney, markBatchMembers, setDealAgreedCopies, setDealAgreedGifts, setDealAgreedPlan, setDealBatch } from "./infrastructure/agreedPlan";
 import { DealPayments } from "./infrastructure/payments";
 import { setDealNote } from "./infrastructure/dealNote";
 import { DealAiProposals } from "./infrastructure/aiProposals";
@@ -49,7 +49,9 @@ export class SalesModule {
   /** Сколько можно вернуть по сделке с заказом (лишнее сверх учтённого в заказе; у отменённого — всё). null — заказа нет. */
   readonly refundAfterOrder = dealRefundAfterOrder;
   /** Тариф договорённости по сделке: клиент оформляет заказ именно на него. */
-  readonly agreedPlan = { set: setDealAgreedPlan, get: dealAgreedPlan };
+  readonly agreedPlan = { set: setDealAgreedPlan, get: dealAgreedPlan, copies: dealAgreedCopies, setCopies: setDealAgreedCopies };
+  /** Экземпляров одной книги, которые покрывает сумма договорённости (тираж): сверх них — допэкземпляры по прайсу. */
+  readonly agreedCopies = { set: setDealAgreedCopies, get: dealAgreedCopies };
   /** Что по договорённости бесплатно (упаковка, доставка): в заказе по ней они стоят 0 ₸, если клиент их выберет. */
   readonly agreedGifts = { set: setDealAgreedGifts, get: dealAgreedGifts };
 
@@ -83,6 +85,7 @@ export class SalesModule {
     if (!deal || (await dealBatchMoney(dealId)).size) return;
     const plan = await dealAgreedPlan(dealId);
     const gifts = await dealAgreedGifts(dealId);
+    const copies = await dealAgreedCopies(dealId);
     const siblings: { id: string }[] = [];
     for (let i = 1; i < count; i++) {
       const copy = await this.deals.create({
@@ -101,6 +104,7 @@ export class SalesModule {
       });
       if (plan) await setDealAgreedPlan(copy.id, plan);
       if (gifts.length) await setDealAgreedGifts(copy.id, gifts);
+      if (copies > 1) await setDealAgreedCopies(copy.id, copies);
       siblings.push({ id: copy.id });
     }
     await markBatchMembers(dealId, crypto.randomUUID(), siblings);

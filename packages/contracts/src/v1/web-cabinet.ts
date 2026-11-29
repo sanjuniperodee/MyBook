@@ -174,6 +174,8 @@ export const WebDealAgreement = z
     dealId: uuid,
     dealNumber: z.number().int(),
     agreedTotal: z.number().int(),
+    /** Экземпляров одной книги, которые покрывает agreedTotal (тираж); нет — 1. По умолчанию столько и заказывают. */
+    copies: z.number().int().optional(),
     prepaid: z.number().int(),
     plan: z.string().nullable(),
     gifts: z.array(AgreementGiftSchema).optional(),

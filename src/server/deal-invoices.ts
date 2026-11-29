@@ -36,7 +36,7 @@ export function invoiceText(invoice: DealInvoice, kaspi: { phone: string; org: s
   const t = messagesFor(s.locale).pay;
   const until = new Intl.DateTimeFormat(localeMeta[s.locale].intl, { timeZone: storeTimeZone(), day: "numeric", month: "long" }).format(s.expiresAt);
   const gifts = s.gifts.length ? s.gifts.map((g) => messagesFor(s.locale).common.agreementGifts[g]).join(", ") : null;
-  return t.message({ name: s.clientName.split(" ")[0] ?? "", label: invoice.label, plan: planName(s.plan, s.locale), books: s.booksCount, purpose: t.purpose[s.purpose], amount: formatPrice(s.amount), link: payLink(invoice), until, kaspiPhone: kaspi ? maskPhone(kaspi.phone) : null, kaspiOrg: kaspi?.org ?? null, gifts });
+  return t.message({ name: s.clientName.split(" ")[0] ?? "", label: invoice.label, plan: planName(s.plan, s.locale), books: s.booksCount, copies: s.copies, purpose: t.purpose[s.purpose], amount: formatPrice(s.amount), link: payLink(invoice), until, kaspiPhone: kaspi ? maskPhone(kaspi.phone) : null, kaspiOrg: kaspi?.org ?? null, gifts });
 }
 
 /** Тексты для менеджера, когда счёт Kaspi на номер не выставился (счёт по ссылке при этом действует). */

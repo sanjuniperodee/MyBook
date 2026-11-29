@@ -417,6 +417,7 @@ export async function localBooksPageData(userId: string, locale: Locale, m: Mess
         dealId: agreement.dealId,
         dealNumber: agreement.dealNumber,
         agreedTotal: agreement.agreedTotal,
+        ...(agreement.copies && agreement.copies > 1 ? { copies: agreement.copies } : {}),
         prepaid: agreement.prepaid,
         plan: agreement.plan,
         ...(agreement.gifts !== undefined ? { gifts: agreement.gifts } : {}),

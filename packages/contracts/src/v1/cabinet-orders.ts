@@ -22,6 +22,8 @@ export const CheckoutAgreement = z
     summary: z.string(),
     batch: z.string().nullable(),
     gifts: z.string().nullable(),
+    /** Тираж договорённости: экземпляров одной книги по договорённой цене — количество по умолчанию. Нет — 1. */
+    copies: z.number().int().optional(),
     modes: z.array(z.object({ id: z.string(), title: z.string(), hint: z.string() })),
     refund: z.string(),
     whatsapp: z.string(),

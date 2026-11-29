@@ -30552,6 +30552,11 @@
               "null"
             ]
           },
+          "copies": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "modes": {
             "type": "array",
             "items": {
@@ -43311,6 +43316,11 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "copies": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "prepaid": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -46751,6 +46761,11 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "copies": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "prepaid": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -48023,6 +48038,11 @@
             ]
           },
           "booksCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "copies": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991

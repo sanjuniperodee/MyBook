@@ -18,6 +18,7 @@ import { auditDiscount, discountLimit } from "@/server/discount";
 import { staffActionError } from "@/server/errors";
 import { DiscountError, DiscountPolicy } from "@/shared/domain/discount";
 import { giftsFromForm } from "@/shared/domain/agreementGifts";
+import { copiesListPrice, MAX_COPIES } from "@/shared/domain/pricing";
 
 export interface NewClientDone {
   clientId: string;
@@ -63,6 +64,8 @@ const schema = z.object({
   agreed: money.default(0),
   /** Сколько книг оплачено сразу: цена и предоплата — за пакет (цена — за одну книгу). */
   count: z.coerce.number().int("Количество книг — целое число").min(1, "Книг — хотя бы одна").max(20, "Не больше 20 книг в одной сделке").default(1),
+  /** Экземпляров одной книги (тираж): цена договорённости — за все экземпляры вместе. Не путать с count — разными книгами. */
+  copies: z.coerce.number().int("Экземпляров — целое число").min(1, "Экземпляров — хотя бы один").max(MAX_COPIES, `Не больше ${MAX_COPIES} экземпляров одной книги`).default(1),
   prepaid: money.default(0),
   deadline: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Проверьте срок")]).default(""),
   stageId: z.union([z.literal(""), uuid]).default(""),
@@ -111,7 +114,7 @@ export async function createClientAction(_: NewClientState, form: FormData): Pro
         channel,
         // Ответственный: сам менеджер (роль «только свои» видит лишь своих клиентов), руководитель может назначить другого.
         assigneeId: d.assigneeId && canAssignOthers(staff) ? d.assigneeId : staff.user.id,
-        deal: withDeal ? { agreed: d.agreed, count: d.count, prepaid: d.prepaid, payForm: payForm.form, deadline: d.deadline, stageId: d.stageId, comment: d.comment, plan: d.plan, planLabel: plan ? planLabels[plan.id].toLowerCase() : d.plan, gifts: giftsFromForm(values), maxDiscountPercent: limit } : null,
+        deal: withDeal ? { agreed: d.agreed, count: d.count, copies: d.copies, prepaid: d.prepaid, payForm: payForm.form, deadline: d.deadline, stageId: d.stageId, comment: d.comment, plan: d.plan, planLabel: plan ? planLabels[plan.id].toLowerCase() : d.plan, gifts: giftsFromForm(values), maxDiscountPercent: limit } : null,
       },
       { userId: staff.user.id, name: staff.user.name || staff.user.email, seesAll: staff.scope === "all", allTasks: can(staff, "tasks.all") },
     );
@@ -129,8 +132,8 @@ export async function createClientAction(_: NewClientState, form: FormData): Pro
   const { deal, paymentId, parts, tasks } = result;
   const account = { id: result.clientId, login: result.login };
 
-  await audit(staff, "client.create", "client", account.id, { phone: normalizePhone(d.phone), deal: deal?.number ?? null, deals: parts.map((p) => p.dealNumber), count: withDeal ? d.count : 0, agreed: d.agreed, prepaid: d.prepaid, channel, plan: withDeal ? d.plan : null });
-  if (withDeal && plan) await auditDiscount(staff, { entity: "client", id: account.id }, { plan: plan.id, listPrice: plan.price, price: d.agreed, percent: DiscountPolicy.percent(plan.price, d.agreed) }, limit, "client", { deals: parts.map((p) => p.dealNumber) });
+  await audit(staff, "client.create", "client", account.id, { phone: normalizePhone(d.phone), deal: deal?.number ?? null, deals: parts.map((p) => p.dealNumber), count: withDeal ? d.count : 0, copies: withDeal ? d.copies : 0, agreed: d.agreed, prepaid: d.prepaid, channel, plan: withDeal ? d.plan : null });
+  if (withDeal && plan) await auditDiscount(staff, { entity: "client", id: account.id }, { plan: plan.id, listPrice: copiesListPrice(plan.id, d.copies), price: d.agreed, percent: DiscountPolicy.percent(copiesListPrice(plan.id, d.copies), d.agreed) }, limit, "client", { deals: parts.map((p) => p.dealNumber) });
   const loginUrl = `${env.appUrl}${localizePath("/login", d.locale)}`;
   return {
     done: {
@@ -185,6 +188,8 @@ export interface ClientDealsState {
 const dealsSchema = z.object({
   clientId: uuid,
   count: z.coerce.number().int("Количество книг — целое число").min(1, "Книг — хотя бы одна").max(20, "Не больше 20 книг в одной сделке").default(1),
+  /** Экземпляров одной книги (тираж): цена договорённости — за все экземпляры вместе. Не путать с count — разными книгами. */
+  copies: z.coerce.number().int("Экземпляров — целое число").min(1, "Экземпляров — хотя бы один").max(MAX_COPIES, `Не больше ${MAX_COPIES} экземпляров одной книги`).default(1),
   plan: z.string().default(""),
   agreed: money.refine((n) => n > 0, "Укажите цену книги по договорённости"),
   prepaid: money.default(0),
@@ -228,7 +233,7 @@ export async function createClientDealsAction(_: ClientDealsState, form: FormDat
         recipient: d.recipient,
         locale: "ru",
         assigneeId: d.assigneeId && canAssignOthers(staff) ? d.assigneeId : client.managerId ?? staff.user.id,
-        deal: { agreed: d.agreed, count: d.count, prepaid: d.prepaid, payForm: payForm.form, deadline: d.deadline, stageId: d.stageId, comment: d.comment, plan: d.plan, planLabel: plan ? planLabels[plan.id].toLowerCase() : d.plan, gifts: giftsFromForm(values), maxDiscountPercent: limit },
+        deal: { agreed: d.agreed, count: d.count, copies: d.copies, prepaid: d.prepaid, payForm: payForm.form, deadline: d.deadline, stageId: d.stageId, comment: d.comment, plan: d.plan, planLabel: plan ? planLabels[plan.id].toLowerCase() : d.plan, gifts: giftsFromForm(values), maxDiscountPercent: limit },
       },
       { userId: staff.user.id, name: staff.user.name || staff.user.email, seesAll: staff.scope === "all", allTasks: can(staff, "tasks.all") },
     );
@@ -239,6 +244,6 @@ export async function createClientDealsAction(_: ClientDealsState, form: FormDat
   }
   const { parts, tasks } = added;
   await audit(staff, "client.deals", "client", client.id, { deals: parts.map((p) => p.dealNumber), count: d.count, agreed: d.agreed, prepaid: d.prepaid, plan: d.plan, gifts: giftsFromForm(values) });
-  if (plan) await auditDiscount(staff, { entity: "client", id: client.id }, { plan: plan.id, listPrice: plan.price, price: d.agreed, percent: DiscountPolicy.percent(plan.price, d.agreed) }, limit, "client_deals", { deals: parts.map((p) => p.dealNumber) });
+  if (plan) await auditDiscount(staff, { entity: "client", id: client.id }, { plan: plan.id, listPrice: copiesListPrice(plan.id, d.copies), price: d.agreed, percent: DiscountPolicy.percent(copiesListPrice(plan.id, d.copies), d.agreed) }, limit, "client_deals", { deals: parts.map((p) => p.dealNumber) });
   return { done: { clientId: client.id, clientName: client.name || client.email, parts, count: d.count, agreed: d.agreed, prepaid: d.prepaid, remainder: Math.max(0, d.agreed * d.count - d.prepaid), tasks } };
 }

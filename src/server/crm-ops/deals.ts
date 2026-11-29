@@ -96,7 +96,7 @@ export const reads = {
         return { ...r, merge: { cancels: mergeCancels([...invoiceRows, ...theirs], r.deal.id, closeOpen).map((i) => `${i.label} на ${formatPrice(i.snapshot().amount)}`) } };
       }),
     );
-    const [gifts, refundAfterOrder, proposals] = await Promise.all([container().sales.agreedGifts.get(deal.id), deal.orderId ? container().sales.refundAfterOrder(deal.id) : null, container().sales.aiProposals.pending(deal.id)]);
+    const [gifts, copies, refundAfterOrder, proposals] = await Promise.all([container().sales.agreedGifts.get(deal.id), container().sales.agreedCopies.get(deal.id), deal.orderId ? container().sales.refundAfterOrder(deal.id) : null, container().sales.aiProposals.pending(deal.id)]);
     // Предложения ИИ: этап — пока сделка там же, где была при разборе (перевели иначе — предложение устарело).
     const aiProposals = proposals.filter((p) =>
       p.kind === "stage"
@@ -125,6 +125,8 @@ export const reads = {
       suggested,
       dealFields,
       agreedPlan,
+      /** Экземпляров одной книги в договорённости (тираж): сумма сделки — за все. */
+      copies,
       maxDiscount,
       noMarketing,
       messages,

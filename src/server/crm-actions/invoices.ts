@@ -21,6 +21,7 @@ import { isManualChannel } from "@/shared/domain/channels";
 import { formatPhone, isPhoneLike, normalizePhone, phoneTail } from "@/shared/domain/phone";
 import { storeTimeZone } from "@/shared/domain/time";
 import { AGREEMENT_GIFTS, type AgreementGift } from "@/shared/domain/agreementGifts";
+import { copiesListPrice, MAX_COPIES } from "@/shared/domain/pricing";
 import { availableAddons, getDeliveryOptions } from "@/config/site";
 
 export type InvoiceResult = { ok: true; message: string; link: string; text: string; sent: boolean } | { ok: false; message: string };
@@ -35,6 +36,8 @@ const schema = z.object({
   agreedTotal: z.coerce.number().int().min(1, "Укажите цену книги").max(10_000_000),
   /** Сколько книг оплачивает счёт (цена выше — за одну). */
   count: z.coerce.number().int("Количество книг — целое число").min(1, "Книг — хотя бы одна").max(20, "Не больше 20 книг в одном счёте").default(1),
+  /** Экземпляров одной книги (тираж): цена выше — за все экземпляры вместе. Не путать с count — разными книгами. */
+  copies: z.coerce.number().int("Экземпляров — целое число").min(1, "Экземпляров — хотя бы один").max(MAX_COPIES, `Не больше ${MAX_COPIES} экземпляров одной книги`).default(1),
   amount: z.coerce.number().int().min(1, "Сумма счёта — больше нуля").max(10_000_000),
   purpose: z.enum(["prepayment", "remainder", "full", "custom"]),
   /** Ключ формы (uuid из браузера): двойное нажатие не выпускает второй счёт и не шлёт сообщение дважды. */
@@ -54,6 +57,8 @@ export interface InvoiceFormInfo {
   agreedTotal: number;
   /** Сделка — пакет из N книг (счёт выставляется на весь пакет); null — обычная сделка. */
   batchSize?: number | null;
+  /** Экземпляров одной книги в договорённости сделки (тираж): agreedTotal — за все. */
+  copies?: number;
   paid: number;
   hasOrder: boolean;
   /** Заказ сделки: вместо формы — ссылка на него (оплата идёт в заказе). */
@@ -129,6 +134,7 @@ export async function invoiceFormInfoAction(raw: { dealId?: string; conversation
       plan: plan ?? null,
       agreedTotal: deal?.amount ?? 0,
       batchSize: batchSize && batchSize > 1 ? batchSize : null,
+      copies: deal ? await c.sales.agreedCopies.get(deal.id) : 1,
       paid,
       hasOrder: !!deal?.orderId,
       orderId: deal?.orderId ?? null,
@@ -193,7 +199,7 @@ export async function issueInvoiceAction(raw: z.input<typeof schema>): Promise<I
   const phone = conv?.channel === "whatsapp" && isPhoneLike(conv.chatId) ? normalizePhone(conv.chatId) : null;
   const limit = await discountLimit(staff);
   // Договорённость «до» — в журнал скидки пишем только новую цену или тариф (повторный счёт по той же цене — нет).
-  const before = { plan: await c.sales.agreedPlan.get(deal.id), amount: deal.amount };
+  const before = { plan: await c.sales.agreedPlan.get(deal.id), amount: deal.amount, copies: await c.sales.agreedCopies.get(deal.id) };
   let invoice: DealInvoice;
   let repeated = false;
   try {
@@ -208,6 +214,7 @@ export async function issueInvoiceAction(raw: z.input<typeof schema>): Promise<I
       plan: d.plan,
       agreedTotal: d.agreedTotal,
       count: d.count,
+      copies: d.copies,
       gifts: d.gifts,
       amount: d.amount,
       purpose: d.purpose,
@@ -231,9 +238,9 @@ export async function issueInvoiceAction(raw: z.input<typeof schema>): Promise<I
     const msg = await c.messaging.chats.send(conv.id, text, staff.user.id);
     sent = msg.status !== "error";
   }
-  await audit(staff, "invoice.issue", "deal", deal.id, { invoice: invoice.label, amount: d.amount, agreed: d.agreedTotal, count: d.count, plan: d.plan, gifts: invoice.snapshot().gifts, phone: phone ? phoneTail(phone) : null, kaspiPush: push ? push.ok : null });
-  const listPrice = getPlan(d.plan)?.price ?? 0;
-  if (before.plan !== d.plan || before.amount !== d.agreedTotal) await auditDiscount(staff, { entity: "deal", id: deal.id }, { plan: d.plan, listPrice, price: d.agreedTotal, percent: DiscountPolicy.percent(listPrice, d.agreedTotal) }, limit, "invoice", { number: deal.number, invoice: invoice.label });
+  await audit(staff, "invoice.issue", "deal", deal.id, { invoice: invoice.label, amount: d.amount, agreed: d.agreedTotal, count: d.count, copies: d.copies, plan: d.plan, gifts: invoice.snapshot().gifts, phone: phone ? phoneTail(phone) : null, kaspiPush: push ? push.ok : null });
+  const listPrice = copiesListPrice(d.plan, d.copies);
+  if (before.plan !== d.plan || before.amount !== d.agreedTotal || before.copies !== d.copies) await auditDiscount(staff, { entity: "deal", id: deal.id }, { plan: d.plan, listPrice, price: d.agreedTotal, percent: DiscountPolicy.percent(listPrice, d.agreedTotal) }, limit, "invoice", { number: deal.number, invoice: invoice.label });
   const message = sent ? `Счёт ${invoice.label} отправлен клиенту` : conv ? `Счёт ${invoice.label} создан, но сообщение не ушло — скопируйте ссылку` : `Счёт ${invoice.label} создан — отправьте ссылку клиенту`;
   return { ok: true, message: push && !push.ok ? `${message}. ${push.message}` : message, link, text, sent };
 }

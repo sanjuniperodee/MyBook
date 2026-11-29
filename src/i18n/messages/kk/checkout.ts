@@ -76,6 +76,8 @@ export const checkout: typeof ru = {
   agreement: {
     title: "Сіз менеджермен келісіп қойдыңыз",
     summary: (deal: number, total: string, paid: string) => `№${deal} мәміле: кітап ${total}, төленгені ${paid}. Жеткізу мен қосымшалар үстіне есептеледі.`,
+    /** Таралымға келісім: бір кітаптың N данасы жалпы бағамен. */
+    summaryCopies: (deal: number, copies: number, total: string, paid: string) => `№${deal} мәміле: бір кітаптың ${copies} данасы — ${total}, төленгені ${paid}. Жеткізу мен қосымшалар үстіне есептеледі.`,
     batch: (index: number, size: number) => `Кітап ${index} / ${size}: сіз бірнеше кітапқа бірден төледіңіз — бұл баға мен алдын ала төлем солардың біреуіне қатысты.`,
     planLocked: (name: string) => `«${name}» тарифі келісіммен бекітілген. Басқа тарифті «басынан» тапсырыс бергенде таңдауға болады.`,
     continueTitle: "Келісім бойынша жалғастыру",

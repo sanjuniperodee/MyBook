@@ -13,7 +13,7 @@ export async function discountLimit(staff: Staff): Promise<number | null> {
 }
 
 /** Где сотрудник назначил цену: счёт из чата, бюджет сделки, тариф договорённости, новая сделка, формы клиента. */
-export type DiscountVia = "invoice" | "budget" | "plan" | "deal" | "client" | "client_deals";
+export type DiscountVia = "invoice" | "budget" | "plan" | "copies" | "deal" | "client" | "client_deals";
 
 /**
  * Цена ниже прайса — в журнал deal.discount: на сколько процентов, прайс и цена, тариф, лимит сотрудника (null — продал

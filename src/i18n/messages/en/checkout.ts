@@ -82,6 +82,8 @@ export const checkout: typeof ru = {
   agreement: {
     title: "You have already agreed terms with the manager",
     summary: (deal: number, total: string, paid: string) => `Deal №${deal}: book ${total}, paid ${paid}. Delivery and extras are added on top.`,
+    /** Agreement for a print run: N copies of one book for a total price. */
+    summaryCopies: (deal: number, copies: number, total: string, paid: string) => `Deal №${deal}: ${copies} copies of one book for ${total}, paid ${paid}. Delivery and extras are added on top.`,
     batch: (index: number, size: number) => `Book ${index} of ${size}: you paid for several books at once — this price and prepayment apply to one of them.`,
     planLocked: (name: string) => `The “${name}” plan is fixed by your agreement. To choose another plan, place the order “from scratch”.`,
     continueTitle: "Continue with the agreed terms",
