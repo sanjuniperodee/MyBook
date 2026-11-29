@@ -204,7 +204,9 @@ export class ClientOnboardingService {
 
   /**
    * Сделки договорённости: по одной на книгу (у клиента с пакетом заказы оформляются по очереди — каждая книга забирает свою
-   * сделку со своей долей цены и предоплаты). Предоплата делится поровну — платёж на каждую сделку, чек общий.
+   * сделку со своей долей цены и предоплаты). Доля предоплаты книги — поровну (prepaids), но платёж один, на всю сумму, на
+   * первой сделке пакета: деньги пакета общие (paidSum/shareSum делят их по batch_index так же, как splitEven), а один
+   * перевод клиента — одна строка в «Финансах» и один чек (29.11 пакет из 10 книг дал 10 платежей с одним и тем же чеком).
    */
   private async openDeals(input: Pick<OnboardingInput, "name" | "phone" | "email" | "locale" | "city" | "recipient" | "assigneeId"> & { password?: string; channel?: ManualChannel }, d: DealTerms, clientId: string, actor: Actor) {
     const count = Math.max(1, Math.min(20, Math.floor(d.count || 1)));
@@ -221,14 +223,14 @@ export class ClientOnboardingService {
       // Предоплата — деньги: записываем платёж. Он сразу попадает в выручку (обзор, аналитика, планы, карточка клиента).
       // Договорённость внесена — заявка клиента из чата или звонка (пустая) вливается в эту сделку, а не живёт рядом (дубль).
       const absorbed = i === 0 ? await this.sales.absorbRequests(deal.id, actor.userId).catch(() => [] as number[]) : [];
-      const paymentId = prepaids[i] > 0 ? (await this.sales.addPayment({ dealId: deal.id, clientId, amount: prepaids[i], createdById: actor.userId, payForm: d.payForm ?? null })).id : null;
+      const paymentId = i === 0 && d.prepaid > 0 ? (await this.sales.addPayment({ dealId: deal.id, clientId, amount: d.prepaid, createdById: actor.userId, payForm: d.payForm ?? null })).id : null;
       parts.push({ dealId: deal.id, dealNumber: deal.number, agreed: prices[i], prepaid: prepaids[i], paymentId });
 
       const phone = normalizePhone(input.phone);
       const gifts = giftsForPlan(d.plan, d.gifts ?? []);
       const terms = [
         input.channel ? `Канал: ${channels[input.channel]}.` : null,
-        count > 1 ? `Пакет: ${count} кн. — книга ${i + 1} из ${count} (оплачено сразу, по книге на сделку; сделки пакета: №${parts.map((p) => p.dealNumber).join(", №")}${i + 1 < count ? " и следующие" : ""}).` : null,
+        count > 1 ? `Пакет: ${count} кн. — книга ${i + 1} из ${count} (предоплата пакета — одним платежом на первой сделке, делится по книгам; сделки пакета: №${parts.map((p) => p.dealNumber).join(", №")}${i + 1 < count ? " и следующие" : ""}).` : null,
         input.recipient ? `Кому книга: ${input.recipient}.` : null,
         `Клиент: ${input.name}${input.city ? `, г. ${input.city}` : ""}, тел. ${formatPhone(phone) || phone}${input.email ? `, ${input.email}` : ""}, язык — ${input.locale === "kk" ? "казахский" : "русский"}.`,
         d.deadline ? `Срок: до ${ruDate(d.deadline)} (желательно раньше).` : null,

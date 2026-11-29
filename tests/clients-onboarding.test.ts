@@ -186,7 +186,7 @@ describe("служебные заметки и задачи CRM пишутся �
     expect(t.mem.tasks.rows.size).toBe(2);
   });
 
-  it("несколько книг сразу: по сделке на книгу, цена и предоплата делятся, пакет связан, остаток — одной задачей", async () => {
+  it("несколько книг сразу: по сделке на книгу, доля предоплаты по книгам, платёж — один на пакет, остаток — одной задачей", async () => {
     const { service, sales } = harness();
     let n = 9;
     const batches: string[] = [];
@@ -196,7 +196,9 @@ describe("служебные заметки и задачи CRM пишутся �
     sales.addPayment = async (p) => (payments.push(`${p.dealId}:${p.amount}`), { id: `pay-${p.dealId}` });
     const r = await service.onboard(input({ agreed: 20_000, count: 3, prepaid: 10_000, deadline: "", stageId: "", comment: "", plan: "hardcover", planLabel: "твёрдая обложка", maxDiscountPercent: null }), head);
     expect(r.parts.map((p) => [p.dealNumber, p.agreed, p.prepaid])).toEqual([[9, 20000, 3334], [10, 20000, 3333], [11, 20000, 3333]]);
-    expect(payments).toEqual(["deal-9:3334", "deal-10:3333", "deal-11:3333"]);
+    // Один перевод клиента — один платёж (и один чек) на первой сделке пакета; доли книг считает paidSum по пакету.
+    expect(payments).toEqual(["deal-9:10000"]);
+    expect(r.parts.map((p) => p.paymentId)).toEqual(["pay-deal-9", null, null]);
     expect(batches).toEqual(["deal-9 1/3 true", "deal-10 2/3 true", "deal-11 3/3 true"]);
     expect(r.deal).toEqual({ id: "deal-9", number: 9 });
     expect(r.tasks).toBe(1); // остаток 50 000 — одна задача на весь пакет
