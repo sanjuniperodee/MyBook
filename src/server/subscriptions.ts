@@ -28,6 +28,8 @@ import { REMAINDER_TASK_PREFIX, remainderClosedNote, remainderPaidResult } from 
 import { isOrderRuleStatus } from "@/modules/automation/domain/meta";
 import { runInBackground } from "@/shared/infrastructure/background";
 import { getSetting } from "@/modules/workspace";
+import { stageTaskDue } from "@/shared/domain/stageWork";
+import { fromZonedTime, zonedDay } from "@/shared/domain/time";
 import { registerClientPushSubscriptions } from "./client-push";
 import type { Container } from "./container";
 
@@ -273,6 +275,20 @@ export function registerSubscriptions(c: Container) {
     "sales.deal_stage_changed",
     async (e) => rules().run("deal.stage_changed", { subject: `${e.payload.dealId}:${e.payload.stageId}:${e.payload.at}`, dealId: e.payload.dealId, clientId: e.payload.clientId, stageId: e.payload.stageId, source: e.payload.source }),
     "crm.automation.deal_stage_changed",
+  );
+  // Задача этапа (crm_stages.task_title): сделка пришла на этап «в работе» без открытой задачи — ответственному задача на
+  // срок этапа. Уже есть следующий шаг — не ставим; задача правила не держит «Порядок в воронке» (как другие служебные).
+  c.bus.subscribe<DealStageChanged>(
+    "sales.deal_stage_changed",
+    async (e) => {
+      const stage = (await c.sales.queries.listStages()).find((s) => s.id === e.payload.stageId);
+      if (!stage?.taskTitle || stage.kind !== "open") return;
+      const deal = await c.sales.deals.findById(e.payload.dealId);
+      if (!deal || deal.stageId !== stage.id) return;
+      const dueAt = stageTaskDue(stage.taskDays ?? 0, new Date(), (d) => zonedDay(d), (local) => fromZonedTime(local));
+      await c.clients.tasks.createSystem({ dealId: deal.id, title: stage.taskTitle, kind: "task", dueAt, assigneeId: deal.assigneeId, once: true, ifNoOpen: true });
+    },
+    "crm.tasks.stage_task",
   );
 
   // ─── клиентские push-уведомления в «MyBooks» (выключаются через notify.auto=off) ──

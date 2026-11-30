@@ -4,6 +4,9 @@ import { pool } from "@/shared/infrastructure/db";
 import { container } from "@/server/container";
 import { getSetting } from "@/modules/workspace";
 import { aiAutofill, aiAutofillDeps } from "@/server/ai-autofill";
+import { aiPricePass, type AiPriceDeps } from "@/modules/sales";
+import { AI_PRICE, aiFlagOn } from "@/shared/domain/aiCrm";
+import { fromZonedTime, zonedDay } from "@/shared/domain/time";
 import { morningDigestDeps, morningDigestTick } from "@/server/morning-digest";
 import { sweepAbandonedUploads } from "@/server/answerFiles";
 import { kickAnswerFiles } from "@/server/answerFilesWorker";
@@ -27,6 +30,25 @@ const LOCK_ID = 7_310_451;
  * и выдачу доступа по оплаченным счетам до следующей минуты — и так каждую минуту, пока сбой не уйдёт.
  * Итог шага (время, ошибка) уходит в пульс прохода — страница «Фон и очереди» (OPS_JOBS в shared/domain/opsHealth.ts).
  */
+/** Порты прохода «ожидаемая сумма» (crm.aiPrice): продажи (выборка, отметка, запись), помощник (модель), лента сделки. */
+function aiPriceDeps(now = new Date()): AiPriceDeps {
+  const c = container();
+  return {
+    enabled: async () => aiFlagOn("crm.aiPrice", await getSetting("crm.aiPrice")),
+    configured: () => c.assistant.service.configured(),
+    checkedToday: () => c.sales.expectedAmount.checkedSince(fromZonedTime(`${zonedDay(now)}T00:00`)),
+    candidates: (limit) => c.sales.expectedAmount.candidates(limit, AI_PRICE.quietMinutes, now),
+    markChecked: (id) => c.sales.expectedAmount.markChecked(id, now),
+    find: (id) => c.assistant.service.quotedPrice(id),
+    set: (id, amount) => c.sales.expectedAmount.set(id, amount),
+    note: async (dealId, text) => {
+      const deal = await c.sales.deals.findById(dealId);
+      if (deal) await c.sales.deals.note(deal, text, null);
+    },
+    logError: (err) => console.error("[ai price]", err),
+  };
+}
+
 function step<T>(p: PulsePass, name: string, run: () => Promise<T>, fallback: T): Promise<T> {
   return p.step(name, run, fallback, (err) => console.error(`[scheduler] step "${name}" failed`, err));
 }
@@ -65,6 +87,9 @@ export async function tick() {
     // Пустые поля сделки (дата события, для кого, повод) из переписки менеджера — AI, до 5 диалогов за проход (bots-4).
     const autofilled = await step(p, "ai autofill", () => aiAutofill(aiAutofillDeps()), 0);
     if (autofilled) console.log(`[scheduler] ai autofill deals=${autofilled}`);
+    // Ожидаемая сумма сделок без бюджета — цена, названная клиенту в переписке (crm.aiPrice).
+    const priced = await step(p, "ai price", () => aiPricePass(aiPriceDeps()), 0);
+    if (priced) console.log(`[scheduler] ai price deals=${priced}`);
     // След ходов бота («Почему так?») хранится 90 дней: старые записи — порциями по частичному индексу.
     const traces = await step(p, "bot traces purge", () => container().messaging.purgeBotTraces(), 0);
     if (traces) console.log(`[scheduler] bot traces purged=${traces}`);

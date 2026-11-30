@@ -1,4 +1,5 @@
 import { locales, localizePath } from "@/i18n/config";
+import { STAGE_HINT_MAX, STAGE_TASK_DAYS_MAX, STAGE_TASK_TITLE_MAX } from "@/shared/domain/stageWork";
 import { container } from "@/server/container";
 import { readGifts } from "@/shared/domain/agreementGifts";
 import { giftsForPlan } from "@/config/site";
@@ -358,14 +359,18 @@ const stageSchema = z.object({
   color: z.string().regex(/^#[0-9a-f]{6}$/i).default("#9a8f86"),
   milestone: z.union([z.enum(STAGE_MILESTONES), z.literal("")]).default(""),
   pipelineId: z.union([z.literal(""), uuid]).default(""),
+  // Задача при входе и подсказка — только из формы этапа; другие формы их не шлют, и тогда они не меняются.
+  taskTitle: z.string().max(STAGE_TASK_TITLE_MAX * 2).optional(),
+  taskDays: z.coerce.number().int().min(0).max(STAGE_TASK_DAYS_MAX).optional(),
+  hint: z.string().max(STAGE_HINT_MAX * 2).optional(),
 });
 
 export async function saveStageAction(_: DealFormState, form: FormData): Promise<DealFormState> {
   const staff = await assertStaff("settings.manage");
   const parsed = stageSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const { id, name, color } = parsed.data;
-  await container().sales.pipelines.saveStage({ id: id || null, pipelineId: parsed.data.pipelineId || null, name, color, milestone: parsed.data.milestone || null });
+  const { id, name, color, taskTitle, taskDays, hint } = parsed.data;
+  await container().sales.pipelines.saveStage({ id: id || null, pipelineId: parsed.data.pipelineId || null, name, color, milestone: parsed.data.milestone || null, taskTitle, taskDays, hint });
   await audit(staff, "settings.update", "stage", id || null, { name });
   return { ok: "Сохранено" };
 }

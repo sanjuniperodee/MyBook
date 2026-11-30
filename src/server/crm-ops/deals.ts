@@ -22,15 +22,17 @@ export const reads = {
     const pipeline = pipelines.find((x) => x.id === sp.p) ?? pipelines[0];
     const selectFields = (await listFields("deal")).filter((f) => f.type === "select");
     const viewer = staffViewer(staff);
-    const [stages, rows, totals, admins, views] = await Promise.all([
+    const [stages, rows, totals, admins, views, tags] = await Promise.all([
       container().sales.queries.listStages(pipeline.id),
       container().reporting.dealList(viewer, pipeline, sp, selectFields, view, view === "list" ? { limit: size, offset: (page - 1) * size } : undefined),
       // Итоги шапки — отдельным запросом по тем же фильтрам: список обрезан страницей, доска — 1000 карточками.
       container().reporting.dealTotals(viewer, pipeline, sp, selectFields, view),
       container().access.queries.allStaff(),
       container().reporting.savedViews(staff.user.id),
+      // Облако тегов в панели «Фильтр»: теги открытых сделок воронки со счётчиками.
+      container().reporting.dealTagCounts(viewer, pipeline),
     ]);
-    return { pipelines, pipeline, selectFields, stages, rows, totals, admins, views };
+    return { pipelines, pipeline, selectFields, stages, rows, totals, admins, views, tags };
   }),
 
   "deals.card": op(["deals.view"], z.object({ id: uuid }), async ({ id }, staff) => {

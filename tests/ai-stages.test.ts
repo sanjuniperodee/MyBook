@@ -322,8 +322,8 @@ describe("ИИ в CRM: имена сотрудников в чатах", () => {
 });
 
 describe("ИИ в CRM: выключатели", () => {
-  it("всё выключено по умолчанию; этапы — JSON { on }, остальные — on/off", () => {
-    for (const f of AI_CRM_FLAGS) expect(aiFlagOn(f.key, null)).toBe(false);
+  it("всё выключено по умолчанию, кроме ожидаемой суммы; этапы — JSON { on }, остальные — on/off", () => {
+    for (const f of AI_CRM_FLAGS) expect(aiFlagOn(f.key, null)).toBe(f.key === "crm.aiPrice");
     expect(aiFlagOn("crm.aiStages", aiFlagValue("crm.aiStages", true))).toBe(true);
     expect(aiFlagOn("crm.aiTranscribe", aiFlagValue("crm.aiTranscribe", true))).toBe(true);
     expect(aiFlagOn("crm.aiTranscribe", aiFlagValue("crm.aiTranscribe", false))).toBe(false);

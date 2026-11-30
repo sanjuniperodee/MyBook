@@ -45,6 +45,14 @@ export const crmStages = pgTable("crm_stages", {
   milestone: text("milestone").$type<StageMilestone>(),
   /** Колонка на доске свёрнута по умолчанию (сотрудник разворачивает её у себя; выбор помнит браузер). */
   collapsed: boolean("collapsed").notNull().default(false),
+  /**
+   * Задача при входе в этап: сделка пришла сюда без открытой задачи — ответственному ставится эта задача на срок
+   * taskDays дней (0 — сегодня). null — этап задачу не ставит.
+   */
+  taskTitle: text("task_title"),
+  taskDays: integer("task_days"),
+  /** Подсказка менеджеру: что сделать на этапе (2–5 строк), видна в карточке сделки под этапами. */
+  hint: text("hint").notNull().default(""),
   ...timestamps,
 });
 
@@ -59,6 +67,13 @@ export const crmDeals = pgTable(
       .notNull()
       .references(() => crmStages.id),
     amount: integer("amount").notNull().default(0),
+    /**
+     * Ожидаемая сумма, пока бюджета нет: цена, которую назвали клиенту в переписке (ИИ, crm.aiPrice). Не договорённая
+     * цена — лимит скидки, счёт и заказ её не берут; на доске и в прогнозе — «≈». null — не нашлась.
+     */
+    expectedAmount: integer("expected_amount"),
+    /** Когда ИИ последний раз искал цену в переписке: следующий поиск — после нового нашего сообщения. */
+    expectedCheckedAt: timestamp("expected_checked_at", { withTimezone: true }),
     clientId: uuid("client_id").references(() => users.id, { onDelete: "set null" }),
     contactName: text("contact_name").notNull().default(""),
     contactPhone: text("contact_phone"),

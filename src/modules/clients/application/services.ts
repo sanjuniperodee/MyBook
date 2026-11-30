@@ -115,10 +115,12 @@ export class TasksService {
    * once — одна открытая задача с этим заголовком на сделку: повтор события или прохода её не дублирует. false — не
    * поставлена (такая уже есть).
    */
-  async createSystem(input: { title: string; kind: TaskKind; dueAt: Date | null; clientId?: string | null; orderId?: string | null; dealId?: string | null; assigneeId: string | null; once?: boolean }): Promise<boolean> {
+  async createSystem(input: { title: string; kind: TaskKind; dueAt: Date | null; clientId?: string | null; orderId?: string | null; dealId?: string | null; assigneeId: string | null; once?: boolean; ifNoOpen?: boolean }): Promise<boolean> {
     // Заголовок хранится обрезанным до 200 знаков: так же и ищем «такую же открытую», иначе длинный заголовок дублировался бы.
     const title = input.title.slice(0, 200);
     if (input.once && input.dealId && (await this.tasks.existsOpen({ dealId: input.dealId, title }))) return false;
+    // ifNoOpen — задача этапа: у сделки уже есть открытая задача (следующий шаг стоит) — не ставим.
+    if (input.ifNoOpen && input.dealId && (await this.tasks.anyOpen(input.dealId))) return false;
     let clientId = input.clientId ?? null;
     if (!clientId && input.orderId) clientId = await this.links.clientOfOrder(input.orderId);
     if (!clientId && input.dealId) clientId = await this.links.clientOfDeal(input.dealId);

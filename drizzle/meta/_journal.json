@@ -855,6 +855,13 @@
       "when": 1795936688583,
       "tag": "0121_agreement_copies",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1796038520046,
+      "tag": "0122_deal_expected_stage_task",
+      "breakpoints": true
     }
   ]
 }

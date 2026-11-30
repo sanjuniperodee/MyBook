@@ -11,7 +11,7 @@ import { clientById, clientCard } from "./infrastructure/ClientCard";
 import { conversationContext, inbox } from "./infrastructure/Inbox";
 import { callJournal, taskById, taskList } from "./infrastructure/Lists";
 import { bookOwnership, orderCrm, orderExport, orderList, orderNotice, orderOwnership, orderStatusOf, productionBoard } from "./infrastructure/Orders";
-import { dealList, dealTotals, savedViews, stageCounts } from "./infrastructure/Deals";
+import { dealList, dealTagCounts, dealTotals, savedViews, stageCounts } from "./infrastructure/Deals";
 import { duplicateGroups } from "./infrastructure/Duplicates";
 import { bookList } from "./infrastructure/Books";
 import { salesAnalytics } from "./infrastructure/SalesAnalytics";
@@ -79,6 +79,7 @@ export class ReportingModule {
   readonly orderNotice = orderNotice;
   readonly dealList = dealList;
   readonly dealTotals = dealTotals;
+  readonly dealTagCounts = dealTagCounts;
   readonly savedViews = savedViews;
   readonly stageCounts = stageCounts;
   readonly duplicateGroups = duplicateGroups;

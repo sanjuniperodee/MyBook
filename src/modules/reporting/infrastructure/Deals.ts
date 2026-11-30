@@ -1,6 +1,6 @@
 import "server-only";
 import { extraPhoneMatch, phoneMatch, tagMatch } from "./phoneSearch";
-import { and, desc, eq, gte, ilike, isNull, lt, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, isNull, lt, lte, or, sql, type SQL } from "drizzle-orm";
 import { crmDeals, crmSavedViews, crmStages } from "@/shared/infrastructure/db/schema";
 import { dealSources, type DealSource } from "@/shared/domain/dealSources";
 import { crmDealsClientId, crmDealsId } from "@/shared/infrastructure/db/refs";
@@ -12,6 +12,7 @@ import { storeTimeZone } from "@/shared/domain/time";
 import { dealAdvancedFilters } from "../ui/dealFilters";
 import { managerListKey } from "../ui/managerLists";
 import { managerListWhere } from "./ManagerLists";
+import { dealSort } from "../ui/dealSort";
 
 const CLOSED_DAYS = 30;
 
@@ -92,10 +93,28 @@ function dealWhere(viewer: Viewer, pipeline: { id: string }, sp: DealParams, sel
 export async function dealList(viewer: Viewer, pipeline: { id: string }, sp: DealParams, selectFields: SelectFields, view: "board" | "list", page?: { limit: number; offset: number }) {
   const db = executor();
   const w = dealWhere(viewer, pipeline, sp, selectFields, view);
+  // Последнее сообщение по сделке и с какого времени клиент ждёт ответа (самое раннее неотвеченное входящее).
+  const lastMessageAt = sql<Date | null>`(select max(c.last_message_at) from crm_conversations c where c.deal_id = ${crmDealsId})`;
+  const awaitingSince = sql<Date | null>`(select min(c.awaiting_since) from crm_conversations c where c.deal_id = ${crmDealsId} and c.status = 'open')`;
+  const sort = dealSort(sp.sort, view);
+  const order =
+    sort === "msg"
+      ? [sql`${lastMessageAt} desc nulls last`, desc(crmDeals.stageChangedAt)]
+      : sort === "wait"
+        ? [sql`${awaitingSince} asc nulls last`, sql`${lastMessageAt} desc nulls last`]
+        : sort === "event"
+          ? [sql`(${crmDeals.customFields}->>'event_date') asc nulls last`, desc(crmDeals.createdAt)]
+          : sort === "amount"
+            ? [sql`coalesce(nullif(${crmDeals.amount}, 0), ${crmDeals.expectedAmount}, 0) desc`, desc(crmDeals.createdAt)]
+            : sort === "stage"
+              ? [asc(crmDeals.stageChangedAt)]
+              : [desc(crmDeals.createdAt)];
   return db
       .select({
         deal: crmDeals,
         stageKind: crmStages.kind,
+        lastMessageAt,
+        awaitingSince,
         nextTask: sql<Date | null>`(select min(t.due_at) from crm_tasks t where t.deal_id = ${crmDealsId} and t.done_at is null and (t.board_id is null or t.board_id in (select b.id from crm_boards b where b.is_default)))`,
         // Принятые деньги по сделке (платежи менеджеров): на карточке видно, сколько уже получено.
         paid: sql<number>`coalesce((select sum(case when p.kind = 'refund' then -p.amount else p.amount end) from crm_payments p where p.deal_id = ${crmDealsId}), 0)::int`,
@@ -109,7 +128,7 @@ export async function dealList(viewer: Viewer, pipeline: { id: string }, sp: Dea
       .from(crmDeals)
       .innerJoin(crmStages, eq(crmStages.id, crmDeals.stageId))
       .where(and(...w))
-      .orderBy(view === "board" ? desc(crmDeals.stageChangedAt) : desc(crmDeals.createdAt))
+      .orderBy(...order)
       .limit(page?.limit ?? (view === "board" ? 1000 : 300))
       .offset(page?.offset ?? 0);
 }
@@ -124,11 +143,24 @@ export async function dealTotals(viewer: Viewer, pipeline: { id: string }, sp: D
       total: sql<number>`count(*)::int`,
       open: sql<number>`(count(*) filter (where ${crmStages.kind} = 'open'))::int`,
       openSum: sql<number>`coalesce(sum(${crmDeals.amount}) filter (where ${crmStages.kind} = 'open'), 0)::int`,
+      // Ожидаемые суммы (цена из переписки) открытых сделок без бюджета — «≈» рядом с итогом.
+      expectedSum: sql<number>`coalesce(sum(${crmDeals.expectedAmount}) filter (where ${crmStages.kind} = 'open' and ${crmDeals.amount} = 0), 0)::int`,
     })
     .from(crmDeals)
     .innerJoin(crmStages, eq(crmStages.id, crmDeals.stageId))
     .where(and(...dealWhere(viewer, pipeline, sp, selectFields, view)));
-  return row ?? { total: 0, open: 0, openSum: 0 };
+  return row ?? { total: 0, open: 0, openSum: 0, expectedSum: 0 };
+}
+
+/** Теги открытых сделок воронки, которые видит сотрудник, со счётчиками — частые первыми (облако тегов в фильтре). */
+export async function dealTagCounts(viewer: Viewer, pipeline: { id: string }, limit = 24): Promise<{ tag: string; n: number }[]> {
+  const scope = visibleTo(viewer, crmDeals.assigneeId);
+  const r = await executor().execute<{ tag: string; n: number }>(sql`
+    select t as tag, count(*)::int as n
+    from crm_deals join crm_stages s on s.id = crm_deals.stage_id, unnest(crm_deals.tags) t
+    where s.pipeline_id = ${pipeline.id} and s.kind = 'open'${scope ? sql` and ${scope}` : sql``}
+    group by t order by n desc, t limit ${limit}`);
+  return r.rows;
 }
 
 /** Сохранённые фильтры сделок: мои и общие. */

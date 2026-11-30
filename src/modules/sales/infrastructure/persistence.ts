@@ -1,4 +1,5 @@
 import "server-only";
+import type { StageWork } from "@/shared/domain/stageWork";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, gt, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { crmCalls, crmConversations, crmDeals, crmNotes, crmPipelines, crmPlans, crmSavedViews, crmStageHistory, crmStages, crmTasks, crmPayments, crmReceipts } from "@/shared/infrastructure/db/schema";
 import { phoneKey } from "@/shared/domain/phone";
@@ -376,10 +377,10 @@ export class DrizzlePipelineRepository implements PipelineRepository {
   async setStageCollapsed(id: string, collapsed: boolean) {
     await executor().update(crmStages).set({ collapsed, updatedAt: new Date() }).where(eq(crmStages.id, id));
   }
-  async updateStage(id: string, patch: { name: string; color: string; milestone: StageMilestone | null }) {
+  async updateStage(id: string, patch: { name: string; color: string; milestone: StageMilestone | null } & StageWork) {
     await executor().update(crmStages).set({ ...patch, updatedAt: new Date() }).where(eq(crmStages.id, id));
   }
-  async insertOpenStage(pipelineId: string, stage: { name: string; color: string; milestone: StageMilestone | null }) {
+  async insertOpenStage(pipelineId: string, stage: { name: string; color: string; milestone: StageMilestone | null } & StageWork) {
     const db = executor();
     const [{ pos }] = await db
       .select({ pos: sql<number>`coalesce(max(${crmStages.position}) filter (where ${crmStages.kind} = 'open'), 0)::int` })

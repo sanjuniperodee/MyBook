@@ -43,6 +43,8 @@ export interface TaskRepository {
   claimOverdue(now: Date, graceMin: number, limit: number): Promise<{ id: string; title: string; dueAt: Date; assigneeId: string | null; dealId: string | null; orderId: string | null }[]>;
   /** Есть ли открытая задача с таким заголовком по сделке (служебные задачи CRM не дублируются при повторе). */
   existsOpen(t: { dealId: string; title: string }): Promise<boolean>;
+  /** Есть ли у сделки хоть одна открытая задача CRM (не проектной доски): «следующий шаг» уже стоит. */
+  anyOpen(dealId: string): Promise<boolean>;
   /**
    * Закрыть открытые задачи сделки этого типа, поставленные CRM (createdById null: бот, правила), с итогом result (если
    * итог не записан): клиенту ответили — задачи «ответить» сделаны. Задачи, поставленные сотрудником, не трогаются.

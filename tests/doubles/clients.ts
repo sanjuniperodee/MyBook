@@ -85,6 +85,9 @@ class MemTasks implements TaskRepository {
   async existsOpen({ dealId, title }: { dealId: string; title: string }) {
     return [...this.rows.values()].some((t) => t.dealId === dealId && t.title === title && !t.doneAt);
   }
+  async anyOpen(dealId: string) {
+    return [...this.rows.values()].some((t) => t.dealId === dealId && !t.doneAt);
+  }
   async closeOpenOfKind({ dealId, kind, result, at }: { dealId: string; kind: Task["kind"]; result: string; at: Date }) {
     let n = 0;
     for (const [id, t] of this.rows) {

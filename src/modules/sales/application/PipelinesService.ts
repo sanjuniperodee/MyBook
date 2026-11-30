@@ -1,4 +1,5 @@
 import type { StageMilestone } from "@/shared/domain/stageMilestones";
+import { stageWork, type StageWork } from "@/shared/domain/stageWork";
 import { SalesError } from "../domain";
 
 /** Хранилище воронок и этапов (настройки CRM). */
@@ -9,11 +10,11 @@ export interface PipelineRepository {
   dealsInPipeline(pipelineId: string): Promise<number>;
   /** Одно событие — один этап в воронке: снять событие с остальных этапов. */
   releaseMilestone(pipelineId: string, milestone: StageMilestone, exceptStageId: string | null): Promise<void>;
-  updateStage(id: string, patch: { name: string; color: string; milestone: StageMilestone | null }): Promise<void>;
+  updateStage(id: string, patch: { name: string; color: string; milestone: StageMilestone | null } & StageWork): Promise<void>;
   /** Колонка на доске свёрнута по умолчанию. */
   setStageCollapsed(id: string, collapsed: boolean): Promise<void>;
   /** Новый открытый этап — перед закрывающими (успех/отказ). */
-  insertOpenStage(pipelineId: string, stage: { name: string; color: string; milestone: StageMilestone | null }): Promise<void>;
+  insertOpenStage(pipelineId: string, stage: { name: string; color: string; milestone: StageMilestone | null } & StageWork): Promise<void>;
   swapPositions(a: { id: string; position: number }, b: { id: string; position: number }): Promise<void>;
   deleteStage(id: string): Promise<void>;
   createPipeline(name: string, stages: { name: string; color: string; kind: "open" | "won" | "lost" }[]): Promise<{ id: string; name: string }>;
@@ -28,12 +29,16 @@ export class PipelinesService {
     private readonly defaultPipelineId: () => Promise<string>,
   ) {}
 
-  async saveStage(input: { id: string | null; pipelineId: string | null; name: string; color: string; milestone: StageMilestone | null }) {
+  /**
+   * Сохранить этап. Задача при входе и подсказка (StageWork) меняются, только если переданы: формы, которые их не
+   * показывают (куда падают заявки), не стирают их.
+   */
+  async saveStage(input: { id: string | null; pipelineId: string | null; name: string; color: string; milestone: StageMilestone | null } & StageWork) {
     const existing = input.id ? await this.repo.stage(input.id) : null;
     if (input.id && !existing) throw new SalesError("stageNotFound", "Этап не найден");
     const pipelineId = existing?.pipelineId ?? input.pipelineId ?? (await this.defaultPipelineId());
     if (input.milestone) await this.repo.releaseMilestone(pipelineId, input.milestone, input.id);
-    const patch = { name: input.name, color: input.color, milestone: input.milestone };
+    const patch = { name: input.name, color: input.color, milestone: input.milestone, ...stageWork(input) };
     if (existing) await this.repo.updateStage(existing.id, patch);
     else await this.repo.insertOpenStage(pipelineId, patch);
   }

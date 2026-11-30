@@ -1,7 +1,7 @@
 /**
  * «ИИ в CRM»: выключатели того, что ИИ делает за менеджеров, — один список для сервера, страницы настроек и приложения.
- * Каждый — своя настройка crm_settings; по умолчанию всё выключено. «Двигает этапы» — crm.aiStages (JSON { on }, см.
- * aiStages.ts), остальные — "on" | "off".
+ * Каждый — своя настройка crm_settings; по умолчанию всё выключено, кроме «Ставит ожидаемую сумму» (crm.aiPrice: клиенту
+ * ничего не пишет и денег не трогает). «Двигает этапы» — crm.aiStages (JSON { on }, см. aiStages.ts), остальные — "on" | "off".
  */
 export const AI_CRM_FLAGS = [
   {
@@ -29,6 +29,12 @@ export const AI_CRM_FLAGS = [
       "Кто и к какому сроку обещал («пришлю фото к пятнице», «перезвоню завтра») — задача ответственному на эту дату. Задача по переписке сделана — закрывает с цитатой; срок прошёл, а следов нет — поднимает приоритет и пишет в ленту.",
   },
   {
+    key: "crm.aiPrice",
+    label: "Ставит ожидаемую сумму",
+    about:
+      "Пока у сделки нет бюджета, ИИ находит в переписке полную цену, которую назвали клиенту («34 000 ₸ вместо 45 000» — 34 000), и ставит её ожидаемой суммой с цитатой в ленте. На доске она видна как «≈ 34 000 ₸»; счёт, заказ и лимит скидки её не берут. Включено по умолчанию.",
+  },
+  {
     key: "crm.aiTranscribe",
     label: "Расшифровывает все голосовые",
     about: "Входящие и исходящие голосовые WhatsApp сразу превращаются в текст: он виден в чате, и по нему ИИ понимает переписку. Модель — «Интеграции» → «Голосовые и фото».",
@@ -37,6 +43,9 @@ export const AI_CRM_FLAGS = [
 
 export type AiCrmFlagKey = (typeof AI_CRM_FLAGS)[number]["key"];
 export const isAiCrmFlag = (v: unknown): v is AiCrmFlagKey => AI_CRM_FLAGS.some((f) => f.key === v);
+
+/** Включено по умолчанию: пустая настройка — «включено». */
+const AI_PRICE_FLAG: AiCrmFlagKey = "crm.aiPrice";
 
 /** Включён ли выключатель по сохранённому значению: crm.aiStages — JSON { on }, остальные — "on". */
 export function aiFlagOn(key: AiCrmFlagKey, raw: string | null | undefined): boolean {
@@ -48,8 +57,12 @@ export function aiFlagOn(key: AiCrmFlagKey, raw: string | null | undefined): boo
       return false;
     }
   }
+  if (key === AI_PRICE_FLAG) return raw !== "off";
   return raw === "on";
 }
+
+/** Ожидаемая сумма: сделок за проход (раз в 15 минут), в сутки и сколько минут переписка должна затихнуть. */
+export const AI_PRICE = { batch: 12, perDay: 300, quietMinutes: 30 } as const;
 
 /** Значение для сохранения. */
 export const aiFlagValue = (key: AiCrmFlagKey, on: boolean) => (key === "crm.aiStages" ? JSON.stringify({ on }) : on ? "on" : "off");

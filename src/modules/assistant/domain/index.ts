@@ -10,3 +10,4 @@ export * from "./templateDraft";
 export * from "./dealVerdict";
 export * from "./stageReview";
 export { dictationPrompt } from "./dictation";
+export * from "./quotedPrice";

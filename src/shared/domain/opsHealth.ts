@@ -70,6 +70,7 @@ export const OPS_JOBS = {
   "chat avatars": { stream: "whatsapp", label: "Фото профиля клиентов", every: SLOW, pass: "scheduler.slow" },
   "bot coach": { stream: "ai", label: "Ночной разбор бесед бота", every: SLOW, pass: "scheduler.slow" },
   "ai autofill": { stream: "ai", label: "Автозаполнение полей сделки", every: SLOW, pass: "scheduler.slow" },
+  "ai price": { stream: "ai", label: "Ожидаемая сумма сделок из переписки", every: SLOW, pass: "scheduler.slow" },
   "bot traces purge": { stream: "worker", label: "Чистка следов бота", every: SLOW, pass: "scheduler.slow" },
   "call recordings purge": { stream: "worker", label: "Чистка старых записей звонков", every: SLOW, pass: "scheduler.slow" },
   "preview cache sweep": { stream: "print", label: "Чистка кэша предпросмотров", every: SLOW, pass: "scheduler.slow" },

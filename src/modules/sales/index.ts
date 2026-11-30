@@ -10,8 +10,10 @@ import { DealPayments } from "./infrastructure/payments";
 import { setDealNote } from "./infrastructure/dealNote";
 import { DealAiProposals } from "./infrastructure/aiProposals";
 import { DealReceipts } from "./infrastructure/receipts";
+import { expectedAmountCandidates, expectedCheckedSince, markExpectedChecked, setExpectedAmount } from "./infrastructure/expectedAmount";
 import { DrizzleDealRepository, DrizzleFunnelRepository, DrizzlePipelineRepository, DrizzleSalesQueries, DrizzleSavedViews, drizzlePlans } from "./infrastructure/persistence";
 
+export { aiPricePass, type AiPriceDeps } from "./application/aiPrice";
 export { currentMonth, shiftMonth, type PlanProgress, sourceFromChannel, type DealCreated, type DealStageChanged, type DealAssigned, type DealClosed, type SalesEvent } from "./domain";
 export type { DealView, NewDeal, DealInvoicesPort } from "./application";
 export type { ReceiptRow } from "./infrastructure/receipts";
@@ -72,6 +74,8 @@ export class SalesModule {
   }
   /** Примечание к сделке (свободный текст в карточке): запись, только если в базе всё ещё прежний текст. */
   readonly dealNote = { set: setDealNote };
+  /** Ожидаемая сумма (crm.aiPrice): цена из переписки, пока бюджета нет. */
+  readonly expectedAmount = { candidates: expectedAmountCandidates, markChecked: markExpectedChecked, checkedSince: expectedCheckedSince, set: setExpectedAmount };
   /** Пакет книг: клиент оплатил сразу несколько — по сделке на книгу. */
   readonly batch = { set: setDealBatch, of: dealBatch, money: dealBatchMoney };
   /**
