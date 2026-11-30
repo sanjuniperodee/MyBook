@@ -238,6 +238,22 @@ export function parseGowaChange(body: unknown): { edit: ExternalEdit | null; rev
   return none;
 }
 
+/**
+ * Сообщения клиента прочитали на телефоне магазина (или в другом WhatsApp этого номера): шлюз шлёт message.ack с
+ * receipt_type «read-self» (у номера выключены отчёты о прочтении) или «read» от самого номера. Это не статус наших
+ * исходящих, а «прочитано у нас» — по этим id CRM снимает счётчик непрочитанных диалога. Иначе — пусто.
+ */
+export function parseGowaSelfRead(body: unknown): string[] {
+  const b = record(body);
+  if (str(b.event) !== "message.ack") return [];
+  const p = record(b.payload);
+  const type = str(p.receipt_type);
+  const deviceId = str(b.device_id);
+  const self = type === "read-self" || (type === "read" && !!deviceId && ownJid(str(p.from)) === ownJid(deviceId));
+  if (!self || !PERSONAL.test(str(p.chat_id))) return [];
+  return Array.isArray(p.ids) ? p.ids.map(str).filter(Boolean) : [];
+}
+
 export function parseGowaWebhook(body: unknown): { messages: InboundMessage[]; statuses: DeliveryStatus[] } {
   const b = record(body);
   const event = str(b.event);

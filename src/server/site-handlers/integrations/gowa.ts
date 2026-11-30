@@ -1,10 +1,10 @@
 import { after } from "@/shared/infrastructure/http/request";
-import { parseGowaCall, parseGowaChange, parseGowaWebhook } from "@/modules/messaging/domain/gowa";
+import { parseGowaCall, parseGowaChange, parseGowaSelfRead, parseGowaWebhook } from "@/modules/messaging/domain/gowa";
 import { container } from "@/server/container";
 
 /**
- * Вебхук своего шлюза WhatsApp (GOWA): входящие, ответы с телефона магазина (эхо), статусы доставки, правки и удаления
- * в WhatsApp, входящие звонки.
+ * Вебхук своего шлюза WhatsApp (GOWA): входящие, ответы с телефона магазина (эхо), статусы доставки, прочтение на
+ * телефоне магазина, правки и удаления в WhatsApp, входящие звонки.
  * Подпись — X-Hub-Signature-256 (HMAC-SHA256, секрет из «Интеграций»). Обработка идемпотентна (по id сообщения),
  * поэтому при ошибке отвечаем 500 — шлюз доставит событие повторно.
  */
@@ -22,6 +22,7 @@ export async function POST(req: Request) {
   }
   const { messages, statuses } = parseGowaWebhook(body);
   const { edit, revoke } = parseGowaChange(body);
+  const selfRead = parseGowaSelfRead(body);
   try {
     // Входящий звонок WhatsApp — в общий журнал звонков (идемпотентно по call_id). Со «Звонками WhatsApp» он звонит в CRM,
     // без них — записывается пропущенным.
@@ -34,6 +35,8 @@ export async function POST(req: Request) {
     // Новый клиент написал — его фото профиля WhatsApp появится в чате сразу (после ответа шлюзу).
     if (messages.some((m) => !m.isEcho)) after(() => messaging.kickAvatars());
     for (const s of statuses) await messaging.chats.applyStatus(s);
+    // Прочитали на телефоне магазина — непрочитанные в CRM снимаются (иначе копятся, пока чат не откроют в CRM).
+    if (selfRead.length) await messaging.chats.applySelfRead(selfRead);
     // Правки и «удалить для всех», сделанные в WhatsApp (клиентом или с телефона магазина).
     if (edit) await messaging.chats.applyExternalEdit(edit);
     if (revoke) await messaging.chats.applyExternalRevoke(revoke);

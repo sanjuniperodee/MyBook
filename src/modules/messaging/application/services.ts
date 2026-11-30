@@ -430,6 +430,22 @@ export class MessagingService {
     return caught;
   }
 
+  /**
+   * Сообщения клиента прочитали в WhatsApp на телефоне магазина: счётчик непрочитанных диалога — в ноль, как при
+   * открытии чата в CRM. «Ждёт ответа» остаётся: прочитать — не ответить. Диалог — по первому известному входящему из
+   * квитанции; ни одного не знаем — ничего.
+   */
+  async applySelfRead(externalIds: string[]) {
+    for (const id of externalIds.slice(0, 50)) {
+      const m = await this.messages.byExternalIdFull(id);
+      if (!m || m.direction !== "in") continue;
+      await this.conversations.markRead(m.conversationId);
+      this.live.chatChanged(m.conversationId);
+      return true;
+    }
+    return false;
+  }
+
   async applyStatus(s: DeliveryStatus) {
     const msg = await this.messages.byExternalId(s.externalId);
     if (!msg) return this.rememberStatus(s);

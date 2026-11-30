@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseGowaChange } from "@/modules/messaging/domain/gowa";
+import { parseGowaChange, parseGowaSelfRead } from "@/modules/messaging/domain/gowa";
 import { inbound, setup, start } from "./doubles/botHarness";
 
 /**
@@ -41,5 +41,35 @@ describe("сервис переписки", () => {
     const m = h.msgs.find((x) => x.externalId === "EXT2")!;
     expect(m.revokedAt).toEqual(new Date(start.getTime() + 5_000));
     expect(m.text).toBe("Мой номер карты…");
+  });
+});
+
+/**
+ * Непрочитанные копились (30.11): сообщения клиента читали на телефоне магазина, а квитанцию «прочитано у нас»
+ * (read-self или read от самого номера) CRM выбрасывала — счётчик снимался только ответом или открытием чата в CRM.
+ */
+describe("прочитали на телефоне магазина", () => {
+  const device = "77775932124@s.whatsapp.net";
+  const ack = (from: string, receipt: string, chat = "77011234567@s.whatsapp.net") => ({ event: "message.ack", device_id: device, payload: { ids: ["EXT5", "EXT6"], chat_id: chat, from, receipt_type: receipt } });
+
+  it("read-self и read от своего номера — «прочитано у нас»; read клиента, доставка и группы — нет", () => {
+    expect(parseGowaSelfRead(ack(device, "read-self"))).toEqual(["EXT5", "EXT6"]);
+    expect(parseGowaSelfRead(ack("77775932124:12@s.whatsapp.net", "read"))).toEqual(["EXT5", "EXT6"]);
+    expect(parseGowaSelfRead(ack("77011234567@s.whatsapp.net", "read"))).toEqual([]);
+    expect(parseGowaSelfRead(ack(device, "delivered"))).toEqual([]);
+    expect(parseGowaSelfRead(ack(device, "read-self", "120363@g.us"))).toEqual([]);
+    expect(parseGowaSelfRead({ event: "message", payload: {} })).toEqual([]);
+  });
+
+  it("счётчик диалога — в ноль, «ждёт ответа» остаётся; неизвестные id — без ошибок", async () => {
+    const h = setup();
+    await h.service.ingest(inbound({ externalId: "EXT5", text: "Здравствуйте" }));
+    await h.service.ingest(inbound({ externalId: "EXT6", text: "Сколько стоит?" }));
+    const conv = [...h.convs.values()][0];
+    expect(conv.unread).toBe(2);
+    expect(await h.service.applySelfRead(["NOPE1", "EXT6"])).toBe(true);
+    expect(conv.unread).toBe(0);
+    expect(conv.awaitingSince ?? conv.awaiting).not.toBeNull();
+    expect(await h.service.applySelfRead(["NOPE2"])).toBe(false);
   });
 });
