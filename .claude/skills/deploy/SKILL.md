@@ -18,15 +18,21 @@ Vercel по пушу в `main`, приложения (mybook-mobile) — сво�
 
 **Пуш в `master` — только по явному «да» владельца в этом разговоре** (AGENTS.md).
 
-## Доступ к серверу
+## Сервер — только чтение (жёсткое правило)
+
+**На сервере 185.102.75.191 ничего не менять: ни файлы, ни `.env`, ни nginx, ни cron, ни базы, ни PM2 (restart/stop/
+reload), ни скрипты через scp, ни `deploy/rollback.sh`.** Код на прод попадает только пушем в `master` → GitHub Actions.
+Нужна правка на сервере — остановиться и написать владельцу, что и зачем, самому не делать и обходных путей не искать.
+
+Смотреть прод — только так (список команд: `help`; всё, что не из списка, сервер отклоняет):
 
 ```bash
-prod() { ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 srv@185.102.75.191 "$@"; }
+bash .claude/skills/prod-ro.sh <команда> [аргументы]     # из mybook-backend
 ```
 
-Функцию объявлять в каждом вызове Bash (состояние оболочки не сохраняется). Пароль не нужен; если ssh просит пароль или
-отказывает — остановиться и сказать пользователю, ключи не искать и не генерировать. `srv` без sudo; читать журналы
-nginx (`/var/log/nginx/access.log`) — через `ssh -i ~/.ssh/ilmhub/server-key.pem ubuntu@185.102.75.191 'sudo …'`, только чтение.
+`status`, `health`, `release`, `deploy-log <sha7> [строк]`, `logs <backend|worker|files|gowa> [out|error] [строк]`,
+`grep-log <процесс> <out|error> <YYYY-MM-DDTHH>`, `disk`, `wa-traffic <YYYY-MM-DDTHH:MM>`, `ticket-*`.
+Если ssh отказывает — сказать пользователю; ключи не искать, не генерировать, другие ключи и пользователей не пробовать.
 
 | Что | Где |
 |---|---|
@@ -41,7 +47,7 @@ nginx (`/var/log/nginx/access.log`) — через `ssh -i ~/.ssh/ilmhub/server-
 | Уведомление о выкатке | `~/bin/deploy-watch.sh` (cron раз в минуту) → Telegram; `deploy/notify.mjs` → WhatsApp-группа «MyBooks» (если группа есть у номера шлюза) |
 
 Сервер общий (4 ядра, 14 ГБ): рядом `bilimland-api`, `mytest-v2`, `kaspi-pos` (общий с my-test — не перезапускать),
-`dosewear*`, ILM HUB в Docker. Трогать только `mybook-*`. Не менять nginx, `.env`, базы без прямой просьбы.
+`dosewear*`, ILM HUB в Docker. Ничего из этого не трогаем — только смотрим.
 
 ## Порядок
 
@@ -49,7 +55,7 @@ nginx (`/var/log/nginx/access.log`) — через `ssh -i ~/.ssh/ilmhub/server-
 
 ```bash
 git -C mybook-backend fetch -q origin
-prod 'basename "$(readlink -f ~/mybook-releases/current)"'      # <время>-<sha7> на проде
+bash .claude/skills/prod-ro.sh release                         # current: <время>-<sha7>
 git -C mybook-backend log --oneline <sha7-прода>..master
 ```
 
@@ -76,53 +82,45 @@ gh run watch <id> -R sanjuniperodee/MyBook --exit-status --interval 30   # в ф
 ```
 
 Упало на проверках — прод не тронут, показать шаг и ошибку (`gh run view <id> --log-failed`). Упало на «Выкатке» —
-смотреть лог на сервере: `prod 'tail -60 ~/mybook-deploy-<sha7>.log'`. Повторить выкатку без нового коммита:
+смотреть лог: `bash .claude/skills/prod-ro.sh deploy-log <sha7> 60`. Повторить выкатку без нового коммита:
 `gh workflow run deploy.yml -R sanjuniperodee/MyBook`.
 
 ### 4. Проверка после выкатки
 
 ```bash
-prod 'basename "$(readlink -f ~/mybook-releases/current)"; tail -4 ~/mybook-deploy-<sha7>.log'   # ✓ mybook-backend отвечает
-prod 'pm2 jlist' | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{for(const p of JSON.parse(d))if(/^mybook/.test(p.name))console.log(p.name,p.pm2_env.status,"restarts="+p.pm2_env.restart_time,Math.round(p.monit.memory/1048576)+"MB")})'
-# mybook-*: online, restarts=0, память: backend ~210–245 МБ, воркер ~185 МБ
+R=.claude/skills/prod-ro.sh
+bash $R release; bash $R deploy-log <sha7> 4          # ✓ mybook-backend отвечает, exit=0
+bash $R status        # mybook-*: online, restarts=0, память: backend ~210–290 МБ, воркер ~185 МБ
 curl -s https://api.mybooks.kz/api/v1/health
 ```
 
 Журналы — **только строки после переключения** (в файлах ошибок лежат и старые записи). Время выкатки — в имени релиза
-(`20261127-132329-…` → 13:23 UTC); `<с>` — регулярка на это время и позже, например `^2026-11-27T(13:(2[3-9]|[3-5][0-9])|1[4-9]:)`:
+(`20261127-132329-…` → 13:23 UTC):
 
 ```bash
-prod 'cat ~/.pm2/logs/mybook-backend-error*.log ~/.pm2/logs/mybook-worker-error*.log | grep -E "<с>" | tail -20'
+bash $R grep-log backend error 2026-11-27T13; bash $R grep-log worker error 2026-11-27T13
 ```
 
 Живой трафик — по тому, что менялось:
-- **WhatsApp (GOWA)**: новые строки в `crm_messages` после времени выкатки
-  (`psql "$(grep ^DATABASE_URL= ~/mybook/.env | cut -d= -f2-)" -c "select direction, count(*), max(created_at) from crm_messages where created_at > '<UTC-время выкатки>' group by 1"`).
+- **WhatsApp (GOWA)**: `bash $R wa-traffic <UTC-время выкатки, YYYY-MM-DDTHH:MM>` — новые строки после выкатки.
   Паузы по 5–10 минут бывают, особенно вечером, — подождать, прежде чем бить тревогу.
-- **Вебхуки без побочных эффектов**: `POST localhost:3046/api/integrations/gowa` с `{}` → 403 (подпись),
-  `POST /api/payments/kaspi/webhook` с `{}` → 200 `ignored`.
-- **nginx**: коды ответов после выкатки (через ubuntu, см. выше) — 5xx быть не должно.
+- **Вебхуки без побочных эффектов** (снаружи): `curl -X POST https://api.mybooks.kz/api/payments/kaspi/webhook -d '{}'` → 200 `ignored`.
 
 Пользователю коротко: какой релиз на проде, что уехало, что проверено, что не проверено (например, PDF или живой платёж).
 
-## Откат
+## Откат — через git, не на сервере
 
-Только по просьбе пользователя или когда прод лежит после выкатки:
+Только по просьбе пользователя или когда прод лежит после выкатки: `git revert <коммит(ы)>` → локальные проверки →
+пуш в `master` (с «да» владельца) → CI выкатит предыдущее поведение. `deploy/deploy.sh` сам откатывается, если новый
+релиз не ответил на smoke. Прод лежит, а CI не помогает — сразу писать владельцу; на сервере ничего не делать.
 
-```bash
-prod 'ls -1t ~/mybook-releases/releases'
-prod 'cd ~/mybook && bash deploy/rollback.sh'               # на предыдущий
-prod 'cd ~/mybook && bash deploy/rollback.sh <релиз>'       # на конкретный
-```
-
-Миграции БД не откатываются: они только добавляют таблицы и колонки, старый код с ними работает. Следующий пуш в `master`
-снова выкатит новый код — после отката починить причину, а не пушить сверху.
+Миграции БД не откатываются: они только добавляют таблицы и колонки, старый код с ними работает.
 
 ## Диагностика без выкатки
 
 ```bash
-prod 'pm2 ls'                                     # статусы (чужие процессы не трогать)
-prod 'curl -s localhost:3046/api/v1/health'
-prod 'pm2 logs mybook-backend --nostream --lines 200'
-prod 'free -m; df -h ~'
+bash .claude/skills/prod-ro.sh status
+bash .claude/skills/prod-ro.sh health
+bash .claude/skills/prod-ro.sh logs backend out 200
+bash .claude/skills/prod-ro.sh disk
 ```
