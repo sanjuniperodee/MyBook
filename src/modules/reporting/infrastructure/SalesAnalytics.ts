@@ -21,7 +21,7 @@ export async function salesAnalytics(pipelineId: string, period: number | { from
   /** Колонка в периоде: [from, to). */
   const within = (col: string) => sql`${sql.raw(col)} >= ${since} and ${sql.raw(col)} < ${until}`;
   const pipeline = { id: pipelineId };
-  const [totals, prevTotals, received, bySource, byStage, lost, managers, responses, calls, awaiting, reached, stageTime] = await Promise.all([
+  const [totals, prevTotals, received, bySource, byStage, lost, managers, responses, calls, awaiting, reached, stageTime, lostFrom] = await Promise.all([
     db.execute<Row>(sql`
       select count(*)::int as created,
         count(*) filter (where s.kind = 'won')::int as won,
@@ -117,6 +117,51 @@ export async function salesAnalytics(pipelineId: string, period: number | { from
       from (select to_stage_id, created_at, lead(created_at) over (partition by deal_id order by created_at) as next_at from crm_stage_history) x
       where next_at is not null and ${within("next_at")}
       group by to_stage_id`),
+    // «Где теряем»: сделки, закрытые отказом за период, — с какого этапа ушли (откуда последний переход в «отказ») и
+    // главная причина на этом этапе. Этапа нет (сразу в отказ, нет истории) — stage_id null.
+    db.execute<{ stage_id: string | null; n: number; top_reason: string; top_n: number }>(sql`
+      with l as (
+        select coalesce(nullif(d.lost_reason, ''), 'не указана') as reason,
+          (select h.from_stage_id from crm_stage_history h join crm_stages hs on hs.id = h.to_stage_id
+             where h.deal_id = d.id and hs.kind = 'lost' order by h.created_at desc limit 1) as stage_id
+        from crm_deals d join crm_stages s on s.id = d.stage_id
+        where s.kind = 'lost' and ${within("d.closed_at")} and ${inPipeline}
+      ), r as (select stage_id, reason, count(*)::int as n from l group by 1, 2)
+      select stage_id, sum(n)::int as n, (array_agg(reason order by n desc, reason))[1] as top_reason, max(n)::int as top_n
+      from r group by 1`),
   ]);
-  return { totals, prevTotals, received, bySource, byStage, lost, managers, responses, calls, awaiting, reached, stageTime };
+  return { totals, prevTotals, received, bySource, byStage, lost, managers, responses, calls, awaiting, reached, stageTime, lostFrom };
+}
+
+/** Окно для вероятности этапа в прогнозе, дней: кто за это время заходил на этап и сколько из них купили. */
+export const FORECAST_WINDOW_DAYS = 90;
+
+/**
+ * Прогноз денег по воронке (как «Прогноз продаж» amoCRM, но по нашей истории): по каждому этапу «в работе» — сколько сделок
+ * без оплаты стоит сейчас и на какую сумму (бюджет, иначе ожидаемая из переписки, иначе defaultPrice — цена ходового
+ * тарифа), и сколько из зашедших на этап за FORECAST_WINDOW_DAYS дней купили (есть оплата, оплаченный заказ или успех на
+ * сумму). Ожидаемые деньги = сумма × доля купивших; считает экран.
+ */
+export async function pipelineForecast(pipelineId: string, defaultPrice: number) {
+  const r = await executor().execute<{ stage_id: string; open: number; sum: number; guessed: number; entered: number; bought: number }>(sql`
+    with cohort as (
+      select distinct h.to_stage_id as stage_id, h.deal_id
+      from crm_stage_history h join crm_stages hs on hs.id = h.to_stage_id
+      where hs.pipeline_id = ${pipelineId} and hs.kind = 'open' and h.created_at >= now() - make_interval(days => ${FORECAST_WINDOW_DAYS})
+    ), outcome as (
+      select c.stage_id, count(*)::int as entered,
+        count(*) filter (where exists (select 1 from revenue_events e where e.deal_id = c.deal_id and e.kind <> 'refund'))::int as bought
+      from cohort c group by 1
+    ), cur as (
+      select d.stage_id, count(*)::int as open,
+        coalesce(sum(coalesce(nullif(d.amount, 0), d.expected_amount, ${defaultPrice})), 0)::bigint as sum,
+        count(*) filter (where d.amount = 0 and d.expected_amount is null)::int as guessed
+      from crm_deals d join crm_stages s on s.id = d.stage_id
+      where s.pipeline_id = ${pipelineId} and s.kind = 'open'
+        and not exists (select 1 from revenue_events e where e.deal_id = d.id and e.kind <> 'refund')
+      group by 1
+    )
+    select cur.stage_id, cur.open, cur.sum::float8 as sum, cur.guessed, coalesce(o.entered, 0)::int as entered, coalesce(o.bought, 0)::int as bought
+    from cur left join outcome o on o.stage_id = cur.stage_id`);
+  return r.rows;
 }

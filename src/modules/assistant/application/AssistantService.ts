@@ -1,5 +1,5 @@
 import type { Clock } from "@/shared/application";
-import { AssistantError, normalizeQuotedPrice, quotedPricePrompt, quotedPriceSchema, numberedTranscript, normalizeStageReview, stageReviewPrompt, stageReviewSchema, type ReviewStage, type StageReview, type AiMessage, type DealDossier, dealVerdictPrompt, dealVerdictSchema, normalizeDealVerdict, type DealVerdict, parseTemplateDraft, substituteKnown, templateDraftPrompt, templateDraftSchema, titleFromText, type TemplateDraft, type TemplateFacts, botUnderstandPrompt, botUnderstandSchema, cleanReply, dossierText, extractableFields, extractionSource, extractSchema, extractSystemPrompt, normalizeExtracted, parseBotUnderstanding, parseSummary, replySystemPrompt, summarySchema, summarySystemPrompt, transcript, type AiField, type AiSummary, type BotUnderstanding } from "../domain";
+import { AssistantError, crmHelpPrompt, crmHelpSchema, normalizeCrmHelp, type CrmHelpAnswer, type CrmHelpFilters, type CrmHelpPage, normalizeQuotedPrice, quotedPricePrompt, quotedPriceSchema, numberedTranscript, normalizeStageReview, stageReviewPrompt, stageReviewSchema, type ReviewStage, type StageReview, type AiMessage, type DealDossier, dealVerdictPrompt, dealVerdictSchema, normalizeDealVerdict, type DealVerdict, parseTemplateDraft, substituteKnown, templateDraftPrompt, templateDraftSchema, titleFromText, type TemplateDraft, type TemplateFacts, botUnderstandPrompt, botUnderstandSchema, cleanReply, dossierText, extractableFields, extractionSource, extractSchema, extractSystemPrompt, normalizeExtracted, parseBotUnderstanding, parseSummary, replySystemPrompt, summarySchema, summarySystemPrompt, transcript, type AiField, type AiSummary, type BotUnderstanding } from "../domain";
 import type { AssistantData, LanguageModel, Usage } from "./ports";
 
 function parseJson(text: string): unknown {
@@ -134,6 +134,18 @@ export class AssistantService {
       timeoutMs: 45_000,
     });
     return { review: normalizeStageReview(parseJson(text), input.stages.length, messages.length, input.reasons, input.staff?.length ?? 0, input.tasks ? tasks.length : 0), messages, tasks };
+  }
+
+  /**
+   * Помощник сотрудника в ⌘K: где в CRM что сделать и ссылки на страницы и списки сделок с фильтром. Только подсказка —
+   * ничего не меняет. pages — страницы, которые видит сотрудник (карта меню палитры), staff и stages — для фильтров.
+   */
+  async crmHelp(question: string, ctx: { pages: CrmHelpPage[]; staff: { id: string; name: string }[]; stages: { id: string; name: string }[]; filters: CrmHelpFilters }): Promise<CrmHelpAnswer> {
+    const today = this.clock.now().toISOString().slice(0, 10);
+    const { text } = await this.model.ask({ system: crmHelpPrompt({ ...ctx, today }), user: question, effort: "low", schema: crmHelpSchema, timeoutMs: 30_000 });
+    const answer = normalizeCrmHelp(parseJson(text), ctx.pages);
+    if (!answer) throw new AssistantError("badResponse", "Помощник не смог ответить — переформулируйте вопрос.");
+    return answer;
   }
 
   /**

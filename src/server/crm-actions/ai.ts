@@ -5,7 +5,7 @@ import { uuid } from "@/server/input";
 import { assertStaff, assertVisible, audit, can } from "@/server/access";
 import { aiNoteText, aiProposalTitle, type AiAssigneePayload, type AiFieldPayload, type AiOrderStatusPayload, type AiStagePayload } from "@/shared/domain/aiProposals";
 import { staffLabel } from "@/shared/domain/staff";
-import { AssistantError, normalizeExtracted, type AiSummary } from "@/modules/assistant";
+import { AssistantError, CRM_HELP_LIMITS, normalizeExtracted, type AiSummary, type CrmHelpAnswer } from "@/modules/assistant";
 import { listFields } from "@/modules/workspace";
 import { rateLimit } from "@/server/rateLimit";
 
@@ -204,4 +204,28 @@ export async function aiProposalDismissAction(proposalId: string): Promise<{ ok:
   await container().sales.aiProposals.decide(p.id, "dismissed", staff.user.id);
   await audit(staff, "ai.proposal_dismiss", "deal", deal.id, { proposalId: p.id, kind: p.kind, payload: p.payload });
   return { ok: true };
+}
+
+const helpPages = z
+  .array(z.object({ href: z.string().regex(/^\/admin(\/|\?|$)/).max(200), label: z.string().trim().min(1).max(60), keywords: z.string().max(200).optional() }))
+  .max(CRM_HELP_LIMITS.pages);
+
+/**
+ * Помощник сотрудника в ⌘K: вопрос словами → ответ, где это в CRM, и ссылки (страницы из карты меню, которые сотрудник
+ * видит, и сделки с фильтром). Только чтение. Те же лимит частоты и ошибки модели, что у других запросов к AI.
+ */
+export async function crmHelpAction(question: string, pages: z.input<typeof helpPages>): Promise<Result<CrmHelpAnswer>> {
+  const staff = await assertStaff();
+  const q = z.string().trim().min(3).max(CRM_HELP_LIMITS.question).safeParse(question);
+  const list = helpPages.safeParse(pages);
+  if (!q.success || !list.success) return { ok: false, message: "Спросите словами, что нужно сделать в CRM." };
+  return guard(staff.user.id, async () => {
+    if (!(await container().assistant.service.configured())) throw new AssistantError("notConfigured", "ИИ не подключён — «Настройки» → «ИИ-помощники».");
+    const [admins, pipelines] = await Promise.all([container().access.queries.allStaff(), container().sales.queries.listPipelines()]);
+    const stages = pipelines[0] ? (await container().sales.queries.listStages(pipelines[0].id)).map((s) => ({ id: s.id, name: s.name })) : [];
+    // Чужих сотрудников в фильтр «у кого» — только тем, кто видит все сделки.
+    const team = can(staff, "deals.view") && staff.scope === "all" ? admins.filter((a) => !a.disabled).map((a) => ({ id: a.id, name: staffLabel(a) })) : [];
+    const [{ DEAL_SORTS }, { MANAGER_LISTS }] = await Promise.all([import("@/modules/reporting/ui/dealSort"), import("@/modules/reporting/ui/managerLists")]);
+    return container().assistant.service.crmHelp(q.data, { pages: list.data, staff: team, stages, filters: { sorts: DEAL_SORTS, lists: MANAGER_LISTS } });
+  });
 }

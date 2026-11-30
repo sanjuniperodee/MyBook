@@ -214,7 +214,17 @@ export const reads = {
     // Как сотрудники называют себя в чатах — для «Определяет менеджера».
     const chatNames = showEntry ? parseStaffChatNames(await getSetting("crm.staffChatNames")) : null;
     const aiStaff = showEntry ? (await container().access.queries.allStaff()).filter((x) => !x.disabled).map((x) => ({ id: x.id, name: x.name, chatNames: chatNames?.[x.id] ?? [] })) : null;
-    return { pipelines, pipeline, stages, counts, entryRaw, showEntry, order, aiReady, aiStages, aiFlags, aiStaff };
+    // Что CRM делает с каждым этапом сама: порядок в воронке, событие на сайте, задача при входе, правила (только чтение).
+    const [{ stageAutomation }, { triggerLabel }, { stageMilestones }, rules, orderAll] = await Promise.all([
+      import("@/modules/automation/domain/stageAutomation"),
+      import("@/modules/automation/domain/rules"),
+      import("@/modules/sales/domain/meta"),
+      container().automation.rules.list(),
+      order ? Promise.resolve(order) : getSetting("crm.stageOrder").then(parseStageOrder),
+    ]);
+    const ruleRows = rules.map((r) => ({ id: r.id, name: r.name, active: r.active, triggerLabel: triggerLabel(r.trigger) ?? null, conditions: r.conditions, actions: r.actions }));
+    const auto = Object.fromEntries(stages.map((s) => [s.id, stageAutomation(s, { order: orderAll, milestoneLabel: s.milestone ? (stageMilestones[s.milestone] ?? null) : null, rules: ruleRows })]));
+    return { pipelines, pipeline, stages, counts, entryRaw, showEntry, order, aiReady, aiStages, aiFlags, aiStaff, auto };
   }),
 
   "pages.duplicates": op(["deals.view", "deals.edit"], z.object({ limit: z.number().int().min(1).max(200) }), async ({ limit }, staff) => {

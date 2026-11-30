@@ -14,7 +14,7 @@ import { bookOwnership, orderCrm, orderExport, orderList, orderNotice, orderOwne
 import { dealList, dealTagCounts, dealTotals, savedViews, stageCounts } from "./infrastructure/Deals";
 import { duplicateGroups } from "./infrastructure/Duplicates";
 import { bookList } from "./infrastructure/Books";
-import { salesAnalytics } from "./infrastructure/SalesAnalytics";
+import { FORECAST_WINDOW_DAYS, pipelineForecast, salesAnalytics } from "./infrastructure/SalesAnalytics";
 import { crmCounters } from "./infrastructure/Counters";
 import { getLive } from "./infrastructure/Live";
 import { queryClients, segmentCounts } from "./infrastructure/Clients";
@@ -47,6 +47,9 @@ export { RULE_STATS_DAYS, type RuleSalesStats } from "./infrastructure/Automatio
 
 export class ReportingModule {
   readonly salesAnalytics = salesAnalytics;
+  /** Прогноз денег по этапам воронки (сумма открытых сделок без оплаты × доля купивших за FORECAST_WINDOW_DAYS дней). */
+  readonly pipelineForecast = pipelineForecast;
+  readonly forecastWindowDays = FORECAST_WINDOW_DAYS;
   readonly dashboard = dashboard;
   /** «Требуют внимания» на главной: бот передал — не ответили, счёт истекает, дата близко — денег нет. */
   readonly attention = attentionDeals;

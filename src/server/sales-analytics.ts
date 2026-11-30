@@ -8,6 +8,8 @@ import { mins, num, pct } from "@/lib/crm/numbers";
 
 export { mins, num, pct };
 import { loadProfit } from "@/server/money-flow";
+import { ensureCatalog } from "@/server/catalog";
+import { getVisiblePlans } from "@/config/site";
 import { financePeriod } from "@/modules/reporting/ui/finance-screen";
 import { storeTimeZone } from "@/shared/domain/time";
 import { currentMonth } from "@/modules/sales";
@@ -29,13 +31,18 @@ export async function loadSalesAnalytics(staff: Staff, q: { p?: string; from?: s
   const tz = storeTimeZone();
   const period = financePeriod({ preset: q.p, from: q.from, to: q.to, now: new Date(), tz });
   const showProfit = staff.scope === "all" && can(staff, "finance.view");
-  const [stages, admins, { totals, prevTotals, bySource, byStage, lost, managers, responses, calls, awaiting, reached, stageTime }, hoursRaw, slaRaw, profit] = await Promise.all([
+  // Прогноз: сделки без бюджета и без цены из переписки считаем по цене ходового тарифа («Цены и тарифы»).
+  await ensureCatalog();
+  const plans0 = getVisiblePlans();
+  const defaultPrice = (plans0.find((x) => x.featured) ?? plans0[0])?.price ?? 0;
+  const [stages, admins, { totals, prevTotals, bySource, byStage, lost, managers, responses, calls, awaiting, reached, stageTime, lostFrom }, hoursRaw, slaRaw, profit, forecastRows] = await Promise.all([
     container().sales.queries.listStages(pipeline.id),
     container().access.queries.allStaff(),
     container().reporting.salesAnalytics(pipeline.id, { from: period.from, to: period.to, prev: period.prev }),
     getSetting("crm.workHours"),
     getSetting("crm.slaMinutes"),
     loadProfit(period, tz),
+    container().reporting.pipelineForecast(pipeline.id, defaultPrice),
   ]);
   const flow = profit.screen.flow;
   // Деньги по менеджерам — те же строки, что в «Финансах» («По менеджерам»): поступления минус возвраты за период.
@@ -108,5 +115,29 @@ export async function loadSalesAnalytics(staff: Staff, q: { p?: string; from?: s
   const maxRevenue = Math.max(...channelRows.map((r) => r.revenue), 0);
   const maxTeamRevenue = Math.max(...team.map((r) => num(r.revenue)), 0);
 
-  return { pipelines, pipeline, period, tz, showProfit, stages, profit, flow, resp, sla, shift, workMins, share, plans, t, p, channelRows, stageRows, c, team, inWork, planPct, base, funnel, maxRevenue, maxTeamRevenue, lost, awaiting };
+  // «Где теряем»: по этапам «в работе» — сколько дошли (воронка по истории), сколько ушли в отказ отсюда и почему.
+  const lostByStage = new Map(lostFrom.rows.map((r) => [r.stage_id ?? "", r]));
+  const losses = stages
+    .filter((st) => st.kind === "open")
+    .map((st) => {
+      const reachedN = reachedStage(st);
+      const l = lostByStage.get(st.id);
+      return { stage: { id: st.id, name: st.name, color: st.color }, reached: reachedN, lost: l?.n ?? 0, share: reachedN ? (l?.n ?? 0) / reachedN : null, reason: l?.top_reason ?? null, reasonN: l?.top_n ?? 0 };
+    })
+    .filter((r) => r.reached || r.lost);
+  const lostNoStage = lostByStage.get("")?.n ?? 0;
+  // Прогноз денег: доля купивших — только если на этап заходило хотя бы FORECAST_MIN сделок, иначе вероятность не знаем.
+  const FORECAST_MIN = 5;
+  const forecastBy = new Map(forecastRows.map((r) => [r.stage_id, r]));
+  const forecast = stages
+    .filter((st) => st.kind === "open")
+    .map((st) => {
+      const r = forecastBy.get(st.id);
+      const prob = r && r.entered >= FORECAST_MIN ? r.bought / r.entered : null;
+      return { stage: { id: st.id, name: st.name, color: st.color }, open: r?.open ?? 0, sum: Math.round(r?.sum ?? 0), guessed: r?.guessed ?? 0, entered: r?.entered ?? 0, bought: r?.bought ?? 0, prob, expected: prob === null ? null : Math.round((r?.sum ?? 0) * prob) };
+    })
+    .filter((r) => r.open);
+  const forecastTotal = forecast.reduce((sum, r) => sum + (r.expected ?? 0), 0);
+
+  return { pipelines, pipeline, period, tz, showProfit, stages, profit, flow, resp, sla, shift, workMins, share, plans, t, p, channelRows, stageRows, c, team, inWork, planPct, base, funnel, maxRevenue, maxTeamRevenue, lost, awaiting, losses, lostNoStage, forecast, forecastTotal, forecastDays: container().reporting.forecastWindowDays, defaultPrice };
 }

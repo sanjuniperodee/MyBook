@@ -10,10 +10,10 @@
 
 | Модуль | Что делает | Файлов / строк | Вызовов `container()` |
 |---|---|---:|---:|
-| [access](#access) | Access: сотрудники, роли и права, правила безопасности, журнал. | 16 / 852 | 52 |
-| [assistant](#assistant) | AI-помощник (Claude, ChatGPT, DeepSeek или свой OpenAI-совместимый сервер). | 26 / 2624 | 21 |
+| [access](#access) | Access: сотрудники, роли и права, правила безопасности, журнал. | 16 / 852 | 53 |
+| [assistant](#assistant) | AI-помощник (Claude, ChatGPT, DeepSeek или свой OpenAI-совместимый сервер). | 27 / 2730 | 23 |
 | [authoring](#authoring) | Authoring: книги, вопросы, оглавление своей книги, фото, письма близких. | 40 / 7871 | 39 |
-| [automation](#automation) | Автоматизации (цифровая воронка CRM). | 16 / 1987 | 9 |
+| [automation](#automation) | Автоматизации (цифровая воронка CRM). | 17 / 2038 | 10 |
 | [boards](#boards) | Доски задач: доски отделов, личные и проектные, колонки с лимитами, карточки (задачи CRM) с исполнителями, метками, чек-листами, комментариями и вложениями, правила досок, календарь, личная iCal-ссылка и Google Календарь сотрудника. | 15 / 3218 | 12 |
 | [clients](#clients) | Клиенты CRM: профиль клиента, задачи и заметки менеджеров. | 10 / 1202 | 29 |
 | [feedback](#feedback) | Отзывы: отзыв клиента о книге, благодарность автору, модерация и витрина. | 14 / 749 | 4 |
@@ -25,8 +25,8 @@
 | [ordering](#ordering) | Заказы. Остальной код видит только его. | 50 / 6066 | 94 |
 | [production](#production) | Производство: вёрстка PDF книги и сертификатов, предпросмотры полос и обложек, файлы для типографии, очередь сборки. В container — previews (BookPreviewService) и printFiles. | 44 / 5719 | 0 |
 | [referrals](#referrals) | Приглашения: код для друзей, награда за их заказы и покупки из чата. | 10 / 358 | 2 |
-| [reporting](#reporting) | Отчёты CRM — сторона чтения (CQRS): сводные выборки по нескольким контекстам для страниц (дашборд, аналитика, поиск, «Мой день»). Только чтение, без бизнес-правил: команды идут через модули контекстов. | 48 / 4644 | 58 |
-| [sales](#sales) | Продажи: сделки, воронки, этапы, дубли, воронка по действиям на сайте. | 35 / 3701 | 114 |
+| [reporting](#reporting) | Отчёты CRM — сторона чтения (CQRS): сводные выборки по нескольким контекстам для страниц (дашборд, аналитика, поиск, «Мой день»). Только чтение, без бизнес-правил: команды идут через модули контекстов. | 48 / 4692 | 60 |
+| [sales](#sales) | Продажи: сделки, воронки, этапы, дубли, воронка по действиям на сайте. | 35 / 3701 | 116 |
 | [support](#support) | Обращения: проблемы и просьбы с формы /support, расшифровка голосовых, статусы, уведомление и закрытие по выкатке. | 7 / 748 | 14 |
 | [telephony](#telephony) | Телефония: журнал звонков из АТС, звонки из CRM, веб-телефон, записи, звонки WhatsApp. | 14 / 1171 | 28 |
 | [workspace](#workspace) | Рабочее пространство CRM: свои поля, шаблоны ответов, уведомления и push сотрудников. | 23 / 1670 | 17 |
@@ -49,7 +49,7 @@ AI-помощник (Claude, ChatGPT, DeepSeek или свой OpenAI-совме
 - Фасад: `AssistantModule` → `container().assistant`
 - Публичное: `service`, `proofreader`, `writer`, `seller`, `designSettings`, `designerFor`, `writerProvider`, `proofreadProvider`, `sellerProvider`, `sellerFallbacks`, `mediaProvider`, `transcribeSupport`, `dictate`, `briefly`, `mediaModel`
 - Таблицы: своих нет
-- Тесты (14): `ai-price.test.ts`, `ai-providers.test.ts`, `ai-stages.test.ts`, `assistant.test.ts`, `crm-modes.integration.test.ts`, `crm-v4.test.ts`, `delivery-abroad.test.ts`, `llm-router.test.ts`, `proofread-ai.test.ts`, `rewrite.test.ts`, `stage-order.test.ts`, `system-blocks.test.ts`, `template-draft.test.ts`, `workspace-ports.test.ts`
+- Тесты (15): `ai-price.test.ts`, `ai-providers.test.ts`, `ai-stages.test.ts`, `assistant.test.ts`, `crm-help.test.ts`, `crm-modes.integration.test.ts`, `crm-v4.test.ts`, `delivery-abroad.test.ts`, `llm-router.test.ts`, `proofread-ai.test.ts`, `rewrite.test.ts`, `stage-order.test.ts`, `system-blocks.test.ts`, `template-draft.test.ts`, `workspace-ports.test.ts`
 
 ## authoring
 
@@ -69,7 +69,7 @@ Authoring: книги, вопросы, оглавление своей книг�
 - Фасад: `AutomationModule` → `container().automation`
 - Публичное: `engine`, `rules`
 - Таблицы: `crm_automations`, `crm_automation_runs`
-- Тесты (8): `automation-runs.integration.test.ts`, `automation-scheduled.integration.test.ts`, `automation-subjects.integration.test.ts`, `automation.test.ts`, `crm.test.ts`, `greeting-name.test.ts`, `holidays.test.ts`, `workspace-ports.test.ts`
+- Тесты (9): `automation-runs.integration.test.ts`, `automation-scheduled.integration.test.ts`, `automation-subjects.integration.test.ts`, `automation.test.ts`, `crm.test.ts`, `greeting-name.test.ts`, `holidays.test.ts`, `stage-automation.test.ts`, `workspace-ports.test.ts`
 
 ## boards
 
@@ -186,9 +186,9 @@ Identity: учётные записи, вход, пароли, второй фа
 
 - Папка: `src/modules/reporting` (infrastructure, ui)
 - Фасад: `ReportingModule` → `container().reporting`
-- Публичное: `salesAnalytics`, `dashboard`, `attention`, `managerListCounts`, `morningDigest`, `vcardClients`, `paymentsExport`, `myDay`, `search`, `dealById`, `dealCard`, `clientBrief`, `clientById`, `clientCard`, `clientReferrals`, `inbox`, `conversationContext`, `taskList`, `taskById`, `callJournal`, `orderList`, `orderExport`, `productionBoard`, `orderOwnership`, `orderStatusOf`, `bookOwnership`, `orderCrm`, `orderNotice`, `dealList`, `dealTotals`, `dealTagCounts`, `savedViews`, `stageCounts`, `duplicateGroups`, `bookList`, `counters`, `live`, `clients`, `segmentCounts`, `finance`, `financeIssues`, `expenses`, `profit`, `leadStats`, `salesRegister`, `stageOrderCandidates`, `stageOrderPaid`, `aiStageCandidates`, `automationStats`, `designAi`
+- Публичное: `salesAnalytics`, `pipelineForecast`, `forecastWindowDays`, `dashboard`, `attention`, `managerListCounts`, `morningDigest`, `vcardClients`, `paymentsExport`, `myDay`, `search`, `dealById`, `dealCard`, `clientBrief`, `clientById`, `clientCard`, `clientReferrals`, `inbox`, `conversationContext`, `taskList`, `taskById`, `callJournal`, `orderList`, `orderExport`, `productionBoard`, `orderOwnership`, `orderStatusOf`, `bookOwnership`, `orderCrm`, `orderNotice`, `dealList`, `dealTotals`, `dealTagCounts`, `savedViews`, `stageCounts`, `duplicateGroups`, `bookList`, `counters`, `live`, `clients`, `segmentCounts`, `finance`, `financeIssues`, `expenses`, `profit`, `leadStats`, `salesRegister`, `stageOrderCandidates`, `stageOrderPaid`, `aiStageCandidates`, `automationStats`, `designAi`
 - Таблицы: своих нет
-- Тесты (28): `attention.integration.test.ts`, `automation-stats.integration.test.ts`, `book-modes.integration.test.ts`, `clients-filters.integration.test.ts`, `clients-filters.test.ts`, `crm-modes.integration.test.ts`, `dashboard-new-clients.integration.test.ts`, `deal-filters.test.ts`, `deal-lifecycle.integration.test.ts`, `finance-batch.integration.test.ts`, `finance-reports.test.ts`, `finance-screen.test.ts`, `finance.integration.test.ts`, `invoice-crm.integration.test.ts`, `morning-digest.integration.test.ts`, `my-day.integration.test.ts`, `order-deal.integration.test.ts`, `phone-search.integration.test.ts`, `phone-search.test.ts`, `referral-chat.integration.test.ts`, `reporting-screens.test.ts`, `response-stats.test.ts`, `revenue-agreed.integration.test.ts`, `sales-analytics.integration.test.ts`, `stage-work.test.ts`, `store-time-client-ip.test.ts`, `time.test.ts`, `vcard.integration.test.ts`
+- Тесты (29): `attention.integration.test.ts`, `automation-stats.integration.test.ts`, `book-modes.integration.test.ts`, `clients-filters.integration.test.ts`, `clients-filters.test.ts`, `crm-help.test.ts`, `crm-modes.integration.test.ts`, `dashboard-new-clients.integration.test.ts`, `deal-filters.test.ts`, `deal-lifecycle.integration.test.ts`, `finance-batch.integration.test.ts`, `finance-reports.test.ts`, `finance-screen.test.ts`, `finance.integration.test.ts`, `invoice-crm.integration.test.ts`, `morning-digest.integration.test.ts`, `my-day.integration.test.ts`, `order-deal.integration.test.ts`, `phone-search.integration.test.ts`, `phone-search.test.ts`, `referral-chat.integration.test.ts`, `reporting-screens.test.ts`, `response-stats.test.ts`, `revenue-agreed.integration.test.ts`, `sales-analytics.integration.test.ts`, `stage-work.test.ts`, `store-time-client-ip.test.ts`, `time.test.ts`, `vcard.integration.test.ts`
 
 ## sales
 
