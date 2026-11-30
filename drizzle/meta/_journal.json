@@ -862,6 +862,13 @@
       "when": 1796038520046,
       "tag": "0122_deal_expected_stage_task",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1796040873445,
+      "tag": "0123_reset_stale_unread",
+      "breakpoints": true
     }
   ]
 }
