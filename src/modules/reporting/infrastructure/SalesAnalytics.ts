@@ -117,15 +117,15 @@ export async function salesAnalytics(pipelineId: string, period: number | { from
       from (select to_stage_id, created_at, lead(created_at) over (partition by deal_id order by created_at) as next_at from crm_stage_history) x
       where next_at is not null and ${within("next_at")}
       group by to_stage_id`),
-    // «Где теряем»: сделки, закрытые отказом за период, — с какого этапа ушли (откуда последний переход в «отказ») и
-    // главная причина на этом этапе. Этапа нет (сразу в отказ, нет истории) — stage_id null.
+    // «Где теряем»: сделки, созданные за период (та же когорта, что у воронки «дошли»), которые сейчас в отказе, — с
+    // какого этапа ушли (откуда последний переход в «отказ») и главная причина. Этапа нет (сразу в отказ) — stage_id null.
     db.execute<{ stage_id: string | null; n: number; top_reason: string; top_n: number }>(sql`
       with l as (
         select coalesce(nullif(d.lost_reason, ''), 'не указана') as reason,
           (select h.from_stage_id from crm_stage_history h join crm_stages hs on hs.id = h.to_stage_id
              where h.deal_id = d.id and hs.kind = 'lost' order by h.created_at desc limit 1) as stage_id
         from crm_deals d join crm_stages s on s.id = d.stage_id
-        where s.kind = 'lost' and ${within("d.closed_at")} and ${inPipeline}
+        where s.kind = 'lost' and ${within("d.created_at")} and ${inPipeline}
       ), r as (select stage_id, reason, count(*)::int as n from l group by 1, 2)
       select stage_id, sum(n)::int as n, (array_agg(reason order by n desc, reason))[1] as top_reason, max(n)::int as top_n
       from r group by 1`),
