@@ -4,12 +4,14 @@
  */
 
 /**
- * Лендинги под рекламу: slug — и путь страницы, и метка перехода в БД. podarok — mybooks.kz/podarok; skidka — его
- * прежний адрес (сайт перенаправляет на podarok, старые переходы в БД помечены им).
+ * Лендинги: метка перехода в БД. podarok — mybooks.kz/podarok (реклама); skidka — его прежний адрес (сайт перенаправляет
+ * на podarok, старые переходы в БД помечены им); home — главная mybooks.kz, на ней с 30.11.2026 тот же лендинг.
  */
-export const AD_LANDINGS = ["podarok", "skidka"] as const;
+export const AD_LANDINGS = ["podarok", "skidka", "home"] as const;
 export type AdLanding = (typeof AD_LANDINGS)[number];
 export const isAdLanding = (v: unknown): v is AdLanding => typeof v === "string" && (AD_LANDINGS as readonly string[]).includes(v);
+/** Адрес страницы лендинга (без языка): главная — «/», остальные — «/slug». Чужая метка — как есть. */
+export const landingPath = (landing: string) => (landing === "home" ? "/" : `/${landing}`);
 
 /**
  * Код перехода: «lp» и 6 знаков без похожих (0/o, 1/l). В сообщение лендинга /podarok он не дописывается (клиент не

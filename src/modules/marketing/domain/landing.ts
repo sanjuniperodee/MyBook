@@ -1,5 +1,5 @@
 import type { Attribution } from "@/shared/domain/channels";
-import { LANDING_MATCH_AFTER_MS, LANDING_MATCH_BEFORE_MS } from "@/shared/domain/landing";
+import { LANDING_MATCH_AFTER_MS, LANDING_MATCH_BEFORE_MS, landingPath } from "@/shared/domain/landing";
 
 /** Переход на рекламный лендинг (landing_visits). */
 export interface LandingVisit {
@@ -34,7 +34,7 @@ export function visitAttribution(v: Pick<LandingVisit, "landing" | "utmSource" |
     ...(v.utmCampaign ? { campaign: v.utmCampaign } : {}),
     ...(v.utmContent || v.adId ? { content: v.utmContent || v.adId } : {}),
     ...(v.utmTerm ? { term: v.utmTerm } : {}),
-    landing: `/${v.landing}`,
+    landing: landingPath(v.landing),
   };
 }
 
@@ -81,7 +81,7 @@ export function visitNote(v: LandingVisit, match: LandingMatch, firstMessageAt: 
   const time = new Intl.DateTimeFormat("ru-RU", { timeZone, hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }).format(at);
   const labels = [a.source, a.medium, a.campaign].filter(Boolean).join(" / ");
   const ad = `${a.content ? `, объявление ${a.content}` : ""}${v.creative && v.creative !== a.campaign ? `, креатив ${v.creative}` : ""}`;
-  const head = `Пришёл(а) с лендинга /${v.landing} (${labels}${ad}), переход ${time}`;
+  const head = `Пришёл(а) с ${v.landing === "home" ? "главной mybooks.kz" : `лендинга ${landingPath(v.landing)}`} (${labels}${ad}), переход ${time}`;
   if (match === "code") return `${head}, код ${v.code} в сообщении.`;
   const min = Math.max(0, Math.round((firstMessageAt.getTime() - at.getTime()) / 60_000));
   return `${head}. Источник по времени: код в сообщении стёрт, ближайшее нажатие WhatsApp — за ${min} мин до первого сообщения. Проверьте при разговоре.`;
