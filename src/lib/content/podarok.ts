@@ -130,8 +130,8 @@ export interface PodarokMedia {
   hero: PodarokVideo;
   /** Обложки 3D-книг: на первом экране — все, в «Примерах» — первые три, в финале — веером (2-я, 4-я, 1-я). */
   covers: { src: string; title: string; who: string }[];
-  /** Видео-реакции: играют без звука, пока карточка на экране; по нажатию — крупно. */
-  reactions: PodarokVideo[];
+  /** Видео-реакции: играют без звука, пока карточка на экране; по нажатию — крупно. Имя и город — подпись (можно пусто). */
+  reactions: (PodarokVideo & { name: string; city: string })[];
   /** Отзывы: скриншот переписки (img), короткая цитата и подпись; с video — голосовой отзыв со звуком. */
   reviews: { img: string; video: string; poster: string; text: string; name: string }[];
   live: PodarokVideo;
@@ -168,7 +168,7 @@ export const PODAROK_DEFAULTS: PodarokConfig = {
       { src: "cover3.jpg", title: "It Started With a Handshake", who: "Daniyal & Lema" },
       { src: "cover4.jpg", title: "Ты — моё всё", who: "Альтайыр & Инкар" },
     ],
-    reactions: [1, 2, 3, 4, 5].map((n) => ({ src: `reaction${n}.mp4`, poster: `reaction${n}.jpg` })),
+    reactions: [1, 2, 3, 4, 5].map((n) => ({ src: `reaction${n}.mp4`, poster: `reaction${n}.jpg`, name: "", city: "" })),
     reviews: [
       reviewText("review1.jpg", "Открыл, почитал — очень красиво оформили, красивая книга прям капец. Вы очень молодцы!", "Книга «Тепло твоих рук»"),
       { img: "", video: "voice-review.mp4", poster: "voice-review.jpg", text: "Голосовой отзыв клиента — включите звук", name: "Отзыв в WhatsApp" },

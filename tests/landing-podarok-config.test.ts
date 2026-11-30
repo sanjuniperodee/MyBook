@@ -32,7 +32,7 @@ describe("настройки лендинга «Книга о тех, кого �
     expect(c.discount).toBe("10%");
     expect(c.creatives).toEqual([{ key: "zima", ru: "Хочу зимнюю книгу", kk: "" }]);
     expect(c.pixelId).toBe("");
-    expect(c.media.reactions).toEqual([{ src: "r-1.mp4", poster: "r-1.jpg" }]);
+    expect(c.media.reactions).toEqual([{ src: "r-1.mp4", poster: "r-1.jpg", name: "", city: "" }]);
     // На первом экране нужны четыре обложки — меньше нельзя.
     expect(c.media.covers).toEqual(PODAROK_DEFAULTS.media.covers);
     expect("hack" in c).toBe(false);
