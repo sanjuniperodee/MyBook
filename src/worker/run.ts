@@ -9,6 +9,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { startBackground } from "@/server/background";
 import { startCatalogSync } from "@/server/catalog";
+import { container } from "@/server/container";
 import { pool } from "@/shared/infrastructure/db";
 import { startPerfSampler } from "@/shared/infrastructure/perfLog";
 import { configureSharpMemory } from "@/shared/infrastructure/sharpMemory";
@@ -53,4 +54,13 @@ export async function prepareWorker() {
 export async function startWorkerJobs() {
   startCatalogSync();
   await startBackground({ answerFilesDelayMs: 5_000 });
+  // Файлы лендинга — в хранилище, если их там ещё нет (через минуту после старта, чтобы не мешать запуску).
+  setTimeout(
+    () =>
+      void container()
+        .marketing.landing.seedMedia()
+        .then((r) => (r.copied.length || r.failed.length ? console.log(`[landing-media] в хранилище: ${r.copied.length}, не удалось: ${r.failed.join(", ") || "—"}`) : undefined))
+        .catch((err) => console.error("[landing-media] seed", err)),
+    60_000,
+  ).unref();
 }

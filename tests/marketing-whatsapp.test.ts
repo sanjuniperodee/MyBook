@@ -77,3 +77,30 @@ describe("подпись объявления Meta в отчёте «Ленди�
     expect(w.stored["marketing.adLabels"]).toBeUndefined();
   });
 });
+
+describe("настройки лендинга из CRM", () => {
+  beforeEach(() => {
+    w.stored = {};
+    w.audits = [];
+    w.perms = [];
+  });
+
+  it("по праву «Промокоды и ссылки»: приводится к виду по умолчанию и сохраняется в landing.podarok", async () => {
+    const { saveLandingConfigAction, resetLandingConfigAction } = await import("@/server/crm-actions/marketing");
+    expect(await saveLandingConfigAction({ discount: "10%", hack: 1 })).toEqual({ ok: true });
+    expect(w.perms).toEqual(["promo.manage"]);
+    const saved = JSON.parse(w.stored["landing.podarok"]);
+    expect(saved.discount).toBe("10%");
+    expect(saved.hack).toBeUndefined();
+    expect(saved.copy.ru.titleAccent).toBe("любишь");
+    expect(await resetLandingConfigAction()).toEqual({ ok: true });
+    expect(w.stored["landing.podarok"]).toBe("");
+  });
+
+  it("файл не из хранилища и повтор креатива — ошибка, ничего не сохраняется", async () => {
+    const { saveLandingConfigAction } = await import("@/server/crm-actions/marketing");
+    expect(await saveLandingConfigAction({ media: { qr: "../../x.jpg" } })).toEqual({ ok: false, error: admin.landingMediaInvalid("../../x.jpg") });
+    expect(await saveLandingConfigAction({ creatives: [{ key: "a", ru: "1" }, { key: "A", ru: "2" }] })).toEqual({ ok: false, error: admin.landingCreativeDuplicate });
+    expect(w.stored["landing.podarok"]).toBeUndefined();
+  });
+});

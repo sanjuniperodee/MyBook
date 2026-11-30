@@ -41,6 +41,14 @@ export const reads = {
     return { ...report, canLabel: can(staff, "promo.manage") };
   }),
 
+  /** «Ссылки и каналы» → «Лендинг» → «Настройки»: тексты, креативы, пиксель и файлы лендинга (CRM поверх значений по умолчанию). */
+  "pages.landingSettings": op([], none, async (_, staff) => {
+    if (!can(staff, "analytics.view") && !can(staff, "promo.manage")) return null;
+    const [{ getSetting }, { PODAROK_DEFAULTS }] = await Promise.all([import("@/modules/workspace"), import("@/lib/content/podarok")]);
+    const [config, saved] = await Promise.all([container().marketing.landing.config(), getSetting("landing.podarok")]);
+    return { config, defaults: PODAROK_DEFAULTS, saved: !!saved.trim(), canEdit: can(staff, "promo.manage") };
+  }),
+
   "pages.team": op(["team.manage"], none, async () => {
     const [roles, members] = await Promise.all([container().access.queries.roles(), container().access.queries.team()]);
     return { roles, members };

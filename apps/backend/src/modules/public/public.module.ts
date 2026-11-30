@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { LandingController } from "./landing.controller";
 import { PublicService } from "./public.service";
 import { SitePublicController } from "./site-public.controller";
 import { WebPublicController } from "./web-public.controller";
@@ -9,7 +10,7 @@ import { WebPublicController } from "./web-public.controller";
  * онлайн-чат и обратный звонок, iCal-лента, аватар WhatsApp, `/r/{code}`, `/go/{slug}`).
  */
 @Module({
-  controllers: [WebPublicController, SitePublicController],
+  controllers: [WebPublicController, SitePublicController, LandingController],
   providers: [PublicService],
 })
 export class PublicApiModule {}

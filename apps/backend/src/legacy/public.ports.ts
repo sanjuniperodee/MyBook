@@ -2,6 +2,8 @@ import type { Provider } from "@nestjs/common";
 import { env } from "@/config/env";
 import { isOnlinePayment, redeemUrl } from "@/modules/ordering";
 import { publicFile } from "@/server/answerFiles";
+import { landingMediaMime } from "@/lib/content/podarok";
+import { serveStorageFile } from "@/server/range-file";
 import { readCatalogSettings, syncCatalogFromSettings } from "@/server/catalog";
 import type { Container } from "@/server/container";
 import { kaspiPaymentProps } from "@/server/kaspi-view";
@@ -73,6 +75,17 @@ export const legacyPublicPorts: Provider<PublicPorts> = {
     calendarFeed: (token) => c.boards.calendar.feed(token),
     chatAvatarFile: (file) => c.messaging.avatarFile(file),
     recordLandingVisit: (input, event) => c.marketing.landing.record(input, event),
+    landingConfig: () => c.marketing.landing.config(),
+    serveLandingMedia: async (name, input) => {
+      const file = c.marketing.landing.mediaFile(name);
+      if (!file) return null;
+      const headers = new Headers();
+      if (input.range) headers.set("range", input.range);
+      if (input.ifNoneMatch) headers.set("if-none-match", input.ifNoneMatch);
+      // Имя файла меняется вместе с содержимым — кэш навсегда (браузер, CDN); видео — с перемоткой (Range).
+      return serveStorageFile(file.key, landingMediaMime(name), new Request("http://localhost/", { headers, signal: input.signal }), { "Cache-Control": "public, max-age=31536000, immutable", "Access-Control-Allow-Origin": "*" }, (r) => file.open(r));
+    },
+    uploadLandingMedia: (file) => c.marketing.landing.uploadMedia(file),
   }),
   inject: [LEGACY_CONTAINER],
 };

@@ -8,6 +8,7 @@ import { BAD_FORM, textForm, uuid } from "@/server/input";
 import { channels } from "@/shared/domain/channels";
 import { zonedDay } from "@/shared/domain/time";
 import { AD_LABEL_MAX, isAdId, parseAdLabels, withAdLabel } from "@/modules/marketing/domain";
+import { badLandingMedia, landingConfigFrom } from "@/lib/content/podarok";
 
 export type LinkState = { ok?: string; error?: string; slug?: string };
 
@@ -114,5 +115,39 @@ export async function saveAdLabelAction(input: z.input<typeof adLabelSchema>): P
   const before = parseAdLabels(await getSetting("marketing.adLabels"));
   await saveSettings({ "marketing.adLabels": JSON.stringify(withAdLabel(before, adId, name)) }, staff.user.id);
   await audit(staff, "settings.update", "settings", "marketing.adLabels", { adId, from: before[adId] ?? "", to: name });
+  return { ok: true };
+}
+
+/** Предел настроек лендинга в JSON: тексты двух языков, креативы и списки файлов — с большим запасом. */
+const LANDING_CONFIG_MAX = 200_000;
+
+/**
+ * Настройки лендинга «Книга о тех, кого любишь» (главная и /podarok) из CRM: всё приводится к виду значений по
+ * умолчанию (лишнее отбрасывается), файлы — только загруженные в хранилище. Сайт подхватит их в течение минуты.
+ * Право «Промокоды и ссылки», изменение — в журнал.
+ */
+const landingConfigSchema = z.record(z.string(), z.unknown());
+
+export async function saveLandingConfigAction(raw: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+  const staff = await assertStaff("promo.manage");
+  const parsed = landingConfigSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: BAD_FORM };
+  const config = landingConfigFrom(parsed.data);
+  const bad = badLandingMedia(config.media);
+  if (bad.length) return { ok: false, error: admin.landingMediaInvalid(bad.join(", ")) };
+  const keys = config.creatives.map((c) => c.key);
+  if (new Set(keys).size !== keys.length) return { ok: false, error: admin.landingCreativeDuplicate };
+  const json = JSON.stringify(config);
+  if (json.length > LANDING_CONFIG_MAX) return { ok: false, error: admin.landingConfigTooBig };
+  await saveSettings({ "landing.podarok": json }, staff.user.id);
+  await audit(staff, "settings.update", "settings", "landing.podarok", { size: json.length });
+  return { ok: true };
+}
+
+/** Вернуть лендинг к значениям по умолчанию (как в коде). */
+export async function resetLandingConfigAction(): Promise<{ ok: true }> {
+  const staff = await assertStaff("promo.manage");
+  await saveSettings({ "landing.podarok": "" }, staff.user.id);
+  await audit(staff, "settings.update", "settings", "landing.podarok", { reset: true });
   return { ok: true };
 }

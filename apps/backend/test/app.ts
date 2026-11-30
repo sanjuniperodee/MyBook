@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { PODAROK_DEFAULTS } from "@/lib/content/podarok";
 import { Test } from "@nestjs/testing";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { StaffContext } from "@/modules/access/domain/StaffContext";
@@ -144,6 +145,9 @@ const defaultAnswerFilesPorts: AnswerFilesPorts = {
 
 const defaultPublicPorts: PublicPorts = {
   recordLandingVisit: async () => {},
+  landingConfig: async () => PODAROK_DEFAULTS,
+  serveLandingMedia: async () => null,
+  uploadLandingMedia: async () => ({ error: "type" as const }),
   readCatalogSettings: async () => ({ overrides: null, registration: true, giftNote: true, seller: {} }),
   ensureCatalog: async () => {},
   widgetConfig: async () => ({ enabled: false, chat: false, whatsapp: "" }),

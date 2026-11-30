@@ -1,4 +1,6 @@
 import type { Locale } from "@/i18n/config";
+import type { PodarokConfig } from "@/lib/content/podarok";
+import type { StoredFile, StoredFileRequest } from "@/shared/application/StoredFile";
 import type { ClickRow, ClientRow, DealRow, LandingMatch, LandingReportRow, LandingVisit, SpendRow, TrackedLink } from "../domain";
 
 export interface ReportSource {
@@ -42,6 +44,8 @@ export interface MarketingSettings {
   whatsappNumber(): Promise<string>;
   /** Подписи объявлений Meta в отчёте «Лендинг»: id объявления → название (сотрудники подписывают сами). */
   adLabels(): Promise<Record<string, string>>;
+  /** Настройки лендинга (CRM поверх значений по умолчанию). */
+  landingConfig(): Promise<PodarokConfig>;
 }
 
 export interface AppLinks {
@@ -91,4 +95,13 @@ export interface LandingVisitRepository {
 /** Переходы на лендинг за период (по времени захода) — с диалогом, сделкой, оплатой и первым сообщением клиента. */
 export interface LandingReportSource {
   rows(from: Date, to: Date): Promise<LandingReportRow[]>;
+}
+
+/** Файлы лендинга (видео, обложки, скриншоты отзывов) в хранилище по имени. */
+export interface LandingMediaStore {
+  exists(name: string): Promise<boolean>;
+  put(name: string, data: Buffer): Promise<void>;
+  open(name: string, req?: StoredFileRequest): Promise<StoredFile | null>;
+  /** Ключ хранилища — для отдачи через сервис файлов. */
+  key(name: string): string;
 }

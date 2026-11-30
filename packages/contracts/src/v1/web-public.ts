@@ -11,6 +11,9 @@ import { WebKaspiInvoiceView, WebPromoPreview } from "./web-orders";
 const PlanIdSchema = z.enum(["digital", "hardcover", "premium"]);
 
 /** Цены и тарифы из админки, переключатели сайта и реквизиты продавца — для сайта без БД (Vercel). */
+/** Лендинг «Книга о тех, кого любишь»: настройки сайта из CRM (вид — PodarokConfig в src/lib/content/podarok.ts). */
+export const WebLandingConfig = z.record(z.string(), z.unknown()).register(schemas, { id: "WebLandingConfig" });
+
 export const WebSiteCatalog = z
   .object({
     /** Сырые переопределения каталога (crm_settings catalog.overrides); сайт сам прогоняет их через sanitizeOverrides. */
@@ -332,6 +335,14 @@ export const webPublicRoutes = {
     summary: "Отписаться от писем по подписанной ссылке",
     body: UnsubscribeBody,
     response: Ok,
+  }),
+  webLandingConfig: route({
+    method: "GET",
+    path: "/api/v1/web/landing/podarok",
+    auth: "none",
+    tag: "web-public",
+    summary: "Лендинг «Книга о тех, кого любишь» (главная и /podarok): тексты ru/kk, креативы ?c=, пиксель Meta, имена файлов — из настроек CRM поверх значений по умолчанию",
+    response: WebLandingConfig,
   }),
   webLandingVisit: route({
     method: "POST",

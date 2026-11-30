@@ -1,7 +1,7 @@
 import type { Clock, SettingsReader } from "@/shared/application";
 import { storeTimeZone } from "@/shared/domain/time";
 import { LandingService, MarketingService, type PromoIssuer } from "./application";
-import { crmMarketingSettings, personalPromoCode, siteLinks, type MarketingSettingKey } from "./infrastructure/adapters";
+import { crmMarketingSettings, downloadSiteLandingFile, landingMediaHash, personalPromoCode, siteLinks, storageLandingMedia, type MarketingSettingKey } from "./infrastructure/adapters";
 import { drizzleClientContext, drizzleLandingVisits, drizzleLinks, drizzleSpend, sqlLandingReport, sqlReportSource } from "./infrastructure/persistence";
 
 export { type VisitAttribution } from "./application";
@@ -19,6 +19,6 @@ export class MarketingModule {
   constructor(deps: { clock: Clock; promos: PromoIssuer; settings: SettingsReader<MarketingSettingKey> }) {
     const settings = crmMarketingSettings(deps.settings);
     this.service = new MarketingService(sqlReportSource, drizzleLinks, drizzleClientContext, deps.promos, personalPromoCode, settings, siteLinks, deps.clock);
-    this.landing = new LandingService(drizzleLandingVisits, deps.clock, storeTimeZone, sqlLandingReport, () => settings.adLabels());
+    this.landing = new LandingService(drizzleLandingVisits, deps.clock, storeTimeZone, sqlLandingReport, () => settings.adLabels(), () => settings.landingConfig(), storageLandingMedia, landingMediaHash, downloadSiteLandingFile);
   }
 }

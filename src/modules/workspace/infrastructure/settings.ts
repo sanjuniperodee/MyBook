@@ -116,6 +116,8 @@ export const settingDefs = {
   "crm.whatsappNumber": {},
   /** Подписи объявлений Meta в отчёте «Лендинг» («Ссылки и каналы»): JSON { id объявления: название }. */
   "marketing.adLabels": { default: "{}" },
+  /** Лендинг «Книга о тех, кого любишь» (главная и /podarok): тексты, креативы, пиксель, файлы — JSON поверх PODAROK_DEFAULTS (lib/content/podarok.ts); пусто — по умолчанию. */
+  "landing.podarok": {},
   /** Бот-автоответчик: off | fallback (если менеджер не ответил за N минут) | off_hours | always — по умолчанию (docs/features/bot-autoresponder.md). */
   "bot.mode": { default: "always" },
   /** Настройки бота: JSON BotConfig (каналы, вопросы и тексты ru/kk, частые вопросы, акция); старый { greeting, questions: [{ text, field }], finish } тоже читается. */

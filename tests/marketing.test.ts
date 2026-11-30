@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PODAROK_DEFAULTS } from "@/lib/content/podarok";
 import { buildChannelReport, conversion, isPreviewBot, linkTarget, type TrackedLink } from "@/modules/marketing/domain";
 import { channelOf, isManualChannel, manualAttribution, manualChannels } from "@/shared/domain/channels";
 import { MarketingService, type LinkRepository } from "@/modules/marketing/application";
@@ -82,7 +83,7 @@ describe("короткие ссылки", () => {
       { load: async () => ({ locale: "ru", order: null, book: null }) },
       { issuePersonal: async () => null },
       () => "MB-TEST",
-      { maxDiscount: async () => 15, whatsappNumber: async () => "77010000000", adLabels: async () => ({}) },
+      { maxDiscount: async () => 15, whatsappNumber: async () => "77010000000", adLabels: async () => ({}), landingConfig: async () => PODAROK_DEFAULTS },
       { appUrl: "https://mybook.kz", link: (p) => `https://mybook.kz${p}`, formatDate: (d) => d.toISOString() },
       { now: () => now },
     );
@@ -103,7 +104,7 @@ describe("предложения из чата", () => {
       { load: async () => ({ locale: "kk", order: null, book: { id: "b1", title: "Анаға" } }) },
       { issuePersonal: async (i) => (issued.push(i), { code: i.code, expiresAt: now }) },
       () => "MB-ABC123",
-      { maxDiscount: async () => 15, whatsappNumber: async () => "", adLabels: async () => ({}) },
+      { maxDiscount: async () => 15, whatsappNumber: async () => "", adLabels: async () => ({}), landingConfig: async () => PODAROK_DEFAULTS },
       { appUrl: "https://mybook.kz", link: (p, l) => `https://mybook.kz/${l}${p}`, formatDate: () => "02.10.2026" },
       { now: () => now },
     );

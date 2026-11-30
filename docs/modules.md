@@ -18,7 +18,7 @@
 | [clients](#clients) | Клиенты CRM: профиль клиента, задачи и заметки менеджеров. | 10 / 1189 | 29 |
 | [feedback](#feedback) | Отзывы: отзыв клиента о книге, благодарность автору, модерация и витрина. | 14 / 749 | 4 |
 | [identity](#identity) | Identity: учётные записи, вход, пароли, второй фактор. | 21 / 1357 | 15 |
-| [marketing](#marketing) | Маркетинг: каналы привлечения, короткие ссылки, предложения из чата. | 13 / 1183 | 12 |
+| [marketing](#marketing) | Маркетинг: каналы привлечения, короткие ссылки, предложения из чата. | 13 / 1288 | 13 |
 | [messaging](#messaging) | Переписка: единый инбокс, бот-квалификатор, виджет на сайте. | 62 / 18157 | 139 |
 | [monitoring](#monitoring) | Наблюдаемость: пульс фоновых заданий (планировщик, сверки, сборка файлов для печати), сводка очередей «Фон и очереди» и уведомление руководителей о потоке в сбое. | 6 / 758 | 2 |
 | [notifications](#notifications) | Уведомления: автописьма, напоминания из CRM, отписка. | 10 / 707 | 6 |
@@ -29,7 +29,7 @@
 | [sales](#sales) | Продажи: сделки, воронки, этапы, дубли, воронка по действиям на сайте. | 33 / 3598 | 114 |
 | [support](#support) | Обращения: проблемы и просьбы с формы /support, расшифровка голосовых, статусы, уведомление и закрытие по выкатке. | 7 / 748 | 14 |
 | [telephony](#telephony) | Телефония: журнал звонков из АТС, звонки из CRM, веб-телефон, записи, звонки WhatsApp. | 14 / 1171 | 28 |
-| [workspace](#workspace) | Рабочее пространство CRM: свои поля, шаблоны ответов, уведомления и push сотрудников. | 23 / 1666 | 17 |
+| [workspace](#workspace) | Рабочее пространство CRM: свои поля, шаблоны ответов, уведомления и push сотрудников. | 23 / 1668 | 17 |
 
 ## access
 
@@ -119,7 +119,7 @@ Identity: учётные записи, вход, пароли, второй фа
 - Фасад: `MarketingModule` → `container().marketing`
 - Публичное: `service`, `links`, `spend`, `landing`
 - Таблицы: `crm_links`, `crm_link_clicks`, `marketing_spend`, `landing_visits`
-- Тесты (9): `crm.test.ts`, `landing-report.test.ts`, `landing-visits.integration.test.ts`, `landing-visits.test.ts`, `marketing-spend.integration.test.ts`, `marketing-spend.test.ts`, `marketing-whatsapp.test.ts`, `marketing.test.ts`, `workspace-ports.test.ts`
+- Тесты (10): `crm.test.ts`, `landing-podarok-config.test.ts`, `landing-report.test.ts`, `landing-visits.integration.test.ts`, `landing-visits.test.ts`, `marketing-spend.integration.test.ts`, `marketing-spend.test.ts`, `marketing-whatsapp.test.ts`, `marketing.test.ts`, `workspace-ports.test.ts`
 
 ## messaging
 

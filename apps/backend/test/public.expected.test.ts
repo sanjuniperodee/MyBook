@@ -1,4 +1,5 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
+import { PODAROK_DEFAULTS } from "@/lib/content/podarok";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCALE_HEADER } from "@/i18n/config";
 import { StaffContext } from "@/modules/access/domain/StaffContext";
@@ -245,6 +246,9 @@ const staffAccess: StaffAccessPort = {
 
 const nestPorts: PublicPorts = {
   recordLandingVisit: async () => {},
+  landingConfig: async () => PODAROK_DEFAULTS,
+  serveLandingMedia: async () => null,
+  uploadLandingMedia: async () => ({ error: "type" as const }),
   readCatalogSettings: async () => ({
     overrides: { hardcover: { price: 31000 } },
     registration: true,

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { LandingService } from "@/modules/marketing/application";
-import { buildLandingReport, isTestVisit, keptPhrase, landingPeriod, parseAdLabels, phraseCreative, rateLabel, visitAd, visitCreative, visitPlatform, withAdLabel, type LandingReportRow } from "@/modules/marketing/domain";
-import { AD_CREATIVES, AD_DEFAULT_TEXT } from "@/lib/content/ad-skidka";
+import { buildLandingReport, creativePhrase, isTestVisit, keptPhrase, landingPeriod, parseAdLabels, phraseCreative, rateLabel, visitAd, visitCreative, visitPlatform, withAdLabel, type LandingReportRow } from "@/modules/marketing/domain";
+import { AD_CREATIVES } from "@/lib/content/ad-skidka";
+import { PODAROK_DEFAULTS } from "@/lib/content/podarok";
+
+const DEFAULT_TEXT = PODAROK_DEFAULTS.defaultText.ru;
 import { landingReportText } from "@/i18n/crm-landing";
 
 const TZ = "Asia/Almaty";
@@ -63,9 +66,15 @@ describe("отчёт «Лендинг»: креатив, площадка, фр�
 
   it("креатив по фразе: самая длинная подходящая; фраза по умолчанию — без креатива; своё — null", () => {
     expect(phraseCreative(`${AD_CREATIVES.nurtik.ru}`)).toBe("nurtik");
-    expect(phraseCreative(AD_DEFAULT_TEXT.ru)).toBe("");
+    expect(phraseCreative(DEFAULT_TEXT)).toBe("");
     expect(phraseCreative("Здравствуйте, можно ваш прайс?")).toBeNull();
     expect(phraseCreative("")).toBeNull();
+    // Креативы и фраза по умолчанию — из настроек лендинга в CRM.
+    const phrases = { creatives: { zima: "Хочу зимнюю книгу" }, defaultText: "Привет!" };
+    expect(phraseCreative("Хочу зимнюю книгу маме", phrases)).toBe("zima");
+    expect(phraseCreative("Привет! Сколько стоит?", phrases)).toBe("");
+    expect(creativePhrase("zima", phrases)).toBe("Хочу зимнюю книгу");
+    expect(creativePhrase("нет-такого", phrases)).toBe("Привет!");
   });
 
   it("объявление — utm_content или ad_id; незаполненный шаблон Meta — не объявление", () => {
@@ -84,7 +93,7 @@ describe("отчёт «Лендинг»: креатив, площадка, фр�
   it("клиент отправил готовую фразу или своё", () => {
     expect(keptPhrase(`${AD_CREATIVES.novyigod.ru}`, AD_CREATIVES.novyigod.ru)).toBe(true);
     expect(keptPhrase("здравствуйте хочу книгу в подарок на новый год!!", AD_CREATIVES.novyigod.ru)).toBe(true);
-    expect(keptPhrase(AD_DEFAULT_TEXT.ru, null)).toBe(true);
+    expect(keptPhrase(DEFAULT_TEXT, null)).toBe(true);
     expect(keptPhrase("Здравствуйте, можно ваш прайс?", AD_CREATIVES.novyigod.ru)).toBe(false);
     expect(keptPhrase("", AD_CREATIVES.novyigod.ru)).toBe(false);
   });

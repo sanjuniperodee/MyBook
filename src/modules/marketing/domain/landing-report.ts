@@ -1,4 +1,4 @@
-import { AD_DEFAULT_TEXT, AD_CREATIVES, adCreativeText } from "@/lib/content/ad-skidka";
+import { PODAROK_DEFAULTS, type PodarokConfig } from "@/lib/content/podarok";
 import { fromZonedTime, zonedDay } from "@/shared/domain/time";
 import { isTestVisit, type LandingMatch, type LandingVisit } from "./landing";
 
@@ -82,39 +82,48 @@ export const LANDING_CREATIVE_SAVED_SINCE = new Date("2026-11-28T20:00:00Z");
 
 const isMetaId = (v: string) => /^\d{6,}$/.test(v.trim());
 
+/** Фразы лендинга для отчёта: креатив (?c=) → фраза WhatsApp и фраза без креатива — из настроек лендинга (CRM). */
+export interface LandingPhrases {
+  creatives: Record<string, string>;
+  defaultText: string;
+}
+export const landingPhrases = (c: Pick<PodarokConfig, "creatives" | "defaultText">): LandingPhrases => ({ creatives: Object.fromEntries(c.creatives.map((x) => [x.key, x.ru])), defaultText: c.defaultText.ru });
+const DEFAULT_PHRASES = landingPhrases(PODAROK_DEFAULTS);
+
 /**
  * Креатив захода: свой столбец; у старых — кампания из ?c= (не номер кампании Meta); у старых с рекламы Meta — по
  * фразе, если клиент её отправил, иначе «?» (неизвестен); "" — без креатива (фраза по умолчанию).
  */
-export function visitCreative(v: Pick<LandingReportRow, "creative" | "utmCampaign" | "createdAt"> & Partial<Pick<LandingReportRow, "firstMessage">>): string {
+export function visitCreative(v: Pick<LandingReportRow, "creative" | "utmCampaign" | "createdAt"> & Partial<Pick<LandingReportRow, "firstMessage">>, phrases: LandingPhrases = DEFAULT_PHRASES): string {
   if (v.creative) return v.creative.toLowerCase();
   const campaign = v.utmCampaign.trim();
   if (campaign && !isMetaId(campaign)) return campaign.toLowerCase();
-  if (campaign && v.createdAt < LANDING_CREATIVE_SAVED_SINCE) return phraseCreative(v.firstMessage ?? "") ?? "?";
+  if (campaign && v.createdAt < LANDING_CREATIVE_SAVED_SINCE) return phraseCreative(v.firstMessage ?? "", phrases) ?? "?";
   return "";
 }
 
 /** Креатив по отправленной фразе: самая длинная фраза лендинга, с которой начинается сообщение; по умолчанию — ""; своё — null. */
-export function phraseCreative(message: string): string | null {
+export function phraseCreative(message: string, phrases: LandingPhrases = DEFAULT_PHRASES): string | null {
   const msg = norm(message);
   if (!msg) return null;
-  const hit = Object.entries(AD_CREATIVES)
-    .map(([key, p]) => [key, norm(p.ru)] as const)
+  const hit = Object.entries(phrases.creatives)
+    .map(([key, p]) => [key, norm(p)] as const)
+    .filter(([, p]) => p)
     .sort((a, b) => b[1].length - a[1].length)
     .find(([, p]) => msg.startsWith(p));
   if (hit) return hit[0];
-  return msg.startsWith(norm(LANDING_DEFAULT_PHRASE)) ? "" : null;
+  return norm(phrases.defaultText) && msg.startsWith(norm(phrases.defaultText)) ? "" : null;
 }
 
-/** Фраза, которую кнопка подставляла в WhatsApp для креатива; неизвестный креатив — null. */
-export function creativePhrase(creative: string): string | null {
+/** Фраза, которую кнопка подставляла в WhatsApp для креатива (неизвестное слово — фраза по умолчанию); «?» — null. */
+export function creativePhrase(creative: string, phrases: LandingPhrases = DEFAULT_PHRASES): string | null {
   if (creative === "?") return null;
-  return adCreativeText(creative);
+  return Object.prototype.hasOwnProperty.call(phrases.creatives, creative) ? phrases.creatives[creative] : phrases.defaultText;
 }
 
-/** Креатив есть в списке лендинга (иначе страница подставляла фразу по умолчанию). */
-export const isKnownCreative = (creative: string) => Object.prototype.hasOwnProperty.call(AD_CREATIVES, creative);
-export const LANDING_DEFAULT_PHRASE = AD_DEFAULT_TEXT.ru;
+/** Креатив есть в настройках лендинга (иначе страница подставляла фразу по умолчанию). */
+export const isKnownCreative = (creative: string, phrases: LandingPhrases = DEFAULT_PHRASES) => Object.prototype.hasOwnProperty.call(phrases.creatives, creative);
+export const LANDING_DEFAULT_PHRASE = DEFAULT_PHRASES.defaultText;
 
 /** Площадка: utm_source Meta (ig, fb, an, wa, th); без меток — встроенный браузер приложения или прямой заход. */
 export function visitPlatform(v: Pick<LandingReportRow, "utmSource" | "inApp">): string {
@@ -133,10 +142,10 @@ export function visitAd(v: Pick<LandingReportRow, "utmContent" | "adId">): strin
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** Клиент отправил готовую фразу (своего креатива, любого из лендинга или по умолчанию), а не своё. */
-export function keptPhrase(firstMessage: string, phrase: string | null): boolean {
+export function keptPhrase(firstMessage: string, phrase: string | null, phrases: LandingPhrases = DEFAULT_PHRASES): boolean {
   if (!firstMessage) return false;
   const msg = norm(firstMessage);
-  return (!!phrase && msg.startsWith(norm(phrase))) || Object.values(AD_CREATIVES).some((p) => msg.startsWith(norm(p.ru))) || msg.startsWith(norm(LANDING_DEFAULT_PHRASE));
+  return [phrase ?? "", ...Object.values(phrases.creatives), phrases.defaultText].some((p) => !!norm(p) && msg.startsWith(norm(p)));
 }
 
 /** Доля в процентах с одним знаком («53,3%»); нет основы — «—». */
@@ -187,7 +196,7 @@ const add = (f: LandingFunnel, r: LandingReportRow) => {
 const byFunnel = <T extends LandingFunnel>(a: T, b: T) => b.leads - a.leads || b.clicks - a.clicks || b.visits - a.visits;
 
 /** Отчёт за период из переходов периода (по дню захода); labels — подписи объявлений Meta (id → название). */
-export function buildLandingReport(rows: LandingReportRow[], period: Pick<LandingPeriod, "days">, tz: string, labels: Record<string, string> = {}): LandingReport {
+export function buildLandingReport(rows: LandingReportRow[], period: Pick<LandingPeriod, "days">, tz: string, labels: Record<string, string> = {}, phrases: LandingPhrases = DEFAULT_PHRASES): LandingReport {
   const real = rows.filter((r) => !isTestVisit(r));
   const totals = empty();
   const days = new Map(period.days.map((d) => [d, { day: d, ...empty() }]));
@@ -199,9 +208,9 @@ export function buildLandingReport(rows: LandingReportRow[], period: Pick<Landin
     add(totals, r);
     const day = days.get(zonedDay(r.createdAt, tz));
     if (day) add(day, r);
-    const creative = visitCreative(r);
-    const phrase = creativePhrase(creative);
-    const c = creatives.get(creative) ?? { key: creative, phrase, known: isKnownCreative(creative), ...empty() };
+    const creative = visitCreative(r, phrases);
+    const phrase = creativePhrase(creative, phrases);
+    const c = creatives.get(creative) ?? { key: creative, phrase, known: isKnownCreative(creative, phrases), ...empty() };
     creatives.set(creative, c);
     add(c, r);
     const ad = visitAd(r);
@@ -226,7 +235,7 @@ export function buildLandingReport(rows: LandingReportRow[], period: Pick<Landin
         paid: r.paid,
         creative,
         phrase,
-        keptPhrase: keptPhrase(r.firstMessage, phrase),
+        keptPhrase: keptPhrase(r.firstMessage, phrase, phrases),
         ad,
         campaign: isMetaId(r.utmCampaign) ? r.utmCampaign : "",
         platform,

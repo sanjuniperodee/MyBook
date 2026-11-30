@@ -15258,6 +15258,39 @@
         "x-auth": "none"
       }
     },
+    "/api/v1/web/landing/podarok": {
+      "get": {
+        "operationId": "webLandingConfig",
+        "tags": [
+          "web-public"
+        ],
+        "summary": "Лендинг «Книга о тех, кого любишь» (главная и /podarok): тексты ru/kk, креативы ?c=, пиксель Meta, имена файлов — из настроек CRM поверх значений по умолчанию",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebLandingConfig"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка: текст для экрана и код",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "x-auth": "none"
+      }
+    },
     "/api/v1/web/landing-visits": {
       "post": {
         "operationId": "webLandingVisit",
@@ -48245,6 +48278,13 @@
           "token"
         ],
         "additionalProperties": false
+      },
+      "WebLandingConfig": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string"
+        },
+        "additionalProperties": {}
       },
       "WebSiteCatalog": {
         "type": "object",

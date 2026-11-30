@@ -1,3 +1,4 @@
+import type { PodarokConfig } from "@/lib/content/podarok";
 import type { Output, Parsed } from "@mybook/contracts";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
@@ -105,4 +106,10 @@ export interface PublicPorts {
   chatAvatarFile(file: string): Promise<Uint8Array | null>;
   /** Переход на рекламный лендинг (контекст Marketing). */
   recordLandingVisit(input: LandingVisitInput, event: "view" | "click"): Promise<void>;
+  /** Настройки лендинга «Книга о тех, кого любишь» (контекст Marketing). */
+  landingConfig(): Promise<PodarokConfig>;
+  /** Файл лендинга из хранилища (Range, ETag, вечный кэш); null — нет такого. */
+  serveLandingMedia(name: string, input: { range: string | null; ifNoneMatch: string | null; signal?: AbortSignal }): Promise<Response | null>;
+  /** Загрузка файла лендинга из CRM; ответ — имя для настроек или причина отказа. */
+  uploadLandingMedia(file: { name: string; mime: string; data: Buffer }): Promise<{ name: string } | { error: "type" | "size" }>;
 }
