@@ -13,6 +13,7 @@ import { endPageText } from "@/lib/book/end-page";
 import { chapterMark, PHOTO_COLORS, type InteriorPalette } from "@/lib/book/interiors";
 import { openerArtShapes, openerEmblemShapes, titleEmblemShapes } from "@/lib/book/interior-art";
 import { openerFlow, textArea, pageSide } from "@/lib/book/page-geometry";
+import { dedicationFit } from "@/lib/book/dedication-fit";
 import { openerFit } from "@/lib/book/opener-fit";
 import { CHAPTER_HEAD, chapterHeadSizes } from "@/lib/book/chapter-head";
 import { MM_TO_PT, print } from "@/lib/book/formats";
@@ -306,14 +307,16 @@ export function TitlePage({ kit, title, subtitle, author, year, className, style
 
 /** Посвящение; пустое — подсказкой (её в книге не будет). */
 export function DedicationPage({ kit, text, placeholder, className, style }: PageProps & { text: string; placeholder?: string }) {
-  const { design, sizes: S } = kit;
+  const { design, format } = kit;
   const P = design.palette;
+  // Длинное посвящение поднимается и уменьшается так же, как в PDF (dedication-fit.ts).
+  const fit = dedicationFit(format, design, text);
   return (
     <PageSurface kit={kit} shapes={pageFrame(kit, P)} className={className} style={style}>
       <TextArea kit={kit} className="flex flex-col">
-        <Placed top={DISPLAY_TOP.dedication}>
-          <div style={{ ...italicBody(kit, S.dedication), lineHeight: FRONT.dedication.lineHeight, color: P.ink, maxWidth: FRONT.dedication.maxWidth, whiteSpace: "pre-line", overflowWrap: "anywhere", opacity: text ? 1 : 0.4 }}>
-            {text ? displayText(kit, text, italicSpec(kit, S.dedication), share(FRONT.dedication.maxWidth), "center") : placeholder}
+        <Placed top={fit.top}>
+          <div style={{ ...italicBody(kit, fit.size), lineHeight: FRONT.dedication.lineHeight, color: P.ink, maxWidth: FRONT.dedication.maxWidth, whiteSpace: "pre-line", overflowWrap: "anywhere", opacity: text ? 1 : 0.4 }}>
+            {text ? displayText(kit, text, italicSpec(kit, fit.size), share(FRONT.dedication.maxWidth), "center") : placeholder}
           </div>
         </Placed>
       </TextArea>
