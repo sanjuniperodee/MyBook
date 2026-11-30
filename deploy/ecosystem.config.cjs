@@ -24,9 +24,10 @@ const sidecars = [
   fs.existsSync(path.join(sidecarsDir, "gowa", "whatsapp")) && {
     name: "mybook-gowa",
     cwd: path.join(sidecarsDir, "gowa"),
-    script: "./whatsapp",
-    args: "rest",
-    interpreter: "none",
+    // Через обёртку: шлюз печатает в лог все пары из своего .env (в нашей сборке без маскирования), поэтому секреты
+    // лежат в secrets.env и передаются переменными окружения — см. комментарий в deploy/gowa-run.sh.
+    script: path.join(root, "deploy", "gowa-run.sh"),
+    interpreter: "bash",
     max_memory_restart: "500M",
     time: true,
   },

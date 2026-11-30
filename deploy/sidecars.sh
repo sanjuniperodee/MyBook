@@ -112,7 +112,12 @@ if has whatsapp; then
   fi
   install -m 755 "$bin" "$G/whatsapp.new" && mv -f "$G/whatsapp.new" "$G/whatsapp"
   touch "$G/.env" && chmod 600 "$G/.env"
-  grep -q '^APP_BASIC_AUTH=' "$G/.env" || echo "APP_BASIC_AUTH=mybooks:$(secret 16)" >>"$G/.env"
+  # Пароль API шлюза — в secrets.env, не в .env: шлюз печатает свой .env в лог при старте (deploy/gowa-run.sh).
+  touch "$G/secrets.env" && chmod 600 "$G/secrets.env"
+  if ! grep -q '^APP_BASIC_AUTH=' "$G/secrets.env"; then
+    if grep -q '^APP_BASIC_AUTH=' "$G/.env"; then grep '^APP_BASIC_AUTH=' "$G/.env" >>"$G/secrets.env"; else echo "APP_BASIC_AUTH=mybooks:$(secret 16)" >>"$G/secrets.env"; fi
+  fi
+  sed -i '/^APP_BASIC_AUTH=/d' "$G/.env"
   # Остальное — наши значения при каждом запуске скрипта. Вебхук устройства магазина сайт настраивает сам.
   # Скорость: фото статусов (истории контактов телефона магазина) не качаем — шлюз качает фото до вебхука и держит очередь
   # событий; группы, каналы и рассылки на сайт не шлём.
@@ -143,8 +148,8 @@ if has kaspi; then
   echo "  Kaspi Pay: адрес сервиса http://127.0.0.1:$KASPI_PORT → «Подключить кассира»."
 fi
 if has whatsapp; then
-  echo "  WhatsApp — свой шлюз: адрес http://127.0.0.1:$GOWA_PORT, логин:пароль — $(grep '^APP_BASIC_AUTH=' "$G/.env" | cut -d= -f2-)"
-  echo "  (сохранён в $G/.env), «Куда шлюз отправляет входящие» — http://localhost:$APP_PORT/api/integrations/gowa;"
+  echo "  WhatsApp — свой шлюз: адрес http://127.0.0.1:$GOWA_PORT, логин:пароль — строка APP_BASIC_AUTH"
+  echo "  в $G/secrets.env (в терминал и журналы не печатается), «Куда шлюз отправляет входящие» — http://localhost:$APP_PORT/api/integrations/gowa;"
   echo "  выбрать «Свой шлюз GOWA», сохранить и привязать номер по QR."
   if [ "$beta_call" = true ]; then
     echo "  Звонки: шлюз умеет звонки. Прокси звука — bash deploy/wa-calls-nginx.sh, затем «Интеграции» → «Звонки WhatsApp из CRM»."
