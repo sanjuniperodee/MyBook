@@ -92,6 +92,7 @@ export function toWebBookRow(book: BookSchemaRow): WebBookRowDto {
     language: isLocale(book.language) ? book.language : "ru",
     occasion: book.occasion ?? null,
     occasionDate: book.occasionDate ?? null,
+    plan: book.plan ?? null,
     createdAt: toIsoOrEpoch(book.createdAt),
     updatedAt: toIsoOrEpoch(book.updatedAt),
   };
@@ -100,6 +101,7 @@ export function toWebBookRow(book: BookSchemaRow): WebBookRowDto {
 export function fromWebBookRow(dto: WebBookRowDto): BookSchemaRow {
   return {
     ...dto,
+    plan: dto.plan ?? null,
     createdAt: new Date(dto.createdAt),
     updatedAt: new Date(dto.updatedAt),
   };

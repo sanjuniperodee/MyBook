@@ -137,6 +137,8 @@ export const WebBookRow = z
     language: WebLocale,
     occasion: z.string().nullable(),
     occasionDate: z.string().nullable(),
+    /** Тариф книги (тарифы v2); null — без тарифа. Необязателен: старые клиенты его не присылают. */
+    plan: z.string().nullable().optional(),
     createdAt: iso,
     updatedAt: iso,
   })

@@ -44201,6 +44201,12 @@
               "null"
             ]
           },
+          "plan": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -46836,9 +46842,11 @@
               {
                 "type": "string",
                 "enum": [
-                  "digital",
+                  "standard",
+                  "basic",
+                  "premium",
                   "hardcover",
-                  "premium"
+                  "digital"
                 ]
               },
               {
@@ -47000,9 +47008,11 @@
               {
                 "type": "string",
                 "enum": [
-                  "digital",
+                  "standard",
+                  "basic",
+                  "premium",
                   "hardcover",
-                  "premium"
+                  "digital"
                 ]
               },
               {
@@ -48555,9 +48565,11 @@
           "plan": {
             "type": "string",
             "enum": [
-              "digital",
+              "standard",
+              "basic",
+              "premium",
               "hardcover",
-              "premium"
+              "digital"
             ]
           },
           "amount": {
@@ -48792,9 +48804,11 @@
           "plan": {
             "type": "string",
             "enum": [
-              "digital",
+              "standard",
+              "basic",
+              "premium",
               "hardcover",
-              "premium"
+              "digital"
             ]
           },
           "buyerName": {
@@ -48978,9 +48992,11 @@
                   "plan": {
                     "type": "string",
                     "enum": [
-                      "digital",
+                      "standard",
+                      "basic",
+                      "premium",
                       "hardcover",
-                      "premium"
+                      "digital"
                     ]
                   },
                   "recipientName": {

@@ -903,11 +903,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > web-book-pages (9 маршрутов): 200 (draft & ordered), ETag/304, 404 чужой книги 1`] = `
 {
-  "body": "{"book":{"id":"aaaa1111-1111-4111-8111-111111111111","userId":"11111111-1111-4111-8111-111111111111","theme":"love","status":"draft","title":"Наша история","subtitle":"Воспоминания","authorName":"Алия","authorGender":"f","recordedBy":"","recipientName":"Марат","recipientGender":"m","namesOnCover":"","hideRecipientOnCover":false,"coverLines":true,"coverTemplate":"linen","coverPhotoId":"cccc1111-1111-4111-8111-111111111111","coverPhotoExtra":[],"backText":"С любовью навсегда","backLayout":"quote","backPhotoId":null,"backPhotoExtra":[],"photoFrames":{},"dedication":"Моему мужу","interior":"classic","interiorStyle":{},"coverDesign":null,"coverBack":null,"format":"a5","photoPlacement":"chapters","showToc":true,"tocMode":"chapters","tocLines":{},"layoutRev":2,"paginationRev":2,"inviteToken":"inv-token-123","inviteText":"","endText":null,"chapterStart":"page","titlePage":true,"language":"ru","occasion":"anniversary","occasionDate":"2027-06-15","createdAt":"2026-11-01T10:00:00.000Z","updatedAt":"2026-11-25T10:00:00.000Z"}}",
+  "body": "{"book":{"id":"aaaa1111-1111-4111-8111-111111111111","userId":"11111111-1111-4111-8111-111111111111","theme":"love","status":"draft","title":"Наша история","subtitle":"Воспоминания","authorName":"Алия","authorGender":"f","recordedBy":"","recipientName":"Марат","recipientGender":"m","namesOnCover":"","hideRecipientOnCover":false,"coverLines":true,"coverTemplate":"linen","coverPhotoId":"cccc1111-1111-4111-8111-111111111111","coverPhotoExtra":[],"backText":"С любовью навсегда","backLayout":"quote","backPhotoId":null,"backPhotoExtra":[],"photoFrames":{},"dedication":"Моему мужу","interior":"classic","interiorStyle":{},"coverDesign":null,"coverBack":null,"format":"a5","photoPlacement":"chapters","showToc":true,"tocMode":"chapters","tocLines":{},"layoutRev":2,"paginationRev":2,"inviteToken":"inv-token-123","inviteText":"","endText":null,"chapterStart":"page","titlePage":true,"language":"ru","occasion":"anniversary","occasionDate":"2027-06-15","plan":null,"createdAt":"2026-11-01T10:00:00.000Z","updatedAt":"2026-11-25T10:00:00.000Z"}}",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""lJSyxF8osRaFAbN0xdjRGcriyZs"",
+    "etag": ""eOo-C610MhXDSoSe5H5GWxOVkLI"",
   },
   "request": "GET /api/v1/web/books/aaaa1111-1111-4111-8111-111111111111",
   "status": 200,
@@ -919,7 +919,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""lJSyxF8osRaFAbN0xdjRGcriyZs"",
+    "etag": ""eOo-C610MhXDSoSe5H5GWxOVkLI"",
   },
   "request": "GET /api/v1/web/books/aaaa1111-1111-4111-8111-111111111111",
   "status": 304,

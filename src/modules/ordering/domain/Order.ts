@@ -1,6 +1,6 @@
 import { AggregateRoot } from "@/shared/domain";
 import { formatPrice, getDeliveryOptions, getPlan, isAbroadDelivery, isQuotedDelivery, type DeliveryId, type PlanId } from "@/config/site";
-import { calculatePrice, type Agreement, type Discount, type PriceBreakdown } from "./Pricing";
+import { calculatePrice, includedCopies, orderQuantity, type Agreement, type Discount, type PriceBreakdown } from "./Pricing";
 import { OrderingError } from "./errors";
 import { OrderingEvents, type OrderRef } from "./events";
 import { isPaid } from "./OrderStatus";
@@ -134,7 +134,7 @@ export class Order extends AggregateRoot<OrderProps> {
       userId: input.userId,
       bookId: input.bookId,
       plan: plan.id,
-      quantity: plan.printed ? Math.min(Math.max(1, Math.floor(input.quantity)), 20) : 1,
+      quantity: orderQuantity(plan, input.quantity),
       price,
       promoCode: input.promo?.code ?? null,
       currency: input.currency,
@@ -501,7 +501,7 @@ export class Order extends AggregateRoot<OrderProps> {
     const planBefore = this.props.plan;
     this.props.plan = plan.id;
     if (plan.id !== planBefore) this.syncLayoutRequirement();
-    this.props.quantity = plan.printed ? this.props.quantity : 1;
+    this.props.quantity = orderQuantity(plan, this.props.quantity);
     this.props.delivery = delivery;
     if (!plan.printed) {
       this.props.giftNote = null;
@@ -634,7 +634,7 @@ export class Order extends AggregateRoot<OrderProps> {
     const prepaid = before.prepaidAmount ?? 0;
     // Как changeTerms без договорённой цены: прайс тарифа, внесённая по сделке предоплата — авансом.
     const agreement: Agreement | null = prepaid > 0 ? { agreedTotal: Number.POSITIVE_INFINITY, prepaid } : null;
-    const price = calculatePrice(plan.id, 1, this.props.delivery.method, input.discount, before.addons, agreement);
+    const price = calculatePrice(plan.id, includedCopies(plan), this.props.delivery.method, input.discount, before.addons, agreement);
     // Денег не хватает — не переводим: иначе оплаченная электронная книга снова «ждёт оплату» (клиент теряет доступ к
     // файлам, а страница оплаты просит полную цену). Сначала доплату принимают в «Оплате» заказа, потом переводят.
     const short = price.amount - this.props.receivedAmount;
@@ -642,7 +642,7 @@ export class Order extends AggregateRoot<OrderProps> {
     const planBefore = this.props.plan;
     this.props.plan = plan.id;
     if (plan.id !== planBefore) this.syncLayoutRequirement();
-    this.props.quantity = 1;
+    this.props.quantity = includedCopies(plan);
     this.props.price = price;
     const received = this.props.receivedAmount;
     const credited = Math.max(0, Math.min(received, price.amount));

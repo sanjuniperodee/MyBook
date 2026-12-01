@@ -87,6 +87,7 @@ const sampleBook: BookRow = {
   language: "ru",
   occasion: null,
   occasionDate: null,
+  plan: null,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-11-20T10:00:00Z"),
 };

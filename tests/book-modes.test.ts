@@ -499,6 +499,7 @@ const bookRow = (p: Partial<BookRow> = {}): BookRow => ({
   language: "ru",
   occasion: null,
   occasionDate: null,
+  plan: null,
   createdAt: CREATED,
   updatedAt: CREATED,
   ...p,

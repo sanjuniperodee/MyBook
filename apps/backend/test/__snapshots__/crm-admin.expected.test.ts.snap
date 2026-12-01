@@ -723,11 +723,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Контекст 5A-2 — все 35 маршрутов) > все 35 маршрутов совпадают байт в байт на успешном ответе (GET — с ETag и 304) 33`] = `
 {
-  "body": "sha256(4866):b72a988dd810ed4d0124aba1aa0d12ff92a09f3e2d0ad3be8240b4359872f834 {"changed":false,"sections":[{"title":"Тарифы","fields":[{"key":"plan_digital_price","label":"Электронная версия: цена","kind":"money","value":"9900","hint":null,"optional":false},{"key":"plan_digital_visible","label":"Электронная версия: продаётся","kind":"switch","value":"on","hint":null,"optional…",
+  "body": "sha256(5663):deb86154cdd523f7d486d39259d65e8fe43744cbca90066c64df468757a023ae {"changed":false,"sections":[{"title":"Тарифы","fields":[{"key":"plan_digital_price","label":"Электронная версия: цена","kind":"money","value":"9900","hint":null,"optional":false},{"key":"plan_digital_visible","label":"Электронная версия: продаётся","kind":"switch","value":"on","hint":null,"optional…",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""6vbmA0zSOuF0K6jrU-1c9sH3dKw"",
+    "etag": ""YcCjOQnx4ZSZH38XYygJAssqKCc"",
   },
   "request": "GET /api/v1/crm/pricing",
   "status": 200,
@@ -739,7 +739,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""6vbmA0zSOuF0K6jrU-1c9sH3dKw"",
+    "etag": ""YcCjOQnx4ZSZH38XYygJAssqKCc"",
   },
   "request": "GET /api/v1/crm/pricing",
   "status": 304,

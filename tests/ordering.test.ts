@@ -365,12 +365,12 @@ describe("Ordering: промокоды и сертификаты", () => {
     const svc = new GiftsService(gifts, promos, { giftCode: () => "GIFT-TEST-0001", giftToken: () => "t".repeat(24) }, { provider: () => "manual", currency: () => "KZT" }, uow, clock(), () => "2026-10-01");
     await expect(svc.purchase({ plan: "premium", buyerUserId: null, buyerName: "А", buyerEmail: "a@b.kz", buyerPhone: "", recipientName: "Б", recipientEmail: "b@c.kz", sendAt: "2026-09-01", message: "", locale: "ru", buyerLocale: "ru" })).rejects.toMatchObject({ code: "giftPastDate" });
     const gift = await svc.purchase({ plan: "premium", buyerUserId: null, buyerName: "А", buyerEmail: "a@b.kz", buyerPhone: "", recipientName: "Б", recipientEmail: null, sendAt: "2026-12-01", message: "", locale: "ru", buyerLocale: "ru" });
-    expect(gift.amount).toBe(35000);
+    expect(gift.amount).toBe(49900);
     expect(gift.snapshot().sendAt).toBeNull(); // без адреса получателя дата отправки не нужна
     await svc.confirmPayment(gift.id, "tx", admin);
     expect(await svc.confirmPayment(gift.id, "tx", admin)).toBeNull();
     const promo = (await promos.findByCode("GIFT-TEST-0001"))!.snapshot();
-    expect(promo).toMatchObject({ kind: "fixed", value: 35000, maxUses: 1 });
+    expect(promo).toMatchObject({ kind: "fixed", value: 49900, maxUses: 1 });
     expect(uow.types()).toEqual(["ordering.gift_purchased", "ordering.gift_paid"]);
     await svc.cancel(gift.id);
     expect((await promos.findByCode("GIFT-TEST-0001"))!.active).toBe(false);

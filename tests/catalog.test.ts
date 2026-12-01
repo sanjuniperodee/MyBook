@@ -74,7 +74,7 @@ describe("цены из админки", () => {
 
 describe("подписи каталога в CRM", () => {
   it("одна подпись на каждый тариф, доп и способ доставки; порядок доставки — как в списках выбора", () => {
-    expect(planLabels).toEqual({ digital: "Электронная версия", hardcover: "Твёрдая обложка", premium: "Премиум" });
+    expect(planLabels).toEqual({ standard: "Стандарт", basic: "Базовый", premium: "Премиум", hardcover: "Твёрдая обложка", digital: "Электронная версия" });
     expect(addonLabels).toEqual({ express: "Экспресс-печать", giftwrap: "Подарочная упаковка" });
     expect(Object.entries(deliveryLabels)).toEqual([["courier", "Курьер по городу"], ["post", "Доставка по Казахстану"], ["pickup", "Самовывоз"], ["abroad", "В другую страну (стоимость считает менеджер)"]]);
     expect(Object.keys(planLabels).sort()).toEqual(getPlans().map((p) => p.id).sort());

@@ -10,7 +10,7 @@ import { WebAgreementBook, WebDealAgreement, WebLocale } from "./web-cabinet";
 const OrderStatusSchema = z.enum(["pending_payment", "paid", "in_production", "shipped", "delivered", "cancelled"]);
 const OrderStatusToneSchema = z.enum(["warning", "success", "info", "accent", "neutral", "danger"]);
 const AgreementGiftSchema = z.enum(["giftwrap", "delivery"]);
-const PlanIdSchema = z.enum(["digital", "hardcover", "premium"]);
+const PlanIdSchema = z.enum(["standard", "basic", "premium", "hardcover", "digital"]);
 const DealInvoicePurposeSchema = z.enum(["prepayment", "remainder", "full", "custom"]);
 const AccessStatusSchema = z.enum(["none", "due", "sent", "delivered", "failed", "needs_manager", "skipped"]);
 

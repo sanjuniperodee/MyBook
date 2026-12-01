@@ -1,4 +1,5 @@
-import { factoryCatalog, getCatalogOverrides, isAbroadDelivery, MAX_AI_PACK_REQUESTS, MAX_PRICE, type CatalogOverrides } from "@/config/site";
+import { factoryCatalog, getCatalogOverrides, isAbroadDelivery, MAX_AI_PACK_REQUESTS, MAX_PAGES_LIMIT, MAX_PRICE, type CatalogOverrides, type PlanOverride } from "@/config/site";
+import { MAX_PHOTOS_CEILING } from "@/shared/domain/photos";
 import { MAX_FREE_MINUTES, MAX_PACK_MINUTES } from "@/lib/book/answer-files";
 import { assertStaff, audit } from "@/server/access";
 import { ensureCatalog, saveCatalog } from "@/server/catalog";
@@ -28,6 +29,32 @@ function requests(form: FormData, name: string, label: string): number {
   return n;
 }
 
+/** Необязательное поле формы: нет поля — undefined (значение не меняется), есть — целое число в пределах. */
+function optionalInt(form: FormData, name: string, label: string, min: number, max: number, unit: string): number | undefined {
+  if (form.get(name) === null) return undefined;
+  const raw = String(form.get(name)).replace(/\s/g, "");
+  const n = Number(raw);
+  if (!raw || !Number.isInteger(n) || n < min || n > max) throw new Error(`${label}: укажите целое число от ${min} до ${max.toLocaleString("ru-RU")}${unit}`);
+  return n;
+}
+
+/** Поля тарифов v2 в форме «Цены и тарифы»: отсутствующие не попадают в настройки. */
+function planExtras(form: FormData, id: string, label: string): PlanOverride {
+  const fields: [keyof PlanOverride, string, number, number, string][] = [
+    ["prepayment", `${label}: предоплата`, 0, MAX_PRICE, " ₸"],
+    ["installmentMonthly", `${label}: платёж 0-0-12 в месяц`, 0, MAX_PRICE, " ₸"],
+    ["compareAtPrice", `${label}: зачёркнутая цена`, 0, MAX_PRICE, " ₸"],
+    ["pages", `${label}: лимит страниц (0 — без лимита)`, 0, MAX_PAGES_LIMIT, ""],
+    ["photos", `${label}: лимит фото`, 1, MAX_PHOTOS_CEILING, ""],
+  ];
+  const out: PlanOverride = {};
+  for (const [key, name, min, max, unit] of fields) {
+    const v = optionalInt(form, `plan_${id}_${key}`, name, min, max, unit);
+    if (v !== undefined) (out as Record<string, number>)[key] = v;
+  }
+  return out;
+}
+
 const aiPackLabel = (n: number) => `Пакет ИИ ${n}`;
 const mediaPackLabel = (n: number) => `Пакет минут ${n}`;
 
@@ -49,10 +76,20 @@ export async function savePricingAction(_: PricingState, form: FormData): Promis
   const next: CatalogOverrides = { plans: {}, addons: {}, delivery: {}, aiPacks: {}, mediaPacks: {} };
   try {
     for (const p of factoryCatalog.plans) {
+      // Тарифа нет в форме (форма CRM старше каталога) — его настройки не трогаем, а не ломаем сохранение.
+      if (form.get(`plan_${p.id}_price`) === null) {
+        const kept = getCatalogOverrides().plans?.[p.id];
+        if (kept) next.plans![p.id] = kept;
+        else if (p.hidden) next.plans![p.id] = { hidden: true };
+        continue;
+      }
+      const label = planLabels[p.id];
       next.plans![p.id] = {
-        price: money(form, `plan_${p.id}_price`, `${planLabels[p.id]}: цена`, 100),
-        ...(p.printed ? { extraCopyPrice: money(form, `plan_${p.id}_extra`, `${planLabels[p.id]}: цена допэкземпляра`, 100) } : {}),
+        price: money(form, `plan_${p.id}_price`, `${label}: цена`, 100),
+        ...(p.printed ? { extraCopyPrice: money(form, `plan_${p.id}_extra`, `${label}: цена допэкземпляра`, 100) } : {}),
         hidden: form.get(`plan_${p.id}_visible`) !== "on",
+        // Тарифы v2: предоплата, рассрочка, зачёркнутая цена (0 — нет) и лимиты (страниц 0 — без лимита) — если поле есть в форме.
+        ...(p.legacy ? {} : planExtras(form, p.id, label)),
       };
     }
     for (const a of factoryCatalog.addons) next.addons![a.id] = { price: money(form, `addon_${a.id}_price`, addonLabels[a.id]), hidden: form.get(`addon_${a.id}_visible`) !== "on" };

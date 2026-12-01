@@ -1,4 +1,4 @@
-import { availableAddons, getDeliveryOptions, getPlan, type AddonId, type DeliveryId, type PlanId } from "@/config/site";
+import { availableAddons, getDeliveryOptions, getPlan, type AddonId, type DeliveryId, type Plan, type PlanId } from "@/config/site";
 import type { AgreementGift } from "./agreementGifts";
 
 export interface PriceBreakdown {
@@ -60,15 +60,33 @@ export function copiesListPrice(planId: string | null | undefined, copies = 1): 
   const plan = planId ? getPlan(planId) : undefined;
   if (!plan) return 0;
   const n = plan.printed ? agreementCopies(copies) : 1;
-  return plan.price + (n - 1) * (plan.extraCopyPrice ?? plan.price);
+  return itemsPrice(plan, n);
+}
+
+/** Сколько экземпляров одной книги в цене тарифа (Премиум — 2, второй в подарок); у электронной — один. */
+export function includedCopies(plan: Pick<Plan, "printed" | "includedCopies">): number {
+  return plan.printed ? Math.max(1, Math.min(plan.includedCopies, MAX_COPIES)) : 1;
+}
+
+/**
+ * Сколько экземпляров печатается: 1…MAX_COPIES, но не меньше, чем входит в тариф (у Премиума второй — в подарок, он
+ * печатается всегда); у электронной — один. Цена и заказ считают количество только так.
+ */
+export function orderQuantity(plan: Pick<Plan, "printed" | "includedCopies">, quantity: number): number {
+  return plan.printed ? Math.min(Math.max(includedCopies(plan), Math.floor(quantity) || 1), MAX_COPIES) : 1;
+}
+
+/** Стоимость qty экземпляров: цена тарифа покрывает includedCopies, остальные — по цене допэкземпляра. */
+function itemsPrice(plan: Plan, qty: number): number {
+  return plan.price + Math.max(0, qty - includedCopies(plan)) * (plan.extraCopyPrice ?? plan.price);
 }
 
 /** Расчёт стоимости заказа. Единственный источник правды — сервер пересчитывает цену при оформлении. */
 export function calculatePrice(planId: PlanId, quantity: number, delivery: DeliveryId | null, discount?: Discount | null, addonIds: readonly string[] = [], agreement?: Agreement | null): PriceBreakdown {
   const plan = getPlan(planId);
   if (!plan) throw new Error("Unknown plan");
-  const qty = plan.printed ? Math.min(Math.max(1, Math.floor(quantity)), MAX_COPIES) : 1;
-  const itemsAmount = plan.price + (qty - 1) * (plan.extraCopyPrice ?? plan.price);
+  const qty = orderQuantity(plan, quantity);
+  const itemsAmount = itemsPrice(plan, qty);
   const discountAmount = discountFor(itemsAmount, discount);
   // Бесплатное по договорённости — только то, что клиент выбрал сам: упаковка в допах, платная доставка.
   const gifts = agreement && agreement.agreedTotal > 0 ? (agreement.gifts ?? []) : [];

@@ -189,6 +189,7 @@ function bookRow(key: string, design: InteriorId, format: FormatId, language: Lo
     chapterStart: "page",
     occasion: null,
     occasionDate: null,
+    plan: null,
     language,
     createdAt: CREATED,
     updatedAt: UPDATED,

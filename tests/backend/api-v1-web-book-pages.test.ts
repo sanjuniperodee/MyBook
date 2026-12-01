@@ -103,6 +103,7 @@ function makeBook(over: Partial<BookRow> = {}): BookRow {
     language: "ru",
     occasion: "anniversary",
     occasionDate: "2027-06-15",
+    plan: null,
     createdAt: new Date("2026-11-01T10:00:00.000Z"),
     updatedAt: new Date("2026-11-25T10:00:00.000Z"),
     ...over,

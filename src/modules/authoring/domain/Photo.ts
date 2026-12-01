@@ -29,9 +29,7 @@ export interface PhotoProps {
 /** Ключ главы: темы — латиница, своей книги — uuid, письма — __letters; места __gallery и __off — тем же видом. */
 const CHAPTER_KEY = /^[\w-]{1,80}$/;
 
-export { MAX_PHOTOS } from "@/shared/domain/photos";
-/** Больше этого предел в CRM не поставить: столько фото не уместит ни одна книга. */
-export const MAX_PHOTOS_CEILING = 1000;
+export { MAX_PHOTOS, MAX_PHOTOS_CEILING } from "@/shared/domain/photos";
 
 /** Фото книги: в галерее главы или внутри ответа на вопрос. */
 export class Photo extends AggregateRoot<PhotoProps> {

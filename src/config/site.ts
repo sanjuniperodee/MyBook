@@ -6,6 +6,8 @@
 import { AGREEMENT_GIFTS, readGifts, type AgreementGift } from "@/shared/domain/agreementGifts";
 import { formatPhone, normalizePhone } from "@/shared/domain/phone";
 import { DEFAULT_FREE_MINUTES, MAX_FREE_MINUTES, MAX_PACK_MINUTES } from "@/lib/book/answer-files";
+import type { BookKind } from "@/lib/content/kinds";
+import { MAX_PHOTOS, MAX_PHOTOS_CEILING } from "@/shared/domain/photos";
 
 export const site = {
   name: "MyBooks",
@@ -41,7 +43,11 @@ export const site = {
  * здесь только цифры, чтобы цена не могла разойтись между языками.
  */
 
-export type PlanId = "digital" | "hardcover" | "premium";
+/**
+ * Тарифы v2 (docs/features/tariffs-v2.md): standard, basic, premium — уровни сервиса, тариф живёт у книги с её создания.
+ * hardcover и digital — прежние тарифы-форматы (legacy): старые заказы, книги и договорённости читаются по ним как раньше.
+ */
+export type PlanId = "standard" | "basic" | "premium" | "hardcover" | "digital";
 export type DeliveryId = "pickup" | "courier" | "post" | "abroad";
 export type AddonId = "express" | "giftwrap";
 
@@ -55,6 +61,39 @@ export interface Plan {
   featured?: boolean;
   /** Не продаётся: нет на витрине, в оформлении, сертификатах, SEO и ответах помощника. Старые заказы с таким тарифом читаются как раньше. */
   hidden?: boolean;
+  /** Прежний тариф-формат (до тарифов v2): без ограничений, только для старых книг, заказов и договорённостей. */
+  legacy?: boolean;
+  /** Зачёркнутая цена на витрине; нет — не показывается. */
+  compareAtPrice?: number;
+  /** Предоплата, с которой начинают (счёт менеджера); 0 — без предоплаты. */
+  prepayment: number;
+  /** Платёж в месяц в рассрочку 0-0-12 (называет Kaspi, у него своя наценка — не вычисляется из цены); нет — не показывается. */
+  installmentMonthly?: number;
+  /** Экземпляров одной книги в цене тарифа (Премиум — 2: второй в подарок); сверх них — по extraCopyPrice. */
+  includedCopies: number;
+  /** Что даёт тариф книге: лимиты и функции (shared/domain/entitlements.ts). */
+  limits: PlanLimits;
+  features: PlanFeatures;
+}
+
+/** Лимиты книги на тарифе. pages — страницы с содержанием (главы, ответы, фото), null — без лимита. */
+export interface PlanLimits {
+  pages: number | null;
+  photos: number;
+}
+
+/** Функции тарифа — состав продукта, в коде (цены и лимиты владелец меняет в «Ценах и тарифах»). */
+export interface PlanFeatures {
+  /** Какие книги можно начать: по шаблонным вопросам (gift, autobiography) и своя книга (blank). */
+  kinds: readonly BookKind[];
+  /** ИИ-помощник по тексту в редакторе (удлинить, сократить, помочь написать). */
+  aiWriter: boolean;
+  /** Личный менеджер ведёт клиента и помогает с книгой; нет — общий: присылает готовый PDF и ведёт заказ. */
+  personalManager: boolean;
+  /** Свои видео и аудио по QR-коду в книге. */
+  qr: boolean;
+  /** Редактор пишет книгу за клиента по его рассказу (голосовые). */
+  ghostwriting: boolean;
 }
 
 export interface DeliveryOption {
@@ -83,11 +122,26 @@ export interface Addon {
  * в настройках (crm_settings, ключ catalog.overrides) и накладываются поверх. Читайте цены только через функции ниже
  * (getPlans, getAddons…), а не из этих констант: так изменения из админки подхватываются без перезапуска.
  */
+const TEMPLATE_KINDS: readonly BookKind[] = ["gift", "autobiography"];
+const ALL_KINDS: readonly BookKind[] = ["gift", "autobiography", "blank"];
+/** Без ограничений — как было до тарифов v2: у legacy-тарифов и у книг без тарифа. */
+export const UNLIMITED_LIMITS: PlanLimits = { pages: null, photos: MAX_PHOTOS };
+export const LEGACY_FEATURES: PlanFeatures = { kinds: ALL_KINDS, aiWriter: true, personalManager: true, qr: true, ghostwriting: false };
+
+/*
+ * Новые тарифы заведены скрытыми: продажи по ним открывает владелец в «Ценах и тарифах» (галочка «Продаётся»), тогда же
+ * скрывает hardcover и digital. Электронная версия входит во все новые тарифы, подарочная коробка — тоже (доп giftwrap им не нужен).
+ */
 const defaultPlans: readonly Plan[] = [
   {
     id: "digital",
     price: 9900,
     printed: false,
+    legacy: true,
+    prepayment: 0,
+    includedCopies: 1,
+    limits: UNLIMITED_LIMITS,
+    features: LEGACY_FEATURES,
   },
   {
     id: "hardcover",
@@ -95,13 +149,49 @@ const defaultPlans: readonly Plan[] = [
     extraCopyPrice: 17900,
     printed: true,
     featured: true,
+    legacy: true,
+    prepayment: 10000,
+    includedCopies: 1,
+    limits: UNLIMITED_LIMITS,
+    features: LEGACY_FEATURES,
+  },
+  {
+    id: "standard",
+    price: 30900,
+    extraCopyPrice: 19000,
+    printed: true,
+    hidden: true,
+    prepayment: 10000,
+    installmentMonthly: 3000,
+    includedCopies: 1,
+    limits: { pages: 40, photos: 20 },
+    features: { kinds: TEMPLATE_KINDS, aiWriter: false, personalManager: false, qr: false, ghostwriting: false },
+  },
+  {
+    id: "basic",
+    price: 34900,
+    extraCopyPrice: 19000,
+    printed: true,
+    featured: true,
+    hidden: true,
+    prepayment: 10000,
+    installmentMonthly: 3420,
+    includedCopies: 1,
+    limits: { pages: 120, photos: 60 },
+    features: { kinds: TEMPLATE_KINDS, aiWriter: true, personalManager: true, qr: false, ghostwriting: false },
   },
   {
     id: "premium",
-    price: 35000,
-    extraCopyPrice: 24900,
+    price: 49900,
+    compareAtPrice: 59900,
+    extraCopyPrice: 19000,
     printed: true,
     hidden: true,
+    prepayment: 20000,
+    installmentMonthly: 4920,
+    includedCopies: 2,
+    limits: { pages: null, photos: MAX_PHOTOS },
+    features: { kinds: ALL_KINDS, aiWriter: true, personalManager: true, qr: true, ghostwriting: true },
   },
 ];
 
@@ -115,7 +205,8 @@ const defaultDelivery: readonly DeliveryOption[] = [
 
 const defaultAddons: readonly Addon[] = [
   { id: "express", price: 5000, hiddenFor: ["digital", "premium"] },
-  { id: "giftwrap", price: 5000, hiddenFor: ["digital", "premium"] },
+  // Коробка входит во все новые тарифы — доп только у прежнего hardcover.
+  { id: "giftwrap", price: 5000, hiddenFor: ["digital", "standard", "basic", "premium"] },
 ];
 
 /**
@@ -162,7 +253,7 @@ export const isAbroadDelivery = (id: string | null | undefined): boolean => id =
 
 /** Что владелец поменял в админке: только цены и видимость тарифов, остальное (сроки, состав) — в коде и словарях. */
 export interface CatalogOverrides {
-  plans?: Partial<Record<PlanId, { price?: number; extraCopyPrice?: number; hidden?: boolean }>>;
+  plans?: Partial<Record<PlanId, PlanOverride>>;
   addons?: Partial<Record<AddonId, { price?: number; hidden?: boolean }>>;
   /**
    * Цена доставки. У способов «по расчёту» (курьер, по Казахстану) цена действует только с fixed: true — её владелец
@@ -175,8 +266,24 @@ export interface CatalogOverrides {
   mediaFree?: { minutes?: number };
 }
 
-export const MAX_PRICE = 10_000_000;
+/** Что владелец меняет у тарифа: цены, предоплату, рассрочку, лимиты и продажу. compareAtPrice 0 — без зачёркнутой цены. */
+export interface PlanOverride {
+  price?: number;
+  extraCopyPrice?: number;
+  hidden?: boolean;
+  compareAtPrice?: number;
+  prepayment?: number;
+  installmentMonthly?: number;
+  /** Лимит страниц с содержанием; 0 — без лимита. */
+  pages?: number;
+  photos?: number;
+}
 
+export const MAX_PRICE = 10_000_000;
+/** Больше страниц с содержанием лимит не бывает (0 — без лимита). */
+export const MAX_PAGES_LIMIT = 2000;
+
+const intIn = (v: unknown, min: number, max: number): boolean => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 const price = (v: unknown): number | undefined => (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= MAX_PRICE ? v : undefined);
 
 /** Приводит сырое значение (JSON из настроек, данные формы) к допустимым переопределениям: всё лишнее и неверное отбрасывается. */
@@ -186,10 +293,18 @@ export function sanitizeOverrides(raw: unknown): CatalogOverrides {
   for (const d of defaultPlans) {
     const r = o.plans?.[d.id];
     if (!r || typeof r !== "object") continue;
-    const e: { price?: number; extraCopyPrice?: number; hidden?: boolean } = {};
+    const e: PlanOverride = {};
     if (price(r.price) !== undefined) e.price = price(r.price);
     if (d.printed && price(r.extraCopyPrice) !== undefined) e.extraCopyPrice = price(r.extraCopyPrice);
     if (typeof r.hidden === "boolean") e.hidden = r.hidden;
+    // Предоплата, рассрочка, зачёркнутая цена и лимиты — только у новых тарифов: legacy остаются как были.
+    if (!d.legacy) {
+      if (price(r.compareAtPrice) !== undefined) e.compareAtPrice = price(r.compareAtPrice);
+      if (price(r.prepayment) !== undefined) e.prepayment = price(r.prepayment);
+      if (price(r.installmentMonthly) !== undefined) e.installmentMonthly = price(r.installmentMonthly);
+      if (intIn(r.pages, 0, MAX_PAGES_LIMIT)) e.pages = r.pages as number;
+      if (intIn(r.photos, 1, MAX_PHOTOS_CEILING)) e.photos = r.photos as number;
+    }
     if (Object.keys(e).length) (out.plans ??= {})[d.id] = e;
   }
   for (const d of defaultAddons) {
@@ -232,6 +347,17 @@ export function sanitizeOverrides(raw: unknown): CatalogOverrides {
   return out;
 }
 
+function applyPlanOverride(d: Plan, o: PlanOverride | undefined): Plan {
+  if (!o) return { ...d };
+  const { pages, photos, compareAtPrice, ...rest } = o;
+  const plan: Plan = { ...d, ...rest, limits: { pages: pages === undefined ? d.limits.pages : pages || null, photos: photos ?? d.limits.photos } };
+  if (compareAtPrice !== undefined) {
+    if (compareAtPrice > 0) plan.compareAtPrice = compareAtPrice;
+    else delete plan.compareAtPrice;
+  }
+  return plan;
+}
+
 interface Effective {
   json: string;
   overrides: CatalogOverrides;
@@ -245,7 +371,7 @@ interface Effective {
 }
 
 function build(overrides: CatalogOverrides): Effective {
-  const plans = defaultPlans.map((d) => ({ ...d, ...overrides.plans?.[d.id] }));
+  const plans = defaultPlans.map((d) => applyPlanOverride(d, overrides.plans?.[d.id]));
   return {
     json: JSON.stringify(overrides),
     overrides,

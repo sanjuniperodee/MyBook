@@ -47,6 +47,7 @@ const book: Book = {
   chapterStart: "page",
   occasion: null,
   occasionDate: null,
+  plan: null,
   language: "kk",
   createdAt: now,
   updatedAt: now,

@@ -81,6 +81,7 @@ function makeBook(over: Partial<BookRow> = {}): BookRow {
     language: "ru",
     occasion: null,
     occasionDate: null,
+    plan: null,
     createdAt: FIXED_NOW,
     updatedAt: FIXED_NOW,
     ...over,

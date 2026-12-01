@@ -355,4 +355,17 @@ describe("Цены и тарифы", () => {
     expect(r.warning?.replace(/\s/g, " ")).toContain("в базе знаний AI — 29 000 ₸");
     expect(r.warning?.replace(/\s/g, " ")).toContain("в ответе бота «Цена» (RU) — 28 000 ₸");
   });
+
+  it("тарифы v2: форма без новых тарифов их не трогает (скрыты); с полями — сохраняет предоплату, рассрочку, зачёркнутую цену и лимиты", async () => {
+    const saved = () => JSON.parse(w.saved.at(-1)!.catalog as string).plans;
+    expect(await actions.savePricingAction({}, prices("30000"))).toMatchObject({ ok: expect.stringContaining("Сохранено") });
+    expect(saved().standard).toEqual({ hidden: true });
+    expect(saved().basic).toEqual({ hidden: true });
+    const full = prices("30000");
+    for (const [k, v] of Object.entries({ plan_standard_price: "31900", plan_standard_extra: "19000", plan_standard_visible: "on", plan_standard_prepayment: "12000", plan_standard_installmentMonthly: "3100", plan_standard_compareAtPrice: "0", plan_standard_pages: "50", plan_standard_photos: "25" })) full.set(k, v);
+    expect(await actions.savePricingAction({}, full)).toMatchObject({ ok: expect.stringContaining("Сохранено") });
+    expect(saved().standard).toEqual({ price: 31900, extraCopyPrice: 19000, hidden: false, prepayment: 12000, installmentMonthly: 3100, compareAtPrice: 0, pages: 50, photos: 25 });
+    full.set("plan_standard_photos", "0");
+    expect((await actions.savePricingAction({}, full)).error?.replace(/\s/g, " ")).toBe("Стандарт: лимит фото: укажите целое число от 1 до 1 000");
+  });
 });

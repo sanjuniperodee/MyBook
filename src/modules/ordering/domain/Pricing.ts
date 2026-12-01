@@ -1,6 +1,8 @@
 export {
   calculatePrice,
   checkoutTerms,
+  includedCopies,
+  orderQuantity,
   normalizePromoCode,
   quoteCheckout,
   type Agreement,

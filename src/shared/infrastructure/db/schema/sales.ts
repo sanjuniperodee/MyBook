@@ -21,6 +21,7 @@ import type { AiProposalKind, AiProposalPayload, AiProposalStatus } from "@/shar
 import { timestamps } from "./columns";
 import { users } from "./identity";
 import { orders } from "./ordering";
+import { books } from "./authoring";
 import { crmAutomations } from "./automation";
 
 /** Воронка продаж: «Продажи», «Корпоративные», «Партнёры»… У каждой свои этапы. */
@@ -244,6 +245,41 @@ export const dealInvoices = pgTable(
     index("deal_invoices_deal_idx").on(t.dealId),
     uniqueIndex("deal_invoices_open_idx").on(t.dealId).where(sql`${t.status} = 'pending_payment'`),
     uniqueIndex("deal_invoices_issue_key_idx").on(t.issueKey).where(sql`${t.issueKey} is not null`),
+  ],
+);
+
+/**
+ * Право на книгу (тарифы v2, docs/features/tariffs-v2.md §2): оплаченная возможность начать одну книгу на тарифе. Выдаёт
+ * оплата счёта сделки (по праву на каждую книгу счёта), менеджер вручную, активация сертификата; legacy — перенос
+ * договорённостей до тарифов v2. Мастер «Новая книга» тратит свободное право (book_id), без права книгу не начать.
+ */
+export const bookEntitlements = pgTable(
+  "book_entitlements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    plan: text("plan").notNull(),
+    source: text("source", { enum: ["invoice", "manager", "gift", "legacy"] }).notNull(),
+    dealId: uuid("deal_id").references(() => crmDeals.id, { onDelete: "set null" }),
+    invoiceId: uuid("invoice_id").references(() => dealInvoices.id, { onDelete: "set null" }),
+    /** Какая по счёту книга счёта (с нуля): одна оплата не выдаёт права дважды. */
+    invoiceIndex: integer("invoice_index"),
+    /** Книга, начатая по праву; null — право свободно. */
+    bookId: uuid("book_id").references(() => books.id, { onDelete: "set null" }),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    /** Сотрудник, выдавший право вручную; null — выдано автоматически. */
+    issuedBy: uuid("issued_by").references(() => users.id, { onDelete: "set null" }),
+    note: text("note").notNull().default(""),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("book_entitlements_user_idx").on(t.userId),
+    index("book_entitlements_deal_idx").on(t.dealId),
+    uniqueIndex("book_entitlements_book_idx").on(t.bookId).where(sql`${t.bookId} is not null`),
+    uniqueIndex("book_entitlements_invoice_idx").on(t.invoiceId, t.invoiceIndex).where(sql`${t.invoiceId} is not null`),
   ],
 );
 

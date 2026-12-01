@@ -144,6 +144,12 @@ export const books = pgTable(
     titlePage: boolean("title_page").notNull().default(true),
     /** Язык книги: вопросы, заголовки глав и служебные страницы PDF (ru | kk). */
     language: text("language").$type<Locale>().notNull().default("ru"),
+    /**
+     * Тариф книги (тарифы v2, docs/features/tariffs-v2.md): лимиты и функции — shared/domain/entitlements.ts. Берётся из
+     * права на книгу (book_entitlements) при создании, меняется только повышением тарифа. null — черновик до тарифов v2
+     * без оплаты: писать можно без ограничений, заказать — после того как менеджер продаст тариф.
+     */
+    plan: text("plan"),
     /** Повод подарка (см. lib/occasions) и дата, к которой нужна книга. */
     occasion: text("occasion"),
     occasionDate: text("occasion_date"), // YYYY-MM-DD
