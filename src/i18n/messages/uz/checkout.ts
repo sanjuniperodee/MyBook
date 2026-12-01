@@ -84,6 +84,8 @@ export const checkout: typeof ru = {
     summaryCopies: (deal: number, copies: number, total: string, paid: string) => `№${deal} bitim: bitta kitobning ${copies} nusxasi — ${total}, kiritilgan ${paid}. Yetkazib berish va qo‘shimchalar ustiga hisoblanadi.`,
     batch: (index: number, size: number) => `${size} tadan ${index}-kitob: siz bir nechta kitobni birdan to‘lagansiz — bu narx va oldindan to‘lov ulardan biriga tegishli.`,
     planLocked: (name: string) => `«${name}» tarifi kelishuv bilan mustahkamlangan. Boshqa tarifni buyurtmani «noldan» rasmiylashtirib tanlash mumkin.`,
+    /** Тарифы v2: тариф книги закреплён (право на книгу), выбора нет. */
+    planOfBook: (name: string) => `Kitob tarifi — «${name}». Boshqasiga o‘tish uchun menejerga murojaat qiling.`,
     continueTitle: "Kelishuv bo‘yicha davom etish",
     continueHint: "Kitob narxi — kelishilganidek, kiritilgan summa ayirilgan; yetkazib berish (alohida hisoblanadi) va qo‘shimchalar — ustiga.",
     newTitle: "Buyurtmani noldan, odatiy narxlarda rasmiylashtirish",

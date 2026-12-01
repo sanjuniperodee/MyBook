@@ -89,6 +89,19 @@ export const BookWizard = z
       previewTitle: z.string(),
       errors: z.object({ authorName: z.string(), recipientName: z.string(), title: z.string() }),
     }),
+    /**
+     * Тарифы v2: launched — новые тарифы в продаже, книгу начинают только по свободному праву (entitlements); прав нет —
+     * мастер показывает «книгу начинает менеджер» (contactUrl — WhatsApp магазина). kinds — какие книги можно начать по
+     * праву (своя книга blank — только Премиум). До запуска launched=false, прав не нужно. Необязателен для старых клиентов.
+     */
+    tariff: z
+      .object({
+        launched: z.boolean(),
+        entitlements: z.array(z.object({ id: z.string(), plan: z.string(), planName: z.string(), kinds: z.array(z.string()) })),
+        contactUrl: z.string(),
+        noEntitlement: z.string(),
+      })
+      .optional(),
   })
   .register(schemas, { id: "BookWizard" });
 

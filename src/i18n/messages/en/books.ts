@@ -698,7 +698,15 @@ export const books: typeof ru = {
   questionsMeta: "Questions",
   /** Label of an own-book section without a heading and hint (table of contents, navigation, photos, hub). */
   untitledSection: "Untitled section",
+  /** Тарифы v2: плашка на главной книги. */
+  tariff: {
+    limitReached: "You have reached your plan’s limit. Contact your manager to upgrade.",
+    noPlan: "This book has no plan yet. Contact your manager to choose a plan and order the book.",
+  },
   readiness: {
+    pagesLimit: (pages: number, limit: number, plan: string) => `The book has about ${pages} content pages, while the ${plan} plan allows up to ${limit}. Shorten the text or contact your manager to upgrade.`,
+    photosLimit: (photos: number, limit: number, plan: string) => `The book has ${photos} photos, while the ${plan} plan allows up to ${limit}. Remove some or contact your manager to upgrade.`,
+    noPlan: "The book has no plan yet — contact your manager to place the order.",
     noAnswers: "There are no answers in the book yet.",
     noText: "There are no sections with text in the book yet.",
     coverPhoto: (cover: string, n: number) => (n > 1 ? `For the “${cover}” cover you need to choose ${n} photos.` : `For the “${cover}” cover you need to choose a photo.`),

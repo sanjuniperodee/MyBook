@@ -198,11 +198,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > books (5), book-model (1) и wizard (2): 200, ETag/304, 400, 401, 403, 404, 405, 409 17`] = `
 {
-  "body": "sha256(29954):54c7f150077d25d3241a2276df61ea11a91c9c4b28b89268b4026cf3f0d783cd {"themes":[{"id":"love","kind":"gift","group":"gift","recipient":"required","name":"Любимому человеку","description":"История вашей любви: знакомство, первые свидания, мечты и слова, которые давно хотелось сказать.","questionsLabel":"176 вопросов","coverUrl":"/api/covers/peony-a5-lite.webp?v=dev","r…",
+  "body": "sha256(30178):d606c0c2925fab9b9bb34cd2cf863095a3b996bc24be9e190322cccc168d574d {"tariff":{"launched":false,"entitlements":[],"contactUrl":"https://wa.me/77000000000","noEntitlement":"Новую книгу начинает менеджер: напишите ему, чтобы выбрать тариф"},"themes":[{"id":"love","kind":"gift","group":"gift","recipient":"required","name":"Любимому человеку","description":"История ваше…",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""9Rp5rR87208xFeiSY3HfsTPQA4c"",
+    "etag": ""ptfmp-aDjKjGQw_uoO9oLJCkWD8"",
   },
   "request": "GET /api/v1/books/new",
   "status": 200,
@@ -214,7 +214,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""9Rp5rR87208xFeiSY3HfsTPQA4c"",
+    "etag": ""ptfmp-aDjKjGQw_uoO9oLJCkWD8"",
   },
   "request": "GET /api/v1/books/new",
   "status": 304,
@@ -223,11 +223,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > books (5), book-model (1) и wizard (2): 200, ETag/304, 400, 401, 403, 404, 405, 409 19`] = `
 {
-  "body": "sha256(30374):d14b915afaf741ba0ba4c7ea807d3368f6504c51bd1ee43f16f0324099b907fd {"themes":[{"id":"love","kind":"gift","group":"gift","recipient":"required","name":"Сүйікті адамға","description":"Махаббатыңыздың тарихы: танысу, алғашқы кездесулер, армандар және көптен айтқыңыз келген сөздер.","questionsLabel":"176 сұрақ","coverUrl":"/api/covers/peony-a5-lite.webp?v=dev","recipie…",
+  "body": "sha256(30599):2919760ee482d8e9ab11b8b0be02d27db8675e5bea0141adf1e7689a7f608dee {"tariff":{"launched":false,"entitlements":[],"contactUrl":"https://wa.me/77000000000","noEntitlement":"Жаңа кітапты менеджер бастайды: тарифті таңдау үшін оған жазыңыз"},"themes":[{"id":"love","kind":"gift","group":"gift","recipient":"required","name":"Сүйікті адамға","description":"Махаббатыңыздың…",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""ypLtnalphLnca0xUS_EXPAWipro"",
+    "etag": ""JXKXeqr6VH9lyljbjWLIDzhUo6Y"",
   },
   "request": "GET /api/v1/books/new",
   "status": 200,
@@ -239,7 +239,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""ypLtnalphLnca0xUS_EXPAWipro"",
+    "etag": ""JXKXeqr6VH9lyljbjWLIDzhUo6Y"",
   },
   "request": "GET /api/v1/books/new",
   "status": 304,

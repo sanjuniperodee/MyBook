@@ -698,7 +698,15 @@ export const books: typeof ru = {
   questionsMeta: "Savollar",
   /** Подпись раздела своей книги без заголовка и подсказки (оглавление, навигация, фото, хаб). */
   untitledSection: "Sarlavhasiz bo‘lim",
+  /** Тарифы v2: плашка на главной книги. */
+  tariff: {
+    limitReached: "Tarif chegarasiga yetdingiz. Paketni kengaytirish uchun menejerga murojaat qiling.",
+    noPlan: "Kitobning hozircha tarifi yo‘q. Tarifni tanlash va kitobga buyurtma berish uchun menejerga murojaat qiling.",
+  },
   readiness: {
+    pagesLimit: (pages: number, limit: number, plan: string) => `Kitobda taxminan ${pages} mazmunli bet bor, «${plan}» tarifida esa ${limit} tagacha. Matnni qisqartiring yoki paketni kengaytirish uchun menejerga murojaat qiling.`,
+    photosLimit: (photos: number, limit: number, plan: string) => `Kitobda ${photos} ta foto, «${plan}» tarifida esa ${limit} tagacha. Ortiqchasini olib tashlang yoki paketni kengaytirish uchun menejerga murojaat qiling.`,
+    noPlan: "Kitobning tarifi yo‘q — buyurtma berish uchun menejerga murojaat qiling.",
     noAnswers: "Kitobda hozircha bitta ham javob yo‘q.",
     noText: "Kitobda hozircha matnli bitta ham bo‘lim yo‘q.",
     coverPhoto: (cover: string, n: number) => (n > 1 ? `«${cover}» muqovasi uchun ${n} ta surat tanlash kerak.` : `«${cover}» muqovasi uchun surat tanlash kerak.`),

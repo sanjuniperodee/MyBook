@@ -15,3 +15,9 @@ export async function maxPhotos(): Promise<number> {
   const v = await getSettings(["books.maxPhotos"]);
   return parsePhotoLimit(v["books.maxPhotos"]);
 }
+
+/** Предел фото книги: общий предел сайта, но не больше, чем даёт тариф книги (тарифы v2; без тарифа — без ограничения). */
+export async function maxPhotosFor(plan: string | null | undefined): Promise<number> {
+  const { bookEntitlements } = await import("@/shared/domain/entitlements");
+  return Math.min(await maxPhotos(), bookEntitlements(plan).limits.photos);
+}

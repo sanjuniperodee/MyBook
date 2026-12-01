@@ -72,6 +72,12 @@ export interface CrmDealsPorts {
   mergeDeal(meta: CrmRequestMeta, targetId: string, sourceId: string): Promise<{ error: string } | void>;
   movePipeline(meta: CrmRequestMeta, dealId: string, pipelineId: string): Promise<void>;
   deleteDeal(meta: CrmRequestMeta, dealId: string): Promise<{ error: string } | void>;
+  /** Тарифы v2: права на книгу по сделке. */
+  dealBooks(meta: CrmRequestMeta, dealId: string): Promise<Output<"crmDealBooks">>;
+  issueDealBooks(meta: CrmRequestMeta, dealId: string, input: { plan: string; count: number; note: string }): Promise<{ ok: true } | { ok: false; message: string }>;
+  revokeEntitlement(meta: CrmRequestMeta, id: string): Promise<{ ok: true } | { ok: false; message: string }>;
+  changeEntitlementPlan(meta: CrmRequestMeta, id: string, plan: string): Promise<{ ok: true } | { ok: false; message: string }>;
+  assignEntitlement(meta: CrmRequestMeta, id: string, bookId: string): Promise<{ ok: true } | { ok: false; message: string }>;
 }
 
 /** Порт клиентов CRM и чека сделки (7 маршрутов: карточка, доступ, напоминание, правка, новый клиент, чек). */

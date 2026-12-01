@@ -348,6 +348,23 @@ export const WebBookHubResponse = z
     needs: z.array(WebBookReadinessIssue),
     hasErrors: z.boolean(),
     deadline: WebBookHubDeadline.nullable(),
+    /**
+     * Тарифы v2: тариф книги, лимиты (pages null — без лимита) и занятое, что превышено, что входит; message — текст
+     * плашки («свяжитесь с менеджером, чтобы увеличить пакет» / «нет тарифа»), contactUrl — WhatsApp магазина. Нет — у
+     * книги прежний тариф (без ограничений) или тарифы ещё не запущены.
+     */
+    tariff: z
+      .object({
+        plan: z.string().nullable(),
+        planName: z.string().nullable(),
+        limits: z.object({ pages: z.number().int().nullable(), photos: z.number().int() }),
+        usage: z.object({ pages: z.number().int(), photos: z.number().int() }),
+        exceeded: z.array(z.enum(["pages", "photos"])),
+        features: z.object({ aiWriter: z.boolean(), personalManager: z.boolean(), qr: z.boolean(), ghostwriting: z.boolean() }),
+        message: z.string().nullable(),
+        contactUrl: z.string(),
+      })
+      .optional(),
     preview: WebBookHubPreview,
   })
   .register(schemas, { id: "WebBookHubResponse" });

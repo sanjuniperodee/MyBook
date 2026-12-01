@@ -89,6 +89,8 @@ export interface BookProps {
   language: Locale;
   occasion: string | null;
   occasionDate: string | null;
+  /** Тариф книги (тарифы v2): лимиты и функции — shared/domain/entitlements.ts; null — без тарифа (до тарифов v2). */
+  plan: string | null;
   createdAt: Date;
 }
 
@@ -162,6 +164,8 @@ export interface StartInput {
   firstChapterTitle?: string;
   /** Посвящение из мастера (у автобиографии — «кому посвящаете»; получателя у неё нет). */
   dedication?: string;
+  /** Тариф из права на книгу (тарифы v2); нет — книга без тарифа. */
+  plan?: string | null;
 }
 
 const clip = (s: string, max: number) => s.trim().slice(0, max);
@@ -227,6 +231,7 @@ export class Book extends AggregateRoot<BookProps> {
       language: input.language,
       occasion,
       occasionDate: occasion ? input.occasionDate || null : null,
+      plan: input.plan ?? null,
       createdAt: now,
     });
     book.record(AuthoringEvents.bookStarted(book.ref()));
@@ -251,6 +256,15 @@ export class Book extends AggregateRoot<BookProps> {
   }
   get theme() {
     return this.props.theme;
+  }
+  /** Тариф книги (тарифы v2); null — без тарифа. */
+  get plan(): string | null {
+    return this.props.plan ?? null;
+  }
+  /** Тарифы v2: книга упёрлась в лимит своего тарифа — CRM ставит задачу написать клиенту. Без тарифа — ничего. */
+  planLimitReached(limit: "pages" | "photos", used: number, max: number) {
+    if (!this.props.plan) return;
+    this.record(AuthoringEvents.planLimitReached({ bookId: this.id, userId: this.props.userId, plan: this.props.plan, limit, used, max }));
   }
   get kind(): BookKind {
     return bookKind(this.props.theme);

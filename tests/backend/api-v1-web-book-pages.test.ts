@@ -22,7 +22,7 @@ import { NotFound, client, egor, fake, resetContainer, resetRequest, signIn, ver
 
 vi.mock("@/shared/infrastructure/http/request", async (real) => ({ ...(await real<object>()), ...(await import("../doubles/web")).nextHeaders, ...(await import("../doubles/web")).nextNavigation }));
 vi.mock("@/server/container", async () => (await import("../doubles/web")).containerModule);
-vi.mock("@/server/photoLimit", () => ({ maxPhotos: vi.fn(async () => 120) }));
+vi.mock("@/server/photoLimit", () => ({ maxPhotos: vi.fn(async () => 120), maxPhotosFor: vi.fn(async () => 120) }));
 
 // ADR 0013: веб ходит только в API v1 — в тестах его запросы обслуживает бэкенд на Nest в этом же процессе.
 beforeEach(async () => {

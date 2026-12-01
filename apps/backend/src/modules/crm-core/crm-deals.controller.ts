@@ -116,6 +116,42 @@ export class CrmDealsController {
     return r.ok ? { ok: true, message: "Тариф сохранён" } : refusedResponse(r.message ?? "Не удалось сохранить тариф");
   }
 
+  @Endpoint("crmDealBooks")
+  @Permissions("deals.view")
+  async dealBooks(@CurrentStaff() staff: StaffMember, @SessionToken() token: string | null, @Req() req: FastifyRequest, @RequestLocale() locale: Locale, @Input() input: Parsed<"crmDealBooks">): Promise<Output<"crmDealBooks">> {
+    await this.findDealOrThrow(input.dealId);
+    return this.deals.dealBooks(this.metaOf(staff, token, req, locale), input.dealId);
+  }
+
+  @Endpoint("crmDealBooksIssue")
+  @Permissions("deals.edit")
+  async dealBooksIssue(@CurrentStaff() staff: StaffMember, @SessionToken() token: string | null, @Req() req: FastifyRequest, @RequestLocale() locale: Locale, @Input() input: Parsed<"crmDealBooksIssue">): Promise<Output<"crmDealBooksIssue"> | Response> {
+    await this.findDealOrThrow(input.dealId);
+    const r = await this.deals.issueDealBooks(this.metaOf(staff, token, req, locale), input.dealId, input.body);
+    return r.ok ? { ok: true, message: "Права выданы" } : refusedResponse(r.message);
+  }
+
+  @Endpoint("crmEntitlementRevoke")
+  @Permissions("deals.edit")
+  async entitlementRevoke(@CurrentStaff() staff: StaffMember, @SessionToken() token: string | null, @Req() req: FastifyRequest, @RequestLocale() locale: Locale, @Input() input: Parsed<"crmEntitlementRevoke">): Promise<Output<"crmEntitlementRevoke"> | Response> {
+    const r = await this.deals.revokeEntitlement(this.metaOf(staff, token, req, locale), input.entitlementId);
+    return r.ok ? { ok: true, message: "Право отозвано" } : refusedResponse(r.message);
+  }
+
+  @Endpoint("crmEntitlementPlan")
+  @Permissions("deals.edit")
+  async entitlementPlan(@CurrentStaff() staff: StaffMember, @SessionToken() token: string | null, @Req() req: FastifyRequest, @RequestLocale() locale: Locale, @Input() input: Parsed<"crmEntitlementPlan">): Promise<Output<"crmEntitlementPlan"> | Response> {
+    const r = await this.deals.changeEntitlementPlan(this.metaOf(staff, token, req, locale), input.entitlementId, input.body.plan);
+    return r.ok ? { ok: true, message: "Тариф изменён" } : refusedResponse(r.message);
+  }
+
+  @Endpoint("crmEntitlementBook")
+  @Permissions("deals.edit")
+  async entitlementBook(@CurrentStaff() staff: StaffMember, @SessionToken() token: string | null, @Req() req: FastifyRequest, @RequestLocale() locale: Locale, @Input() input: Parsed<"crmEntitlementBook">): Promise<Output<"crmEntitlementBook"> | Response> {
+    const r = await this.deals.assignEntitlement(this.metaOf(staff, token, req, locale), input.entitlementId, input.body.bookId);
+    return r.ok ? { ok: true, message: "Право привязано к книге" } : refusedResponse(r.message);
+  }
+
   @Endpoint("crmDealGifts")
   @Permissions("deals.edit")
   async dealGifts(

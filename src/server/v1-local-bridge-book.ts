@@ -1,4 +1,6 @@
 import "server-only";
+import { bookEntitlements } from "@/shared/domain/entitlements";
+import { runInBackground } from "@/shared/infrastructure/background";
 import type { z } from "zod";
 import type {
   WebBookCoverPage,
@@ -90,6 +92,7 @@ export async function localBookNav(book: BookRow, locale: Locale): Promise<BookN
 
 // ─── Штаб книги (book-hub.ts, books/[id]/page.tsx) ─────────────────────────────────────────────────────────
 
+
 export async function localBookHubDto(book: BookRow, locale: Locale, m: Messages): Promise<WebBookHubDto> {
   const [{ container }, { buildWebBookHubDto }, { isPrintedPlan, orderStatusLabel, orderStatusTone }, { isPaid }] = await Promise.all([
     import("./container"),
@@ -108,7 +111,7 @@ export async function localBookHubDto(book: BookRow, locale: Locale, m: Messages
     cContainer.previews.current(book.id).catch(() => null),
   ]);
   const rawAgreement = book.status === "draft" ? await cContainer.ordering.orders.agreementFor(book.userId) : null;
-  return buildWebBookHubDto({
+  const hub = buildWebBookHubDto({
     book,
     locale,
     m,
@@ -126,12 +129,16 @@ export async function localBookHubDto(book: BookRow, locale: Locale, m: Messages
       tone: order ? (orderStatusTone[order.status as OrderStatus] ?? "neutral") : "neutral",
     },
   });
+  // Упёрлась в лимит страниц (текст вырос без смены «отвечено») — CRM узнаёт и отсюда; повтор задачу не дублирует.
+  if (book.status === "draft" && hub.tariff?.exceeded.includes("pages")) runInBackground(() => cContainer.authoring.books.reportPageLimit(book.id, stats.contentPages));
+  return hub;
 }
+
 
 // ─── Страница вопросов и ответов (questions/page.tsx) ───────────────────────────────────────────────────────
 
 export async function localQuestionsPageDto(book: BookRow, viewer: BookViewer): Promise<WebBookQuestionsPageDto> {
-  const [{ container }, { maxPhotos }, { buildWebBookQuestionsPageDto }] = await Promise.all([
+  const [{ container }, { maxPhotosFor }, { buildWebBookQuestionsPageDto }] = await Promise.all([
     import("./container"),
     import("./photoLimit"),
     import("@/modules/authoring/ui/webBookPagesView"),
@@ -143,8 +150,9 @@ export async function localQuestionsPageDto(book: BookRow, viewer: BookViewer): 
     c.authoring.queries.photos(book.id),
     c.authoring.queries.approvedLetters(book.id),
     book.status === "draft" ? c.assistant.proofreader.configured() : false,
-    book.status === "draft" ? c.assistant.writer.configured() : false,
-    maxPhotos(),
+    // ИИ-помощник по тексту — только если входит в тариф книги (тарифы v2; Стандарт — без него).
+    book.status === "draft" && bookEntitlements(book.plan).aiWriter ? c.assistant.writer.configured() : false,
+    maxPhotosFor(book.plan),
   ]);
   return buildWebBookQuestionsPageDto({ book, viewer, questions, chapters, photos, letters, proofreadAi, writerAi, maxPhotos: limit });
 }
@@ -156,7 +164,7 @@ export async function localQuestionsPageDtoForUser(book: BookRow, user: Pick<Use
 // ─── Страница фото (photos/page.tsx, photos/photos-data.ts) ─────────────────────────────────────────────────
 
 export async function localPhotosTabDto(book: BookRow, editable: boolean, m: Messages): Promise<WebBookPhotosPageDto> {
-  const [{ container }, { maxPhotos }, { buildWebBookPhotosPageDto }] = await Promise.all([
+  const [{ container }, { maxPhotosFor }, { buildWebBookPhotosPageDto }] = await Promise.all([
     import("./container"),
     import("./photoLimit"),
     import("@/modules/authoring/ui/webBookPagesView"),
@@ -168,7 +176,7 @@ export async function localPhotosTabDto(book: BookRow, editable: boolean, m: Mes
     q.chapters(book.id),
     q.approvedLetters(book.id),
     q.editedPhotoIds(book.id),
-    maxPhotos(),
+    maxPhotosFor(book.plan),
   ]);
   return buildWebBookPhotosPageDto({ book, editable, m, photos, questions, chapters, letters, editedPhotoIds, maxPhotos: limit });
 }
@@ -218,7 +226,7 @@ export async function localCoverPageDto(book: BookRow, locale: Locale, m: Messag
 // ─── Страница вёрстки / страниц (pages/page.tsx) ────────────────────────────────────────────────────────────
 
 export async function localPagesPageDto(book: BookRow, viewer: BookViewer, m: Messages): Promise<WebBookPagesPageDto> {
-  const [{ container }, { maxPhotos }, { buildWebBookPagesPageDto }] = await Promise.all([
+  const [{ container }, { maxPhotosFor }, { buildWebBookPagesPageDto }] = await Promise.all([
     import("./container"),
     import("./photoLimit"),
     import("@/modules/authoring/ui/webBookPagesView"),
@@ -230,7 +238,7 @@ export async function localPagesPageDto(book: BookRow, viewer: BookViewer, m: Me
     c.authoring.queries.photos(book.id),
     c.authoring.queries.approvedLetters(book.id),
     c.previews.current(book.id).catch(() => null),
-    maxPhotos(),
+    maxPhotosFor(book.plan),
   ]);
   return buildWebBookPagesPageDto({ book, viewer, m, questions, chapters, photos, letters, screen, maxPhotos: limit });
 }

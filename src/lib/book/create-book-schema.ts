@@ -36,6 +36,8 @@ export const createBookSchema = (e: WizardErrors) =>
         .refine((v) => !v || !!getOccasion(v))
         .optional(),
       occasionDate: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).optional(),
+      /** Тарифы v2: по какому праву начать книгу (у клиента их несколько); нет — самое раннее подходящее. */
+      entitlementId: z.string().uuid().optional(),
     })
     .superRefine((d, ctx) => {
       const policy = recipientPolicy(d.theme);
@@ -70,5 +72,6 @@ export function startBookInput(d: z.output<ReturnType<typeof createBookSchema>>)
     title: d.title,
     occasion: d.occasion || null,
     occasionDate: d.occasion ? d.occasionDate || null : null,
+    ...(d.entitlementId ? { entitlementId: d.entitlementId } : {}),
   };
 }

@@ -8,6 +8,7 @@ import { answerFilePurchases, answerFiles, bookQuestions, books, type AnswerFile
 import type { StoredFileRequest } from "@/shared/application";
 import { deleteFile, deletePrefix, localPath, openStoredFile, putFile, storagePath } from "@/shared/infrastructure/storage";
 import { env } from "@/config/env";
+import { bookEntitlements } from "@/shared/domain/entitlements";
 import { getFreeMediaMinutes, getMediaPacks, type MediaPack } from "@/config/site";
 import { AuthoringError } from "../domain/errors";
 import { answerFileUrl, canUpload, FILE_CHUNK_BYTES, fileKindOf, fileQuota, MAX_FILES_PER_BOOK, MAX_SECONDS, MAX_SOURCE_BYTES, type AnswerFileView, type FileError, type FileKind, type FileQuota, type MediaPackOffer } from "@/lib/book/answer-files";
@@ -130,6 +131,9 @@ async function diskFree(): Promise<number | null> {
  * исходник в кэше. Лимит книги проверяется под блокировкой книги — две вкладки не обойдут его одновременно.
  */
 export async function startUpload(input: { bookId: string; userId: string; name: string; size: number; mime: string; declaredSec: number | null }): Promise<AnswerFileRow> {
+  // Тарифы v2: свои видео и аудио по QR — только в тарифах с QR (Премиум и прежние тарифы).
+  const [owner] = await db.select({ plan: books.plan }).from(books).where(eq(books.id, input.bookId)).limit(1);
+  if (!bookEntitlements(owner?.plan).qr) throw new AuthoringError("notInPlan");
   const kind = fileKindOf(input.name, input.mime);
   if (!kind) throw new AuthoringError("fileType");
   if (input.size > MAX_SOURCE_BYTES) throw new AuthoringError("fileTooBig", undefined, [Math.round(MAX_SOURCE_BYTES / 1024 ** 3)]);

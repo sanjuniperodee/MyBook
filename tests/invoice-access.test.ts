@@ -87,6 +87,7 @@ interface World {
   sendFails: { next: number };
   clock: { now: () => Date; tick(ms: number): void };
   paid: Map<string, number>;
+  rights: { dealId: string; invoiceId: string; userId: string; plan: string; booksCount: number }[];
   /** Счёт по сделке: оплачен (access_status='due'). */
   pay(input?: Partial<{ id: string; number: number; dealId: string; conversationId: string | null; phone: string | null; amount: number; method: "kaspi" | "cloudpayments" | "manual"; locale: "ru" | "kk"; clientName: string }>): DealInvoice;
 }
@@ -117,6 +118,8 @@ function world(): World {
     sendFails: { next: 0 },
     clock,
     paid: new Map<string, number>(),
+    /** Тарифы v2: выданные по оплате права (сделка → сколько книг). */
+    rights: [] as { dealId: string; invoiceId: string; userId: string; plan: string; booksCount: number }[],
   };
   let seq = 0;
   const ports: InvoiceAccessPorts = {
@@ -160,6 +163,17 @@ function world(): World {
       },
       mailPasswordReset: async (email) => void w.resetMails.push(email),
       isAdminEmail: (email) => email === "owner@mybook.kz",
+    },
+    books: {
+      issueForPaidInvoice: async (input) => {
+        const had = w.rights.filter((r) => r.dealId === input.dealId).length;
+        const need = Math.max(0, input.booksCount - had);
+        const issued = Array.from({ length: need }, (_, k) => {
+          w.rights.push(input);
+          return { id: `e-${input.dealId}-${had + k}`, plan: input.plan };
+        });
+        return { issued, attached: [] };
+      },
     },
     chats: {
       conversation: async (id) => w.convs.get(id) ?? null,
@@ -304,6 +318,9 @@ describe("клиент по номеру WhatsApp-чата (4.1)", () => {
     expect(internal).toContain("ссылка «задайте пароль»");
     // письмо об онлайн-оплате — только на настоящую почту
     expect(w.paymentMails).toEqual([{ clientId: "u1", dealNumber: 7, amount: 15000, left: 15000 }]);
+    // Тарифы v2: оплата даёт право начать книгу по тарифу счёта — и заметку в сделке.
+    expect(w.rights).toEqual([expect.objectContaining({ dealId: "d1", userId: "u1", invoiceId: inv.id, booksCount: 1 })]);
+    expect(w.notes.map((n) => n.text).join("\n")).toContain("выдано прав на книгу — 1");
   });
 
   it("аккаунтом пользуются: «войдите как обычно» без ссылки сброса в чате; ссылка сброса — на почту, в чате адрес с маской", async () => {

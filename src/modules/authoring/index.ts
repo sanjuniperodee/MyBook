@@ -1,6 +1,6 @@
 import "server-only";
 import type { Clock, EventBus, Mailer, StoredFileRequest, UnitOfWork } from "@/shared/application";
-import { BookOrderingService, BookOutlineService, BooksService, LayoutRev2Service, LettersService, PhotosService, QuestionsService, type LayoutUpgrade, type OrdersLookup } from "./application";
+import { BookOrderingService, BookOutlineService, BooksService, EntitlementsService, LayoutRev2Service, LettersService, PhotosService, QuestionsService, type LayoutUpgrade, type OrdersLookup } from "./application";
 import { checkReadiness, UPGRADE_ON_TOUCH } from "./domain";
 import type { LetterSubmitted } from "./domain";
 import { contentThemes, randomIds, sharpImages, storageFiles } from "./infrastructure/adapters";
@@ -10,10 +10,12 @@ import { DrizzleLayoutRevStore } from "./infrastructure/layoutRevStore";
 import { photoStream, photoViewFile } from "./infrastructure/photoView";
 import { DrizzleAuthoringQueries } from "./infrastructure/queries";
 import { DrizzleDesignAiStore } from "./infrastructure/designAiStore";
+import { DrizzleEntitlementRepository } from "./infrastructure/entitlements";
+import { tariffsLaunched } from "@/config/site";
 
 export * from "./domain";
 export type { BookBundle, BookRow, ChapterRow, LetterRow, PhotoRow, QuestionRow } from "./infrastructure/queries";
-export type { LayoutRev2Result, LayoutRevBackupBook } from "./application";
+export type { LayoutRev2Result, LayoutRevBackupBook, TariffGate } from "./application";
 export type { DesignAiAllowance, DesignAiPack, DesignAiPurchase } from "./infrastructure/designAiStore";
 /** Свои видео и аудио к ответам: загрузка, квота минут, покупки пакетов, очередь обработки (ffmpeg). Обёртки — src/server/answerFiles*.ts. */
 export * as answerFiles from "./infrastructure/answerFiles";
@@ -34,6 +36,10 @@ export class AuthoringModule {
   /** Перевод книг на правила раскладки фото 2: скрипт npm run photos:layout-rev2 и перевод при правке (выпуск 2). */
   readonly layoutRev: LayoutRev2Service;
   readonly queries = new DrizzleAuthoringQueries();
+  /** Права на книгу (тарифы v2): выдача по счёту и менеджером, мастер «Новая книга» их тратит. */
+  readonly entitlements = new DrizzleEntitlementRepository();
+  /** Выдача, отзыв, смена тарифа и привязка прав (CRM, оплата счёта). */
+  readonly tariffs: EntitlementsService;
 
   /** Файл фото (оригинал или миниатюра) из хранилища — права проверяет вызывающий через queries.photoFor(). */
   photoFile(storageKey: string) {
@@ -58,7 +64,13 @@ export class AuthoringModule {
     const chapters = new DrizzleChapterRepository();
     this.layoutRev = new LayoutRev2Service(new DrizzleLayoutRevStore(), deps.uow);
     const layout: LayoutUpgrade = { onTouch: UPGRADE_ON_TOUCH, upgrade: (bookId) => this.layoutRev.upgradeInPlace(bookId) };
-    this.books = new BooksService(books, questions, contentThemes, deps.orders, storageFiles, randomIds, deps.uow, deps.clock, chapters, layout);
+    this.books = new BooksService(books, questions, contentThemes, deps.orders, storageFiles, randomIds, deps.uow, deps.clock, chapters, layout, { entitlements: this.entitlements, launched: tariffsLaunched });
+    this.tariffs = new EntitlementsService(this.entitlements, books, deps.uow, deps.clock, async (bookId) => {
+      const book = await this.queries.book(bookId);
+      if (!book) return null;
+      const stats = await this.queries.stats(book);
+      return { pages: stats.contentPages, photos: stats.photos };
+    });
     this.questions = new QuestionsService(books, questions, deps.uow, this.photoRepository, chapters);
     this.outline = new BookOutlineService(books, questions, chapters, this.photoRepository, randomIds, deps.uow);
     this.photos = new PhotosService(books, this.photoRepository, questions, sharpImages, storageFiles, randomIds, deps.uow, layout, new DrizzlePhotoEditRepository());

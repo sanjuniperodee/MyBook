@@ -86,6 +86,36 @@ export const DealPatch = z
   .strict()
   .register(schemas, { id: "DealPatch" });
 
+/** Тарифы v2: права на книгу в карточке сделки (docs/features/tariffs-v2.md §7). */
+const EntitlementLimits = z.object({ pages: z.number().int().nullable(), photos: z.number().int() });
+export const DealBooks = z
+  .object({
+    clientId: z.string().nullable(),
+    entitlements: z.array(
+      z.object({
+        id: z.string(),
+        plan: z.string(),
+        planName: z.string(),
+        source: z.enum(["invoice", "manager", "gift", "legacy"]),
+        note: z.string(),
+        createdAt: z.string(),
+        usedAt: z.string().nullable(),
+        revokedAt: z.string().nullable(),
+        limits: EntitlementLimits,
+        /** Книга, начатая по праву: страницы с содержанием и фото — против лимитов. */
+        book: z.object({ id: z.string(), title: z.string(), status: z.string(), pages: z.number().int(), photos: z.number().int() }).nullable(),
+      }),
+    ),
+    /** Черновики клиента без тарифа — к ним можно привязать свободное право. */
+    drafts: z.array(z.object({ id: z.string(), title: z.string() })),
+    plans: z.array(z.object({ id: z.string(), name: z.string(), legacy: z.boolean(), hidden: z.boolean() })),
+  })
+  .register(schemas, { id: "DealBooks" });
+export const DealBooksIssueBody = z.object({ plan: z.string().max(40), count: z.number().int().min(1).max(20).default(1), note: z.string().max(500).default("") }).strict().register(schemas, { id: "DealBooksIssueBody" });
+export const EntitlementPlanBody = z.object({ plan: z.string().max(40) }).strict().register(schemas, { id: "EntitlementPlanBody" });
+export const EntitlementBookBody = z.object({ bookId: z.string().uuid() }).strict().register(schemas, { id: "EntitlementBookBody" });
+const EntitlementParams = z.object({ entitlementId: z.string().uuid() });
+
 export const DealPlanBody = z.object({ plan: z.string().max(40).nullable() }).strict().register(schemas, { id: "DealPlanBody" });
 export const DealGiftsBody = z.object({ gifts: z.array(z.string().max(40)).max(10) }).strict().register(schemas, { id: "DealGiftsBody" });
 
@@ -551,6 +581,11 @@ export const crmRoutes = {
   crmDealForm: route({ method: "GET", path: "/api/v1/crm/deals/{dealId}/form", auth: "staff", tag: "crm", summary: "Сделка для правки: поля, свои поля, договорённость", params: DealParams, response: DealForm }),
   crmDealUpdate: route({ method: "PATCH", path: "/api/v1/crm/deals/{dealId}", auth: "staff", tag: "crm", summary: "Правка сделки (только переданные поля)", params: DealParams, body: DealPatch, response: Done }),
   crmDealPlan: route({ method: "PUT", path: "/api/v1/crm/deals/{dealId}/plan", auth: "staff", tag: "crm", summary: "Тариф договорённости (null — клиент выберет сам)", params: DealParams, body: DealPlanBody, response: Done }),
+  crmDealBooks: route({ method: "GET", path: "/api/v1/crm/deals/{dealId}/books", auth: "staff", tag: "crm", summary: "Права на книгу по сделке: тариф, книга и её объём против лимитов, черновики без тарифа", params: DealParams, response: DealBooks }),
+  crmDealBooksIssue: route({ method: "POST", path: "/api/v1/crm/deals/{dealId}/books", auth: "staff", tag: "crm", summary: "Выдать права на книгу вручную (тариф, сколько книг, примечание)", params: DealParams, body: DealBooksIssueBody, response: Done }),
+  crmEntitlementRevoke: route({ method: "POST", path: "/api/v1/crm/entitlements/{entitlementId}/revoke", auth: "staff", tag: "crm", summary: "Отозвать неиспользованное право на книгу", params: EntitlementParams, response: Done }),
+  crmEntitlementPlan: route({ method: "PUT", path: "/api/v1/crm/entitlements/{entitlementId}/plan", auth: "staff", tag: "crm", summary: "Сменить тариф права и его книги (понижение — если книга укладывается в лимиты)", params: EntitlementParams, body: EntitlementPlanBody, response: Done }),
+  crmEntitlementBook: route({ method: "PUT", path: "/api/v1/crm/entitlements/{entitlementId}/book", auth: "staff", tag: "crm", summary: "Привязать свободное право к черновику клиента без тарифа", params: EntitlementParams, body: EntitlementBookBody, response: Done }),
   crmDealGifts: route({ method: "PUT", path: "/api/v1/crm/deals/{dealId}/gifts", auth: "staff", tag: "crm", summary: "Что бесплатно по договорённости", params: DealParams, body: DealGiftsBody, response: Done }),
   crmClientForm: route({ method: "GET", path: "/api/v1/crm/clients/{clientId}/form", auth: "staff", tag: "crm", summary: "Клиент для правки: номера, теги, свои поля, язык, канал, ответственный", params: ClientParams, response: ClientForm }),
   crmClientAccess: route({ method: "POST", path: "/api/v1/crm/clients/{clientId}/access", auth: "staff", tag: "crm", summary: "Выдать клиенту новый пароль в кабинет (прежние входы завершаются)", params: ClientParams, response: ClientAccess }),

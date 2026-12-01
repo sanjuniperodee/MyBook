@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { bookEntitlements } from "@/shared/domain/entitlements";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
 import type { BookRow, BookViewer } from "@/modules/authoring";
@@ -62,6 +63,11 @@ export class WebBookPagesQuery {
     @Inject(AUTHORING_PHOTO_LIMIT) private readonly photoLimit: PhotoLimitPort,
   ) {}
 
+  /** Предел фото книги: общий предел сайта, но не больше, чем даёт тариф книги (тарифы v2). */
+  private async planMaxPhotos(book: BookRow) {
+    return Math.min(await this.photoLimit.maxPhotos(), bookEntitlements(book.plan).limits.photos);
+  }
+
   async nav(book: BookRow, locale: Locale): Promise<WebBookNavResponseDto> {
     const [userBooks, letters, order] = await Promise.all([
       this.authoring.queries.userBooks(book.userId),
@@ -83,7 +89,7 @@ export class WebBookPagesQuery {
       this.previews.current(book.id).catch(() => null),
     ]);
     const rawAgreement = book.status === "draft" ? await this.ordering.agreementFor(book.userId) : null;
-    return buildWebBookHubDto({
+    const hub = buildWebBookHubDto({
       book,
       locale,
       m,
@@ -96,6 +102,9 @@ export class WebBookPagesQuery {
       rawAgreement,
       orderCtx: orderContextOf(order, locale),
     });
+    // Тарифы v2: упёрлась в лимит страниц — событие для CRM (задача написать клиенту; повтор не дублирует).
+    if (book.status === "draft" && hub.tariff?.exceeded.includes("pages")) void this.authoring.books.reportPageLimit(book.id, stats.contentPages).catch(() => undefined);
+    return hub;
   }
 
   async questionsPage(book: BookRow, viewer: BookViewer): Promise<WebBookQuestionsPageDto> {
@@ -106,8 +115,9 @@ export class WebBookPagesQuery {
       q.photos(book.id),
       q.approvedLetters(book.id),
       book.status === "draft" ? this.assistant.proofreadConfigured() : false,
-      book.status === "draft" ? this.assistant.writerConfigured() : false,
-      this.photoLimit.maxPhotos(),
+      // ИИ-помощник по тексту — только если входит в тариф книги (тарифы v2).
+      book.status === "draft" && bookEntitlements(book.plan).aiWriter ? this.assistant.writerConfigured() : false,
+      this.planMaxPhotos(book),
     ]);
     return buildWebBookQuestionsPageDto({ book, viewer, questions, chapters, photos, letters, proofreadAi, writerAi, maxPhotos });
   }
@@ -120,7 +130,7 @@ export class WebBookPagesQuery {
       q.chapters(book.id),
       q.approvedLetters(book.id),
       q.editedPhotoIds(book.id),
-      this.photoLimit.maxPhotos(),
+      this.planMaxPhotos(book),
     ]);
     const dto = buildWebBookPhotosPageDto({ book, editable, m, photos, questions, chapters, letters, editedPhotoIds, maxPhotos });
     return { dto, places: entriesToPlacePairs(dto.places) };
@@ -155,7 +165,7 @@ export class WebBookPagesQuery {
       q.photos(book.id),
       q.approvedLetters(book.id),
       this.previews.current(book.id).catch(() => null),
-      this.photoLimit.maxPhotos(),
+      this.planMaxPhotos(book),
     ]);
     return buildWebBookPagesPageDto({ book, viewer, m, questions, chapters, photos, letters, screen, maxPhotos });
   }

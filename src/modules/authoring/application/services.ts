@@ -1,10 +1,12 @@
 import type { Clock, UnitOfWork } from "@/shared/application";
+import { bookEntitlements } from "@/shared/domain/entitlements";
 import type { Locale } from "@/i18n/config";
 import { CHAPTER_EPIGRAPH_MAX, CHAPTER_TITLE_MAX, hasOutline, MAX_CHAPTERS, progressChanged, SECTION_PROMPT_MAX, SECTION_TITLE_MAX } from "@/lib/content/kinds";
 import { LAYOUT_REV_2, type ChapterSide } from "@/lib/book/layout";
 import {
   AuthoringError,
   Book,
+  entitlementKinds,
   insertKey,
   Letter,
   MAX_LETTERS,
@@ -16,6 +18,8 @@ import {
   type BookSettings,
   type BookViewer,
   type ChapterRepository,
+  type Entitlement,
+  type EntitlementRepository,
   type LetterRepository,
   type LetterStatus,
   type Outline,
@@ -42,6 +46,12 @@ async function loadBook(books: BookRepository, bookId: string, viewer: BookViewe
   return book;
 }
 
+/** Тарифы v2 для создания книг: права клиента и «новые тарифы в продаже» (config/site.ts tariffsLaunched). */
+export interface TariffGate {
+  entitlements: EntitlementRepository;
+  launched(): boolean;
+}
+
 export class BooksService {
   constructor(
     private readonly books: BookRepository,
@@ -55,18 +65,34 @@ export class BooksService {
     private readonly chapters: ChapterRepository,
     /** Перевод на правила раскладки фото 2 при смене оформления (выпуск 2); нет — не переводить. */
     private readonly layout?: LayoutUpgrade,
+    /** Тарифы v2: права на книгу и запущены ли новые тарифы; нет — книги без тарифа, как раньше. */
+    private readonly tariffs?: TariffGate,
   ) {}
 
-  /** Новая книга. Тема проверяется: незнакомая — unknownTheme (молчаливый откат на «любимому» — только для показа). */
-  async start(userId: string, input: Omit<StartInput, "userId"> & { theme: string }) {
+  /**
+   * Новая книга. Тема проверяется: незнакомая — unknownTheme (молчаливый откат на «любимому» — только для показа).
+   * Тарифы v2 запущены (tariffs.launched) — книгу начинают только по свободному праву клиента (entitlementId или самое
+   * раннее подходящее), в той же транзакции право занимается, книга получает его тариф. Нет права — noEntitlement, есть,
+   * но вид книги не входит в тариф (своя книга — только Премиум) — kindNotInPlan. До запуска — как раньше, без тарифа.
+   */
+  async start(userId: string, input: Omit<StartInput, "userId" | "plan"> & { theme: string; entitlementId?: string }) {
     if (!this.themes.isTheme(input.theme)) throw new AuthoringError("unknownTheme");
+    const { entitlementId, ...rest } = input;
     const theme = this.themes.get(input.theme, input.language);
-    const { book, questions, chapters } = Book.start(this.books.nextId(), { userId, ...input }, theme, this.clock.now(), () => this.ids.uuid());
-    await this.uow.run(async () => {
+    return this.uow.run(async () => {
+      let entitlement: Entitlement | null = null;
+      if (this.tariffs?.launched()) {
+        const claimed = await this.tariffs.entitlements.claim(userId, (e) => entitlementKinds(e).includes(theme.kind), entitlementId);
+        if (!("entitlement" in claimed)) throw new AuthoringError(claimed.reason === "kind" ? "kindNotInPlan" : "noEntitlement");
+        entitlement = claimed.entitlement;
+      }
+      const now = this.clock.now();
+      const { book, questions, chapters } = Book.start(this.books.nextId(), { userId, ...rest, plan: entitlement?.plan ?? null }, theme, now, () => this.ids.uuid());
       await this.books.add(book, questions, chapters);
+      if (entitlement) await this.tariffs!.entitlements.attach(entitlement.id, book.id, now);
       this.uow.track(book);
+      return book;
     });
-    return book;
   }
 
   /** Настройки из редактора (включая смену языка книги). */
@@ -141,6 +167,20 @@ export class BooksService {
     await this.files.deletePrefix(`cache/pages/${book.id}`);
   }
 
+  /**
+   * Тарифы v2: страницы с содержанием сверх лимита тарифа (оценка на главной книги) — событие для CRM (задача написать
+   * клиенту; подписчик ставит её один раз на книгу, тариф и лимит). В пределах лимита или без лимита — ничего.
+   */
+  async reportPageLimit(bookId: string, used: number) {
+    const book = await this.books.findById(bookId);
+    const max = book ? bookEntitlements(book.plan).limits.pages : null;
+    if (!book || max === null || used <= max) return;
+    await this.uow.run(async () => {
+      book.planLimitReached("pages", used, max);
+      this.uow.track(book);
+    });
+  }
+
   async setLetterInvite(bookId: string, viewer: BookViewer, enabled: boolean, regenerate: boolean) {
     const book = await loadBook(this.books, bookId, viewer, { editable: true });
     const token = book.setLetterInvite(enabled, regenerate, () => this.ids.inviteToken());
@@ -163,7 +203,7 @@ export class BookOrderingService {
     const book = await this.books.findById(bookId);
     if (!book || book.userId !== userId) return null;
     const r = await this.readiness(bookId, locale);
-    return r ? { status: book.status, ...r } : null;
+    return r ? { status: book.status, plan: book.plan, ...r } : null;
   }
 
   lockForOrder(bookId: string) {
@@ -500,6 +540,18 @@ export class PhotosService {
     const book = await loadBook(this.books, bookId, viewer, { editable: true });
     if (!files.length) throw new AuthoringError("photosPick");
     const { count, maxPosition } = await this.photos.stats(book.id);
+    // Тарифы v2: не больше фото, чем даёт тариф книги (и общий предел сайта). Упёрлись в лимит тарифа — CRM узнаёт
+    // (задача написать клиенту), клиент видит «свяжитесь с менеджером, чтобы увеличить пакет».
+    const planMax = bookEntitlements(book.plan).limits.photos;
+    if (planMax < limit && count + files.length > planMax) {
+      const uow = this.uow;
+      if (uow)
+        await uow.run(async () => {
+          book.planLimitReached("photos", count + files.length, planMax);
+          uow.track(book);
+        });
+      throw new AuthoringError("photosPlanLimit", undefined, [planMax]);
+    }
     if (count + files.length > limit) throw new AuthoringError("photosLimit", undefined, [limit]);
     const created: Photo[] = [];
     const failed: { name: string; reason: "tooBig" | "format" }[] = [];

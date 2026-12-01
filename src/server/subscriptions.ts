@@ -19,7 +19,7 @@ import {
   type TrackingAdded,
 } from "@/modules/ordering";
 import type { UserRegistered } from "@/modules/identity";
-import type { BookProgressed, BookStarted } from "@/modules/authoring";
+import type { BookProgressed, BookStarted, PlanLimitReached } from "@/modules/authoring";
 import type { DealAssigned, DealClosed, DealCreated, DealStageChanged } from "@/modules/sales";
 import { messagesFor } from "@/i18n/messages";
 import { recipientPolicy } from "@/lib/content/kinds";
@@ -32,6 +32,8 @@ import { stageTaskDue } from "@/shared/domain/stageWork";
 import { fromZonedTime, zonedDay } from "@/shared/domain/time";
 import { registerClientPushSubscriptions } from "./client-push";
 import type { Container } from "./container";
+import { planName } from "@/i18n/labels";
+import { bookEntitlements, limitsExceeded, type LimitKind } from "@/shared/domain/entitlements";
 
 /**
  * Связи между контекстами через доменные события. Подписчик живёт на стороне потребителя:
@@ -210,6 +212,9 @@ export function registerSubscriptions(c: Container) {
     "crm.deal.book_started",
   );
   c.bus.subscribe<BookProgressed>("authoring.book_progressed", (e) => runInBackground(() => c.sales.funnel.bookProgressed(e.payload.bookId, e.payload.userId)), "crm.deal.book_progressed");
+  // ─── тарифы v2: книга упёрлась в лимит тарифа → задача в сделке «написать и предложить повышение» ──
+  c.bus.subscribe<PlanLimitReached>("authoring.plan_limit_reached", async (e) => void (await notePlanLimit(c, e.payload)), "crm.task.plan_limit");
+  c.bus.subscribe<BookProgressed>("authoring.book_progressed", (e) => runInBackground(async () => void (await checkPageLimit(c, e.payload.bookId))), "crm.task.plan_pages");
 
   // ─── сделки → правила CRM и уведомления сотрудникам ──────────────────────
   c.bus.subscribe<DealCreated>(
@@ -313,4 +318,38 @@ export function registerSubscriptions(c: Container) {
       await (await notify()).pushToClient(userId, payload);
     },
   });
+}
+
+/**
+ * Тарифы v2 (docs/features/tariffs-v2.md §1): книга упёрлась в лимит тарифа — в сделке клиента задача ответственному
+ * «написать клиенту и предложить повышение». Одна на книгу, тариф и лимит: заметка в сделке с тем же текстом — признак,
+ * что уже ставили (закрытая задача не вернётся при следующей правке); после повышения тарифа — снова, уже по новому.
+ * Сделка — та, по которой выдано право на книгу, иначе открытая сделка клиента; нет сделки — ничего.
+ */
+export async function notePlanLimit(c: Container, input: { bookId: string; userId: string; plan: string; limit: LimitKind; used: number; max: number }) {
+  const right = await c.authoring.entitlements.findByBook(input.bookId);
+  const deal = (right?.dealId ? await c.sales.deals.findById(right.dealId) : null) ?? (await c.sales.deals.findOpen({ clientId: input.userId }));
+  if (!deal) return false;
+  const book = await c.authoring.queries.book(input.bookId);
+  const what = input.limit === "pages" ? `страниц с содержанием ~${input.used} из ${input.max}` : `фото ${input.used} из ${input.max}`;
+  const marker = `Книга «${book?.title || "без названия"}» упёрлась в лимит тарифа «${planName(input.plan)}» (${input.limit === "pages" ? "страницы" : "фото"})`;
+  const fresh = await c.clients.notes.addSystemOnce({ dealId: deal.id, clientId: input.userId, text: marker });
+  if (!fresh) return false;
+  const title = `Клиент упёрся в лимит тарифа «${planName(input.plan)}»: ${what} — написать и предложить повышение`;
+  const dueAt = await c.workspace.schedule.addWorkMinutes(c.clock.now(), 120);
+  await c.clients.tasks.createSystem({ title, kind: "task", dueAt, dealId: deal.id, clientId: input.userId, assigneeId: deal.assigneeId, once: true });
+  const { staffNotifier } = await import("@/modules/workspace");
+  await staffNotifier.notifyOwnerOr(deal.assigneeId, "deals.view", { kind: "task", title, body: deal.title, link: `/admin/deals/${deal.id}` });
+  return true;
+}
+
+/** После правки книги: страницы с содержанием сверх лимита тарифа — задача в CRM (фото проверяет загрузка). */
+async function checkPageLimit(c: Container, bookId: string) {
+  const book = await c.authoring.queries.book(bookId);
+  if (!book?.plan || book.status !== "draft") return false;
+  const e = bookEntitlements(book.plan);
+  if (e.limits.pages === null) return false;
+  const stats = await c.authoring.queries.stats(book);
+  if (!limitsExceeded(e, { pages: stats.contentPages, photos: 0 }).includes("pages")) return false;
+  return notePlanLimit(c, { bookId, userId: book.userId, plan: book.plan, limit: "pages", used: stats.contentPages, max: e.limits.pages });
 }

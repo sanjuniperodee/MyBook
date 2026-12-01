@@ -364,6 +364,7 @@ beforeAll(async () => {
           queries: queriesMock,
           photoRepository: photoRepositoryStub,
           photoFile: photoFileMock,
+          entitlements: { listForUser: async () => [] },
         },
       ],
       [AUTHORING_BOOK_OWNERSHIP, { bookOwnership: async (bookId: string) => (managerByBook.has(bookId) ? { managerId: managerByBook.get(bookId) ?? null } : null) }],

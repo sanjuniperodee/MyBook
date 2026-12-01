@@ -52,7 +52,7 @@ describe("пример разворота: начало главы по прав
 });
 
 describe("готовность к заказу: главы без фото и сильная обрезка — предупреждения", () => {
-  const stats = { answered: 20, total: 20, photos: 3, words: 5000, estimatedPages: 60, printedPages: 60, emptyChapters: 0 };
+  const stats = { answered: 20, total: 20, photos: 3, words: 5000, estimatedPages: 60, printedPages: 60, contentPages: 50, emptyChapters: 0 };
   const readiness = (rev: number, photos: Parameters<typeof layoutBundle>[0]["photos"], book: Parameters<typeof layoutBundle>[0]["book"] = {}) => {
     const b = layoutBundle({ chapters: ["a", "b", "c"], photos, book: { layoutRev: rev, interior: "luna", ...book } });
     const row = { ...b.book, coverTemplate: "classic", coverPhotoExtra: [] };

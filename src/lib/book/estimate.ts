@@ -319,6 +319,17 @@ export function estimatePages(content: BookContent): number {
   return pages;
 }
 
+/**
+ * Страницы с содержанием (лимит тарифов v2): главы — начальные полосы, текст, фото — и альбом фото. Не считаются титул и
+ * его оборот, посвящение, оглавление, пустые полосы перед главами и финальная страница.
+ */
+export function estimateContentPages(content: BookContent): number {
+  const m = textMetrics(content.format, content.interior);
+  const chapters = content.chapters.reduce((sum, ch) => sum + (content.chapterStart ? estimateChapterPages(ch, m, content.chapterStart) : estimateChapterPages(ch, m)), 0);
+  const gallery = content.galleryPhotos.length ? 1 + photoPages(content.galleryPhotos).length : 0;
+  return chapters + gallery;
+}
+
 /** Оценка для одного ответа: сколько страниц он займёт посреди главы (для индикатора в редакторе). */
 export function estimateAnswerPages(heading: string | null, answer: string, photos: RowPhoto[], m: TextMetrics, media: readonly Partial<AnswerMedia>[] = []) {
   return entryHeight(heading, answer, photos, media, false, m) / m.height;

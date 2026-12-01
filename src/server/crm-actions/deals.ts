@@ -1,3 +1,7 @@
+import { getPlans } from "@/config/site";
+import { planLabels } from "@/modules/ordering/ui/labels";
+import { bookEntitlements } from "@/shared/domain/entitlements";
+import type { PlanId } from "@/config/site";
 import { locales, localizePath } from "@/i18n/config";
 import { STAGE_HINT_MAX, STAGE_TASK_DAYS_MAX, STAGE_TASK_TITLE_MAX } from "@/shared/domain/stageWork";
 import { container } from "@/server/container";
@@ -734,5 +738,99 @@ export async function saveStaffChatNamesAction(names: Record<string, string>): P
   const before = await getSetting("crm.staffChatNames");
   await saveSettings({ "crm.staffChatNames": JSON.stringify(Object.fromEntries(Object.entries(next).map(([id, list]) => [id, list.join(", ")]))) }, staff.user.id);
   await audit(staff, "settings.update", "settings", "crm.staffChatNames", { from: before, to: next });
+  return { ok: true };
+}
+
+// ─── Тарифы v2: права на книгу в карточке сделки ──────────────────────────────────────────────────────────
+/*
+ * Какие права выданы и по каким начаты книги, выдать вручную, отозвать неиспользованное, сменить тариф (повышение —
+ * после оплаты разницы обычным счётом), привязать право к черновику клиента (docs/features/tariffs-v2.md §5, §7).
+ * Каждое действие — заметка в сделке и журнал действий.
+ */
+type EntitlementActionResult = { ok: true } | { ok: false; message: string };
+
+const entitlementPlanName = (id: string) => planLabels[id as PlanId] ?? id;
+
+/** Право сделки (или клиента сделки) — только им сотрудник и управляет. */
+async function loadEntitlement(staff: Staff, id: string) {
+  const c = container();
+  const e = await c.authoring.entitlements.findById(uuid.parse(id));
+  if (!e) throw new Error("Право не найдено");
+  if (e.dealId) await loadDeal(staff, e.dealId);
+  return e;
+}
+
+export async function dealBooksAction(dealId: string) {
+  const staff = await assertStaff("deals.view");
+  const deal = await loadDeal(staff, dealId);
+  const c = container();
+  const rows = deal.clientId ? (await c.authoring.entitlements.listForUser(deal.clientId)).filter((e) => !e.dealId || e.dealId === deal.id) : [];
+  const books = await Promise.all(
+    rows.map(async (e) => {
+      if (!e.bookId) return null;
+      const book = await c.authoring.queries.book(e.bookId);
+      if (!book) return null;
+      const stats = await c.authoring.queries.stats(book);
+      return { id: book.id, title: book.title, status: book.status, pages: stats.contentPages, photos: stats.photos };
+    }),
+  );
+  const drafts = deal.clientId ? await c.authoring.entitlements.draftsWithoutPlan(deal.clientId) : [];
+  const titles = await Promise.all(drafts.map(async (d) => ({ id: d.id, title: (await c.authoring.queries.book(d.id))?.title ?? "" })));
+  return {
+    clientId: deal.clientId,
+    entitlements: rows.map((e, i) => {
+      const limits = bookEntitlements(e.plan).limits;
+      return { id: e.id, plan: e.plan, planName: entitlementPlanName(e.plan), source: e.source, note: e.note, createdAt: e.createdAt.toISOString(), usedAt: e.usedAt?.toISOString() ?? null, revokedAt: e.revokedAt?.toISOString() ?? null, limits, book: books[i] };
+    }),
+    drafts: titles,
+    plans: getPlans().map((p) => ({ id: p.id, name: entitlementPlanName(p.id), legacy: !!p.legacy, hidden: !!p.hidden })),
+  };
+}
+
+export async function issueDealBooksAction(dealId: string, input: { plan: string; count: number; note: string }): Promise<EntitlementActionResult> {
+  const staff = await assertStaff("deals.edit");
+  const deal = await loadDeal(staff, dealId);
+  if (!deal.clientId) return { ok: false, message: "У сделки нет клиента: сначала оплата счёта или «Клиент из сделки» — тогда появится кабинет" };
+  const r = await container().authoring.tariffs.issue({ userId: deal.clientId, dealId: deal.id, plan: input.plan, count: input.count, staffId: staff.user.id, note: input.note });
+  if (!r.ok) return r;
+  const text = `Выдано вручную прав на книгу: ${r.issued.length}, тариф «${entitlementPlanName(input.plan)}»${r.attached.length ? ` (привязано к начатым книгам: ${r.attached.length})` : ""}${input.note.trim() ? `. ${input.note.trim()}` : ""}`;
+  await container().sales.deals.note(deal, text, staff.user.id, "system");
+  await audit(staff, "entitlement.issue", "deal", deal.id, { plan: input.plan, count: r.issued.length, ids: r.issued.map((e) => e.id), attached: r.attached });
+  return { ok: true };
+}
+
+export async function revokeEntitlementAction(id: string): Promise<EntitlementActionResult> {
+  const staff = await assertStaff("deals.edit");
+  const e = await loadEntitlement(staff, id);
+  const r = await container().authoring.tariffs.revoke(e.id);
+  if (!r.ok) return r;
+  if (e.dealId) {
+    const deal = await container().sales.deals.findById(e.dealId);
+    if (deal) await container().sales.deals.note(deal, `Право на книгу (тариф «${entitlementPlanName(e.plan)}») отозвано`, staff.user.id, "system");
+  }
+  await audit(staff, "entitlement.revoke", "book_entitlement", e.id, { plan: e.plan, dealId: e.dealId });
+  return { ok: true };
+}
+
+export async function changeEntitlementPlanAction(id: string, plan: string): Promise<EntitlementActionResult> {
+  const staff = await assertStaff("deals.edit");
+  const e = await loadEntitlement(staff, id);
+  if (!getPlan(plan)) return { ok: false, message: "Выберите тариф из списка" };
+  const r = await container().authoring.tariffs.changePlan(e.id, plan);
+  if (!r.ok) return r;
+  if (r.from !== r.to && e.dealId) {
+    const deal = await container().sales.deals.findById(e.dealId);
+    if (deal) await container().sales.deals.note(deal, `Тариф книги: «${entitlementPlanName(r.from)}» → «${entitlementPlanName(r.to)}»`, staff.user.id, "system");
+  }
+  await audit(staff, "entitlement.plan", "book_entitlement", e.id, { from: r.from, to: r.to, bookId: e.bookId });
+  return { ok: true };
+}
+
+export async function assignEntitlementAction(id: string, bookId: string): Promise<EntitlementActionResult> {
+  const staff = await assertStaff("deals.edit");
+  const e = await loadEntitlement(staff, id);
+  const r = await container().authoring.tariffs.assignToBook(e.id, uuid.parse(bookId));
+  if (!r.ok) return r;
+  await audit(staff, "entitlement.assign", "book_entitlement", e.id, { bookId, plan: e.plan });
   return { ok: true };
 }

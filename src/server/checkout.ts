@@ -23,6 +23,8 @@ import type { getAccessibleBook } from "@/server/books";
 type Book = Awaited<ReturnType<typeof getAccessibleBook>>;
 import { checkoutSchema, type CheckoutInput } from "@/lib/book/checkout-schema";
 
+import { bookPlanLock } from "@/shared/domain/entitlements";
+
 export { checkoutSchema, type CheckoutInput };
 
 /** Создать заказ по проверенной форме (ошибки домена — исключением OrderingError, текст — у вызывающего). */
@@ -83,7 +85,10 @@ export async function checkoutModel(book: Book, user: { id: string; name: string
   ]);
   const content = buildBookContent(book, questions, photos.map(toPhotoItem), chapters, undefined, letters);
   const issues = checkReadiness(book, built ? { ...stats, estimatedPages: built.contentPages } : stats, photos, locale, content);
-  const plans = agreement?.plan ? getPlans().filter((p) => p.id === agreement.plan) : getVisiblePlans();
+  // Тарифы v2: новый тариф книги закреплён (выбора нет), иначе — тариф договорённости или все продающиеся.
+  const bookPlan = bookPlanLock(book.plan);
+  const fixedPlan = bookPlan ?? agreement?.plan ?? null;
+  const plans = fixedPlan ? getPlans().filter((p) => p.id === fixedPlan) : getVisiblePlans();
   const gifts = agreement?.gifts ?? [];
   const occasion = getOccasion(book.occasion);
   return {
@@ -96,7 +101,7 @@ export async function checkoutModel(book: Book, user: { id: string; name: string
     blocked: issues.some((i) => i.level === "error"),
     issues: issues.map((i) => ({ level: i.level, text: i.text, href: i.href ?? null })),
     plans: plans.map((p) => ({ id: p.id, name: c.plans[p.id].name, features: c.plans[p.id].features.slice(0, 4), price: p.price, priceLabel: formatPrice(p.price), printed: !!p.printed, extraCopy: p.extraCopyPrice ? t.nextCopy(formatPrice(p.extraCopyPrice)) : null, addons: soldAddons(p.id).map((a) => ({ id: a.id, name: c.addons[a.id].name, description: c.addons[a.id].description, priceLabel: a.id === "giftwrap" && gifts.includes("giftwrap") ? t.agreement.giftFree : `+${formatPrice(a.price)}` })) })),
-    lockedPlan: agreement?.plan ? t.agreement.planLocked(c.plans[agreement.plan].name) : null,
+    lockedPlan: bookPlan ? t.agreement.planOfBook(c.plans[bookPlan].name) : fixedPlan ? t.agreement.planLocked(c.plans[fixedPlan].name) : null,
     deliveries: getDeliveryOptions().map((d) => ({ id: d.id, name: c.delivery[d.id].name, description: c.delivery[d.id].description, priceLabel: isQuotedDelivery(d.id, gifts) ? t.quoted.price : !d.price ? c.free : gifts.includes("delivery") ? t.agreement.giftFree : formatPrice(d.price), quoted: isQuotedDelivery(d.id, gifts), abroad: isAbroadDelivery(d.id) })),
     quotedNote: t.quoted.note,
     giftNote: giftNoteEnabled(),
@@ -128,13 +133,13 @@ export async function checkoutQuote(book: Book, userId: string, input: { plan: s
   await ensureCatalog();
   const t = m.checkout;
   const c = m.common;
-  const plan = getPlan(input.plan) ?? getVisiblePlans()[0];
+  const plan = getPlan(bookPlanLock(book.plan) ?? input.plan) ?? getVisiblePlans()[0];
   const agreement = await agreementOf(book);
   const promo = input.promoCode ? await container().ordering.promos.check(input.promoCode, userId) : null;
   const discount = promo?.ok ? { kind: promo.promo.kind, value: promo.promo.value } : null;
   const mode = input.mode ?? "agreed";
   const delivery = plan.printed ? ((getDeliveryOptions().find((d) => d.id === input.delivery)?.id ?? "courier") as DeliveryId) : null;
-  const quote = quoteCheckout({ plan: plan.id, quantity: Math.min(20, Math.max(1, input.quantity)), delivery, discount, addons: input.addons, agreement: agreement ? { ...agreement, plan: agreement.plan } : null, mode });
+  const quote = quoteCheckout({ plan: plan.id, quantity: Math.min(20, Math.max(1, input.quantity)), delivery, discount, addons: input.addons, agreement: agreement ? { ...agreement, plan: bookPlanLock(book.plan) ?? agreement.plan } : null, mode });
   const p = quote.price;
   const gifted = p.gifted ?? [];
   const qPlan = getPlan(quote.plan)!;

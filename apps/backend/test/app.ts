@@ -189,6 +189,7 @@ const defaultAuthoringStub = {
   photos: {},
   letters: {},
   photoRepository: {},
+  entitlements: { listForUser: async () => [] },
   photoFile: async () => Buffer.alloc(0),
   photoViewFile: async () => Buffer.alloc(0),
   photoStream: async () => null,
@@ -385,6 +386,11 @@ const defaultCrmDealsPorts: CrmDealsPorts = {
   mergeDeal: async () => {},
   movePipeline: async () => {},
   deleteDeal: async () => {},
+  dealBooks: async () => ({ clientId: null, entitlements: [], drafts: [], plans: [] }),
+  issueDealBooks: async () => ({ ok: true }),
+  revokeEntitlement: async () => ({ ok: true }),
+  changeEntitlementPlan: async () => ({ ok: true }),
+  assignEntitlement: async () => ({ ok: true }),
 };
 
 const defaultCrmClientsPorts: CrmClientsPorts = {

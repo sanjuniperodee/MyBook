@@ -68,10 +68,12 @@ export class DrizzleBookRepository implements BookRepository {
   async save(book: Book) {
     // Правила раскладки фото снимок не пишет: их меняет только перевод книги (layoutRevStore), и книга, загруженная до
     // него, не вернёт прежние.
-    const { id, createdAt: _c, userId: _u, layoutRev: _r, ...props } = book.snapshot();
+    // Тариф тоже: его меняют только выдача права и смена тарифа (setPlan) — автосохранение редактора его не вернёт.
+    const { id, createdAt: _c, userId: _u, layoutRev: _r, plan: _p, ...props } = book.snapshot();
     void _c;
     void _u;
     void _r;
+    void _p;
     await executor().update(books).set({ ...props, updatedAt: new Date() }).where(eq(books.id, id));
   }
   async touch(bookId: string) {
@@ -86,6 +88,9 @@ export class DrizzleBookRepository implements BookRepository {
   }
   async setStatus(bookId: string, status: "draft" | "ordered") {
     await executor().update(books).set({ status }).where(eq(books.id, bookId));
+  }
+  async setPlan(bookId: string, plan: string | null) {
+    await executor().update(books).set({ plan }).where(eq(books.id, bookId));
   }
 }
 

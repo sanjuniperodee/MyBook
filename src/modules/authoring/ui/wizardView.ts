@@ -1,3 +1,6 @@
+import { site, tariffsLaunched } from "@/config/site";
+import { planName } from "@/i18n/labels";
+import { entitlementKinds } from "../domain/Entitlement";
 import type { z } from "zod";
 import { COVER_TEXT_MAX, type BookWizard, type WizardDeadline } from "@mybook/contracts";
 import { localeMeta, locales, type Locale } from "@/i18n/config";
@@ -16,9 +19,21 @@ const WIZARD_FORMAT = "a5";
 /**
  * Данные мастера новой книги и подсказки срока к празднику — общие для mybook-api и бэкенда на Nest (ADR 0014).
  */
-export function buildBookWizardView(locale: Locale, m: Messages, defaultAuthor: string, now: Date = new Date(nowMs())): z.output<typeof BookWizard> {
+/** Свободное право клиента для мастера (тарифы v2). */
+export interface WizardEntitlement {
+  id: string;
+  plan: string;
+}
+
+export function buildBookWizardView(locale: Locale, m: Messages, defaultAuthor: string, now: Date = new Date(nowMs()), entitlements: readonly WizardEntitlement[] = []): z.output<typeof BookWizard> {
   const t = m.books.wizard;
   return {
+    tariff: {
+      launched: tariffsLaunched(),
+      entitlements: entitlements.map((e) => ({ id: e.id, plan: e.plan, planName: planName(e.plan, locale), kinds: [...entitlementKinds(e)] })),
+      contactUrl: site.contacts.whatsapp,
+      noEntitlement: m.api.noEntitlement,
+    },
     themes: getThemes(locale).map((th) => ({
       id: th.id,
       kind: th.kind,

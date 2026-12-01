@@ -8,6 +8,7 @@ import type { BookRow, BookViewer } from "@/modules/authoring";
 import { buildBookModelView } from "@/modules/authoring/ui/bookModelView";
 import { buildBookEditorView, toBookSummary, toTheme } from "@/modules/authoring/ui/booksView";
 import { buildBookWizardView, buildWizardDeadlineView } from "@/modules/authoring/ui/wizardView";
+import { isFree } from "@/modules/authoring/domain/Entitlement";
 import type { CurrentUser as AuthUser } from "@/modules/identity";
 import { isPrintedPlan, lastOrderPerBook } from "@/modules/ordering/ui/status";
 import { CurrentUser } from "../../core/auth/current-user.decorator";
@@ -70,9 +71,11 @@ export class BooksController {
   }
 
   @Endpoint("bookWizard")
-  bookWizard(@CurrentUser() user: AuthUser, @RequestLocale() rawLocale: Locale): Output<"bookWizard"> {
+  async bookWizard(@CurrentUser() user: AuthUser, @RequestLocale() rawLocale: Locale): Promise<Output<"bookWizard">> {
     const locale = isLocale(rawLocale) ? rawLocale : "ru";
-    return buildBookWizardView(locale, messagesFor(locale), user.name ?? "");
+    // Тарифы v2: свободные права клиента — по ним мастер начинает книгу.
+    const free = (await this.authoring.entitlements.listForUser(user.id)).filter(isFree);
+    return buildBookWizardView(locale, messagesFor(locale), user.name ?? "", undefined, free);
   }
 
   @Endpoint("wizardDeadline")

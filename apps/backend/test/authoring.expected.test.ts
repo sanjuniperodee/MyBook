@@ -255,6 +255,7 @@ const sharedAuthoringFacade = {
   queries: sharedQueries,
   photoRepository: {},
   photoFile: shared.photoFile,
+  entitlements: { listForUser: async () => [] },
 };
 
 vi.mock("@/server/rateLimit", () => ({ rateLimit: async () => shared.allowRate, trustedClientIp: async () => "203.0.113.10" }));

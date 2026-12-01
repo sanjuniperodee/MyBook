@@ -1,5 +1,5 @@
 import { printablePageCount } from "@/lib/book/formats";
-import { estimatePages } from "@/lib/book/estimate";
+import { estimateContentPages, estimatePages } from "@/lib/book/estimate";
 import { countWords, toPhotoItem } from "@/lib/book/layout";
 import { buildBookContent } from "@/lib/book/book-content";
 
@@ -12,6 +12,8 @@ export interface BookStats {
   words: number;
   estimatedPages: number;
   printedPages: number;
+  /** Страницы с содержанием (главы и альбом фото) — по ним лимит страниц тарифа. */
+  contentPages: number;
   /** Своя книга: сколько глав без текста и фото — в книгу они не попадут (у остальных 0). */
   emptyChapters: number;
 }
@@ -26,5 +28,5 @@ export function computeStats(book: Args[0], questions: (Args[1][number] & { answ
   const estimatedPages = estimatePages(content);
   const printed = new Set(content.chapters.map((c) => c.key));
   const emptyChapters = chapters.filter((c) => !printed.has(c.key)).length;
-  return { answered, total: questions.length, photos: photos.length, words, estimatedPages, printedPages: printablePageCount(estimatedPages), emptyChapters };
+  return { answered, total: questions.length, photos: photos.length, words, estimatedPages, printedPages: printablePageCount(estimatedPages), contentPages: estimateContentPages(content), emptyChapters };
 }

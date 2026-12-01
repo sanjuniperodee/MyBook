@@ -61,6 +61,11 @@ const STATUS_BY_CODE = new Map<string, number>([
   ["layoutChanged", 403],
   ["layoutBookEditing", 409],
   ["layoutNotNeeded", 409],
+  // Тарифы v2: нет оплаченного права на книгу, вид книги или функция не входят в тариф.
+  ["noEntitlement", 403],
+  ["kindNotInPlan", 403],
+  ["notInPlan", 403],
+  ["photosPlanLimit", 403],
 ]);
 
 export function domainStatus(code: string): number {

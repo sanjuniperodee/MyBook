@@ -8,6 +8,9 @@ import { bookKind, progressOf } from "@/lib/content/kinds";
 import type { BookStats } from "./stats";
 import type { Locale } from "@/i18n/config";
 import { messagesFor } from "@/i18n/messages";
+import { tariffsLaunched } from "@/config/site";
+import { planName } from "@/i18n/labels";
+import { bookEntitlements, limitsExceeded } from "@/shared/domain/entitlements";
 
 export interface ReadinessIssue {
   level: "error" | "warning";
@@ -16,7 +19,7 @@ export interface ReadinessIssue {
 }
 
 /** tocLines — решение автора «без фото» у главы (noOpenerPhoto): сборка книги его не несёт. */
-type ReadinessBook = { id: string; theme: string; coverTemplate: string; coverPhotoId: string | null; coverPhotoExtra: string[]; authorName: string; format: string; tocLines?: TocLines | null; /** Обложка из слоёв (конструктор); нет — обложка шаблона. */ coverDesign?: unknown; /** Оборот из слоёв. */ coverBack?: unknown };
+type ReadinessBook = { id: string; theme: string; /** Тариф книги (тарифы v2); нет поля — проверки тарифа не делаются. */ plan?: string | null; coverTemplate: string; coverPhotoId: string | null; coverPhotoExtra: string[]; authorName: string; format: string; tocLines?: TocLines | null; /** Обложка из слоёв (конструктор); нет — обложка шаблона. */ coverDesign?: unknown; /** Оборот из слоёв. */ coverBack?: unknown };
 type ReadinessPhoto = { width: number; height: number; layout: "full" | "bleed" | "half" | "grid" };
 /**
  * Собранная книга (buildBookContent: оформление, формат, оглавление, правила раскладки и места фото — та же сборка,
@@ -53,7 +56,24 @@ export function checkReadiness(book: ReadinessBook, stats: BookStats, photos: Re
   if (lowRes.length)
     issues.push({ level: "warning", text: t.lowRes(lowRes.length), href: `${base}/photos` });
   if (content) issues.push(...photoPlaceIssues(book, content, locale));
+  if (book.plan !== undefined) issues.push(...planIssues(book.plan, stats, base, locale));
   return issues;
+}
+
+/**
+ * Тарифы v2: заказ закрыт, пока книга сверх лимитов тарифа (страницы с содержанием, фото) или, после запуска новых
+ * тарифов, без тарифа вовсе. Прежние тарифы — без ограничений.
+ */
+function planIssues(plan: string | null, stats: BookStats, base: string, locale: Locale): ReadinessIssue[] {
+  const t = messagesFor(locale).books.readiness;
+  if (!plan) return tariffsLaunched() ? [{ level: "error", text: t.noPlan }] : [];
+  const e = bookEntitlements(plan);
+  const name = planName(plan, locale);
+  return limitsExceeded(e, { pages: stats.contentPages, photos: stats.photos }).map((limit) =>
+    limit === "pages"
+      ? { level: "error" as const, text: t.pagesLimit(stats.contentPages, e.limits.pages ?? 0, name), href: `${base}/questions` }
+      : { level: "error" as const, text: t.photosLimit(stats.photos, e.limits.photos, name), href: `${base}/photos` },
+  );
 }
 
 /**

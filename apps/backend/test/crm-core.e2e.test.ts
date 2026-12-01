@@ -316,6 +316,11 @@ const dealsMock: CrmDealsPorts = {
   deleteDeal: vi.fn(async () => {
     throw Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/admin/deals;307;" });
   }),
+  dealBooks: vi.fn(async () => ({ clientId: null, entitlements: [], drafts: [], plans: [] })),
+  issueDealBooks: vi.fn(async () => ({ ok: true as const })),
+  revokeEntitlement: vi.fn(async () => ({ ok: true as const })),
+  changeEntitlementPlan: vi.fn(async () => ({ ok: true as const })),
+  assignEntitlement: vi.fn(async () => ({ ok: true as const })),
 };
 
 const clientsMock: CrmClientsPorts = {

@@ -9,3 +9,4 @@ export * from "./Question";
 export * from "./readiness";
 export type * from "./repositories";
 export * from "./stats";
+export * from "./Entitlement";

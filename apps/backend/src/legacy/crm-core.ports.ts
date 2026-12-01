@@ -39,6 +39,7 @@ import {
   type CrmListsPorts,
 } from "../modules/crm-core/crm-core.tokens";
 import { runInLegacyRequest, toLegacyStaff } from "./legacy-request";
+import { assignEntitlementAction, changeEntitlementPlanAction, dealBooksAction, issueDealBooksAction, revokeEntitlementAction } from "@/server/crm-actions/deals";
 import { LEGACY_CONTAINER } from "./legacy.tokens";
 
 /**
@@ -93,6 +94,11 @@ export const legacyCrmDealsPorts: Provider<CrmDealsPorts> = {
     mergeDeal: (meta, targetId, sourceId) => runInLegacyRequest(meta, () => mergeDealAction(targetId, sourceId)),
     movePipeline: (meta, dealId, pipelineId) => runInLegacyRequest(meta, () => movePipelineAction(dealId, pipelineId)),
     deleteDeal: (meta, dealId) => runInLegacyRequest(meta, () => deleteDealAction(dealId)),
+    dealBooks: (meta, dealId) => runInLegacyRequest(meta, () => dealBooksAction(dealId)),
+    issueDealBooks: (meta, dealId, input) => runInLegacyRequest(meta, () => issueDealBooksAction(dealId, input)),
+    revokeEntitlement: (meta, id) => runInLegacyRequest(meta, () => revokeEntitlementAction(id)),
+    changeEntitlementPlan: (meta, id, plan) => runInLegacyRequest(meta, () => changeEntitlementPlanAction(id, plan)),
+    assignEntitlement: (meta, id, bookId) => runInLegacyRequest(meta, () => assignEntitlementAction(id, bookId)),
   }),
   inject: [LEGACY_CONTAINER],
 };

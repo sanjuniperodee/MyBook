@@ -496,6 +496,11 @@ export const getSellerOverrides = (): Partial<SellerDetails> => {
 export const getPlans = (): readonly Plan[] => current().plans;
 /** Тарифы, которые сейчас можно купить. */
 export const getVisiblePlans = (): readonly Plan[] => current().visible;
+/**
+ * Тарифы v2 запущены: владелец открыл продажу хотя бы одного нового тарифа в «Ценах и тарифах». С этого момента книгу
+ * начинают только по праву (book_entitlements), а книгу без тарифа заказать нельзя. До запуска всё работает по-старому.
+ */
+export const tariffsLaunched = (): boolean => current().visible.some((p) => !p.legacy);
 export const getAddons = (): readonly Addon[] => current().addons;
 /** Все пакеты ИИ-запросов, включая снятые с продажи (оплаченные покупки читаются по ним). */
 export const getAiPacks = (): readonly AiPack[] => current().aiPacks;

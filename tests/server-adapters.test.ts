@@ -75,6 +75,11 @@ describe("api(): перевод ошибок в HTTP", () => {
       letterPrinted: 409,
       reviewLocked: 409,
       reviewNotAllowed: 403,
+      // Тарифы v2: нет права на книгу, вид книги или функция не в тарифе.
+      noEntitlement: 403,
+      kindNotInPlan: 403,
+      notInPlan: 403,
+      photosPlanLimit: 403,
       kaspiUnavailable: 503,
       kaspiNotConnected: 503,
       letterClosed: 404,

@@ -41,3 +41,9 @@ export function limitsExceeded(e: Pick<BookEntitlements, "limits">, usage: BookU
 
 /** Можно ли добавить ещё одно фото: столько, сколько даёт тариф (и не больше общего предела сайта — его передаёт сервер). */
 export const canAddPhoto = (e: Pick<BookEntitlements, "limits">, photos: number, siteMax = Number.POSITIVE_INFINITY): boolean => photos < Math.min(e.limits.photos, siteMax);
+
+/** Новый тариф книги закрепляет тариф заказа (выбора нет); прежний (hardcover, digital) или нет тарифа — null. */
+export function bookPlanLock(plan: string | null | undefined): PlanId | null {
+  const p = plan ? getPlan(plan) : undefined;
+  return p && !p.legacy ? p.id : null;
+}

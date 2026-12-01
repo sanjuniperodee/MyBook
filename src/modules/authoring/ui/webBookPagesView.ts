@@ -1,3 +1,4 @@
+import { bookEntitlements, limitsExceeded } from "@/shared/domain/entitlements";
 import type { z } from "zod";
 import type {
   WebBookCoverPage,
@@ -11,9 +12,9 @@ import type {
   WebBookQuestionsPage,
   WebDealAgreement,
 } from "@mybook/contracts";
-import { site } from "@/config/site";
+import { site, tariffsLaunched } from "@/config/site";
 import type { Locale } from "@/i18n/config";
-import { coverName, interiorName } from "@/i18n/labels";
+import { coverName, interiorName, planName } from "@/i18n/labels";
 import { messagesFor, type Messages } from "@/i18n/messages";
 import type { BookBuild } from "@/lib/book/book-build";
 import { buildBookContent } from "@/lib/book/book-content";
@@ -100,7 +101,7 @@ export function buildWebBookShellNav(input: {
   const photos = row?.photos ?? 0;
   const issues = checkReadiness(
     book,
-    { answered, total, words, photos, estimatedPages: print.minPages, printedPages: print.minPages, emptyChapters: 0 },
+    { answered, total, words, photos, estimatedPages: print.minPages, printedPages: print.minPages, contentPages: 0, emptyChapters: 0 },
     [],
     locale,
   );
@@ -336,6 +337,7 @@ export function buildWebBookHubDto(input: {
     hasErrors,
     deadline: editable ? buildHubDeadline(book.occasion, book.occasionDate, stats.answered, m) : null,
     preview: { href: `${base}/preview`, tab: nv.previewTab, cta: nv.previewCta },
+    ...hubTariff(book, stats, locale, m),
   };
 }
 
@@ -657,5 +659,29 @@ export function buildWebBookPreviewPageDto(input: {
       },
     },
     editable: book.status === "draft" && isBookEditableBy(book.userId, viewer),
+  };
+}
+
+/**
+ * Тарифы v2 на главной книги: тариф, лимиты и занятое (страницы с содержанием, фото), что превышено и что входит.
+ * Книга без тарифа и прежние тарифы — без блока (как раньше), кроме «без тарифа» после запуска новых тарифов.
+ */
+function hubTariff(book: BookRow, stats: BookStats, locale: Locale, m: Messages): { tariff?: WebBookHubDto["tariff"] } {
+  const e = bookEntitlements(book.plan);
+  if (e.legacy && (book.plan || !tariffsLaunched())) return {};
+  const usage = { pages: stats.contentPages, photos: stats.photos };
+  const exceeded = e.plan ? limitsExceeded(e, usage) : [];
+  const t = m.books.tariff;
+  return {
+    tariff: {
+    plan: e.plan,
+    planName: e.plan ? planName(e.plan, locale) : null,
+    limits: e.limits,
+    usage,
+    exceeded,
+    features: { aiWriter: e.aiWriter, personalManager: e.personalManager, qr: e.qr, ghostwriting: e.ghostwriting },
+    message: !e.plan ? t.noPlan : exceeded.length ? t.limitReached : null,
+    contactUrl: site.contacts.whatsapp,
+    },
   };
 }

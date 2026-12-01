@@ -13,6 +13,8 @@ import {
   type BookRepository,
   type ChapterRepository,
   type ChapterSeed,
+  type Entitlement,
+  type EntitlementRepository,
   type LetterRepository,
   type Outline,
   type PhotoRepository,
@@ -110,6 +112,54 @@ export class MemBooks implements BookRepository {
   delete = async (id: string) => void this.rows.delete(id);
   lockForOrder = async () => true;
   setStatus = async () => {};
+  setPlan = async (id: string, plan: string | null) => {
+    const b = this.rows.get(id);
+    if (!b) return;
+    const { id: _id, ...props } = b.snapshot();
+    void _id;
+    this.rows.set(id, Book.restore(id, { ...props, plan }));
+  };
+}
+
+/** Права на книгу в памяти (тарифы v2). */
+export class MemEntitlements implements EntitlementRepository {
+  rows: Entitlement[] = [];
+  private seq = 0;
+  give(userId: string, plan: string, extra: Partial<Entitlement> = {}) {
+    const e: Entitlement = { id: `00000000-0000-4000-8000-${String(++this.seq).padStart(12, "0")}`, userId, plan, source: "manager", dealId: null, invoiceId: null, bookId: null, usedAt: null, issuedBy: null, note: "", revokedAt: null, createdAt: new Date(now.getTime() + this.seq), ...extra };
+    this.rows.push(e);
+    return e;
+  }
+  claim = async (userId: string, allowed: (e: Entitlement) => boolean, entitlementId?: string) => {
+    const free = this.rows.filter((e) => e.userId === userId && !e.bookId && !e.revokedAt && (!entitlementId || e.id === entitlementId));
+    if (!free.length) return { reason: "none" as const };
+    const fit = free.find(allowed);
+    return fit ? { entitlement: { ...fit } } : { reason: "kind" as const };
+  };
+  attach = async (id: string, bookId: string, at: Date) => {
+    const e = this.rows.find((r) => r.id === id);
+    if (e) Object.assign(e, { bookId, usedAt: at });
+  };
+  listForUser = async (userId: string) => this.rows.filter((e) => e.userId === userId);
+  listForDeal = async (dealId: string) => this.rows.filter((e) => e.dealId === dealId);
+  findById = async (id: string) => this.rows.find((e) => e.id === id) ?? null;
+  findByBook = async (bookId: string) => this.rows.find((e) => e.bookId === bookId) ?? null;
+  issue = async (input: Omit<Entitlement, "id" | "bookId" | "usedAt" | "revokedAt" | "createdAt"> & { invoiceIndex?: number | null }) => {
+    const { invoiceIndex: _i, ...rest } = input;
+    void _i;
+    return this.give(rest.userId, rest.plan, rest);
+  };
+  setPlan = async (id: string, plan: string) => {
+    const e = this.rows.find((r) => r.id === id);
+    if (e) e.plan = plan;
+  };
+  revoke = async (id: string, at: Date) => {
+    const e = this.rows.find((r) => r.id === id && !r.bookId);
+    if (e) e.revokedAt = at;
+  };
+  /** Черновики без тарифа — задаёт тест. */
+  drafts: { id: string; theme: string; userId: string }[] = [];
+  draftsWithoutPlan = async (userId: string) => this.drafts.filter((d) => d.userId === userId && !this.rows.some((e) => e.bookId === d.id)).map(({ id, theme }) => ({ id, theme }));
 }
 
 export const noQuestions: QuestionRepository = {

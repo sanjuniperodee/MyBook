@@ -1,3 +1,4 @@
+import type { Entitlement } from "./Entitlement";
 import type { Book, ChapterSeed, QuestionTemplate } from "./Book";
 import type { Letter } from "./Letter";
 import type { Outline } from "./outline";
@@ -22,6 +23,30 @@ export interface BookRepository {
   /** draft → ordered атомарно (условие в БД); false — книгу уже заказали параллельно. */
   lockForOrder(bookId: string): Promise<boolean>;
   setStatus(bookId: string, status: "draft" | "ordered"): Promise<void>;
+  /** Тариф книги (тарифы v2): только выдача права и смена тарифа — save его не пишет. */
+  setPlan(bookId: string, plan: string | null): Promise<void>;
+}
+
+/**
+ * Права на книгу (book_entitlements). Все записи — внутри Unit of Work: занять право и создать книгу — одной транзакцией.
+ */
+export interface EntitlementRepository {
+  /**
+   * Занять свободное право клиента под книгу вида kind: указанное (entitlementId) или самое раннее подходящее. Строка
+   * блокируется до конца транзакции (параллельный мастер займёт другое право или не займёт ничего).
+   * none — свободных прав нет; kind — свободные есть, но ни одно не позволяет такой вид книги.
+   */
+  claim(userId: string, allowed: (e: Entitlement) => boolean, entitlementId?: string): Promise<{ entitlement: Entitlement } | { reason: "none" | "kind" }>;
+  attach(entitlementId: string, bookId: string, at: Date): Promise<void>;
+  listForUser(userId: string): Promise<Entitlement[]>;
+  listForDeal(dealId: string): Promise<Entitlement[]>;
+  findById(id: string, opts?: { lock?: boolean }): Promise<Entitlement | null>;
+  findByBook(bookId: string): Promise<Entitlement | null>;
+  issue(input: Omit<Entitlement, "id" | "bookId" | "usedAt" | "revokedAt" | "createdAt"> & { invoiceIndex?: number | null }): Promise<Entitlement | null>;
+  setPlan(id: string, plan: string): Promise<void>;
+  revoke(id: string, at: Date): Promise<void>;
+  /** Черновики клиента без тарифа и без права (до тарифов v2 или начатые до оплаты), свежие первыми. */
+  draftsWithoutPlan(userId: string): Promise<{ id: string; theme: string }[]>;
 }
 
 /** Порядок разделов после операции: у своей книги — по главам в их порядке, у книг с банком — как стоят вопросы. */

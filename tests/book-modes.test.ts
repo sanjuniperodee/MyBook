@@ -428,7 +428,7 @@ describe("BookOutlineService: разделы своей книги", () => {
 // ─── готовность к заказу ───────────────────────────────────────────────────
 
 describe("checkReadiness по видам", () => {
-  const stats = (s: Partial<BookStats>): BookStats => ({ answered: 0, total: 1, photos: 0, words: 0, estimatedPages: 40, printedPages: 40, emptyChapters: 0, ...s });
+  const stats = (s: Partial<BookStats>): BookStats => ({ answered: 0, total: 1, photos: 0, words: 0, estimatedPages: 40, printedPages: 40, contentPages: 30, emptyChapters: 0, ...s });
   const book = (themeId: string, authorName = "Алия") => ({ id: "b", theme: themeId, coverTemplate: "linen", coverPhotoId: null, coverPhotoExtra: [], authorName, format: "a5" });
   const texts = (b: ReturnType<typeof book>, s: BookStats) => checkReadiness(b, s, []).map((i) => i.text);
 

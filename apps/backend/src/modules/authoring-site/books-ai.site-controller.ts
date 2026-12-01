@@ -1,3 +1,4 @@
+import { bookEntitlements } from "@/shared/domain/entitlements";
 import { Controller, Inject, Logger, Param, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import { z } from "zod";
@@ -154,6 +155,8 @@ export class BooksAiSiteController {
     const id = requireUuid(rawId);
     const { book } = await this.access.bookFor(req, user, id, false);
     const { text, mode, prompt } = writeAiSchema.parse(parseJsonBody(raw));
+    // Тарифы v2: ИИ-помощник по тексту — не во всех тарифах (Стандарт — без него).
+    if (!bookEntitlements(book.plan).aiWriter) throw new ApiError(403, "notInPlan");
     if (!(await this.ports.writerConfigured())) throw new ApiError(503, "writeAiOff");
     if ((await this.ports.hitClientAi("writer", user.id)) !== "ok") throw new ApiError(429, "writeAiRate");
     try {

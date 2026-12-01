@@ -5,7 +5,8 @@ import type { CurrentLayout, KaspiHistoryOp, KaspiMethod, KaspiPaymentView } fro
 
 /** Что заказу нужно знать о книге (контекст Authoring). */
 export interface BookGateway {
-  checkoutInfo(bookId: string, userId: string, locale: Locale): Promise<{ status: "draft" | "ordered"; blockingIssue: string | null; estimatedPages: number } | null>;
+  /** plan — тариф книги (тарифы v2): новый тариф закрепляет тариф заказа; прежний или нет — тариф выбирают как раньше. */
+  checkoutInfo(bookId: string, userId: string, locale: Locale): Promise<{ status: "draft" | "ordered"; blockingIssue: string | null; estimatedPages: number; plan?: string | null } | null>;
   /** draft → ordered атомарно; false — книгу уже заказали параллельно. */
   lockForOrder(bookId: string): Promise<boolean>;
   unlock(bookId: string): Promise<void>;

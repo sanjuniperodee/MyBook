@@ -86,6 +86,8 @@ export const checkout: typeof ru = {
     summaryCopies: (deal: number, copies: number, total: string, paid: string) => `Deal №${deal}: ${copies} copies of one book for ${total}, paid ${paid}. Delivery and extras are added on top.`,
     batch: (index: number, size: number) => `Book ${index} of ${size}: you paid for several books at once — this price and prepayment apply to one of them.`,
     planLocked: (name: string) => `The “${name}” plan is fixed by your agreement. To choose another plan, place the order “from scratch”.`,
+    /** Тарифы v2: тариф книги закреплён (право на книгу), выбора нет. */
+    planOfBook: (name: string) => `The book’s plan is ${name}. To switch to another plan, contact your manager.`,
     continueTitle: "Continue with the agreed terms",
     continueHint: "The book price is as agreed, the amount already paid is deducted; delivery (calculated individually) and extras are added on top.",
     newTitle: "Place the order from scratch at regular prices",

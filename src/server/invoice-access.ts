@@ -109,6 +109,10 @@ export interface InvoiceAccessPorts {
     mailPasswordReset(email: string, locale: Locale): Promise<void>;
     isAdminEmail(email: string): boolean;
   };
+  /** Тарифы v2: права на книгу по оплаченному счёту (authoring EntitlementsService). */
+  books: {
+    issueForPaidInvoice(input: { dealId: string; invoiceId: string; userId: string; plan: string; booksCount: number }): Promise<{ issued: { id: string; plan: string }[]; attached: { entitlementId: string; bookId: string }[] }>;
+  };
   chats: {
     conversation(id: string): Promise<AccessConversation | null>;
     /** Сообщение клиенту от CRM; status 'error' — не ушло. */
@@ -353,6 +357,13 @@ export class InvoiceAccess {
       `Клиент на сайте: ${account.name || "без имени"}, ${login}, язык кабинета — ${s.locale === "kk" ? "казахский" : "русский"}.`,
     ].join("\n");
     await this.p.crm.noteOnce({ dealId: deal.id, clientId: account.id, text: terms });
+    // Тарифы v2: оплата даёт право начать книгу (по книге на каждую книгу счёта, повторная оплата — без новых прав).
+    const rights = await this.p.books.issueForPaidInvoice({ dealId: deal.id, invoiceId: s.id, userId: account.id, plan: s.plan, booksCount: books });
+    if (rights.issued.length) {
+      const free = rights.issued.length - rights.attached.length;
+      const parts = [rights.attached.length ? `привязано к начатым книгам клиента: ${rights.attached.length}` : null, free ? `свободных (клиент начнёт книгу в кабинете): ${free}` : null].filter(Boolean);
+      await this.p.crm.noteOnce({ dealId: deal.id, clientId: account.id, text: `Счёт ${label(s.number)}: выдано прав на книгу — ${rights.issued.length}, тариф «${planLabels[s.plan as PlanId] ?? s.plan}» (${parts.join("; ")}).` });
+    }
     const remainderTitle = left > 0 ? `${REMAINDER_TASK}${formatPrice(left)} по договорённости (сделка Д${deal.number}, оплачен счёт ${label(s.number)})` : null;
     // Прежние «получить остаток» устарели: остаток оплачен или стал меньше — закрываем, ставим одну актуальную.
     await this.p.crm.closeTasks({ dealId: deal.id, prefix: REMAINDER_TASK, keepTitle: remainderTitle });
@@ -531,6 +542,7 @@ export function createInvoiceAccess(c: Container): InvoiceAccess {
       mailPasswordReset: (email, locale) => c.identity.auth.requestPasswordReset(email, locale),
       isAdminEmail: (email) => env.adminEmails.includes(email.trim().toLowerCase()),
     },
+    books: { issueForPaidInvoice: (input) => c.authoring.tariffs.issueForPaidInvoice(input) },
     chats: {
       conversation: (id) => c.messaging.queries.conversation(id),
       send: (conversationId, text) => c.messaging.chats.send(conversationId, text, null),
