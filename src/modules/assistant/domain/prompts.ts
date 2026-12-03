@@ -3,7 +3,8 @@
  * Без обращений к сети и базе — покрывается юнит-тестами.
  */
 import { getAddons, getDeliveryOptions, getVisiblePlans, type Plan } from "@/config/site";
-import { planName } from "@/i18n/labels";
+// Названия тарифов — только из русского файла тарифов: модуль попадает в клиентский код CRM, полный словарь туда не тянем.
+import { plans as ruPlans } from "@/i18n/messages/ru/plans";
 import { storeTimeZone } from "@/shared/domain/time";
 
 export interface AiMessage {
@@ -80,7 +81,7 @@ function planLine(p: Plan): string {
     p.legacy ? "" : "подарочная коробка и электронная версия",
   ].filter(Boolean);
   const money = [`${kzt(p.price)}${p.compareAtPrice ? ` (вместо ${kzt(p.compareAtPrice)})` : ""}`, p.prepayment ? `предоплата ${kzt(p.prepayment)}` : "", p.installmentMonthly ? `0-0-12 — ${kzt(p.installmentMonthly)} в месяц` : "", p.extraCopyPrice && p.printed ? `доп. экземпляр ${kzt(p.extraCopyPrice)}` : ""].filter(Boolean);
-  return `${planName(p.id)} — ${money.join(", ")}: ${parts.join(", ")}`;
+  return `${ruPlans[p.id]?.name ?? p.id} — ${money.join(", ")}: ${parts.join(", ")}`;
 }
 
 /** Что модель должна знать о продукте: тарифы и цены берём из конфига, чтобы не разошлись с сайтом. */
