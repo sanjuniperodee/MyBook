@@ -160,6 +160,9 @@ export async function crmTick() {
     const routed = await step(p, "lead routing", () => container().sales.routing.run(), 0);
     if (routed) console.log(`[scheduler] crm leads routed=${routed}`);
     // Воронка оплаченных: деньги пришли — сделка туда; клиент давно не правит книгу — «не пишет», снова пишет — обратно.
+    // Тарифы v2: деньги по сделке пришли не счётом (вручную, «Новый клиент», Kaspi) — право на книгу.
+    const rights = await step(p, "book rights", async () => (await import("@/server/subscriptions")).issueRightsForPaidDeals(container()), 0);
+    if (rights) console.log(`[scheduler] book rights issued deals=${rights}`);
     const paid = await step(p, "paid funnel", () => container().sales.funnel.sweepPaid(), null);
     if (paid && paid.moved + paid.stalled + paid.revived) console.log(`[scheduler] paid funnel moved=${paid.moved} stalled=${paid.stalled} revived=${paid.revived}`);
     // Порядок в воронке: оплата → свой этап, ответили → «в работе», клиент молчит → «не отвечает» → отказ (вывод — модель).

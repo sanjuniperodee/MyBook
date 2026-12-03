@@ -34,19 +34,35 @@ export class EntitlementsService {
    * второй счёт) новых прав не выдаёт. Новое право сразу привязывается к черновику клиента без тарифа, если вид книги
    * входит в тариф (клиент начал книгу до оплаты) — иначе остаётся свободным, клиент начнёт книгу в мастере.
    */
-  async issueForPaidInvoice(input: { dealId: string; invoiceId: string; userId: string; plan: string; booksCount: number }): Promise<{ issued: Entitlement[]; attached: { entitlementId: string; bookId: string }[] }> {
+  async issueForPaidInvoice(input: { dealId: string; invoiceId: string | null; userId: string; plan: string; booksCount: number }): Promise<{ issued: Entitlement[]; attached: { entitlementId: string; bookId: string }[] }> {
     if (!getPlan(input.plan)) return { issued: [], attached: [] };
     return this.uow.run(async () => {
+      // Счёт и проход по оплатам могут прийти одновременно: по сделке — по одному, второй увидит выданное.
+      await this.entitlements.lockDeal(input.dealId);
       const existing = (await this.entitlements.listForDeal(input.dealId)).filter((e) => !e.revokedAt);
       const need = Math.max(0, Math.max(1, input.booksCount) - existing.length);
       const issued: Entitlement[] = [];
       for (let i = 0; i < need; i++) {
-        const e = await this.entitlements.issue({ userId: input.userId, plan: input.plan, source: "invoice", dealId: input.dealId, invoiceId: input.invoiceId, invoiceIndex: existing.length + i, issuedBy: null, note: "" });
+        const e = await this.entitlements.issue({ userId: input.userId, plan: input.plan, source: "invoice", dealId: input.dealId, invoiceId: input.invoiceId, invoiceIndex: input.invoiceId ? existing.length + i : null, issuedBy: null, note: input.invoiceId ? "" : "оплата по сделке" });
         if (e) issued.push(e);
       }
       const attached = await this.attachToDrafts(input.userId, issued);
       return { issued, attached };
     });
+  }
+
+  /**
+   * Проход планировщика: сделки, по которым пришли деньги любым способом (вручную, «Новый клиент» с предоплатой, Kaspi),
+   * а прав нет — право по тарифу договорённости. Тарифа в договорённости нет — пропуск: тариф ставит менеджер. Повтор безопасен: у сделки с правами ничего не выдаётся.
+   */
+  async issueForPaidDeals(limit = 20): Promise<{ dealId: string; userId: string; plan: string; issued: number; attached: number }[]> {
+    const out: { dealId: string; userId: string; plan: string; issued: number; attached: number }[] = [];
+    for (const d of await this.entitlements.paidDealsWithoutRights(limit)) {
+      if (!d.plan || !getPlan(d.plan)) continue;
+      const r = await this.issueForPaidInvoice({ dealId: d.dealId, invoiceId: null, userId: d.userId, plan: d.plan, booksCount: 1 });
+      if (r.issued.length) out.push({ dealId: d.dealId, userId: d.userId, plan: d.plan, issued: r.issued.length, attached: r.attached.length });
+    }
+    return out;
   }
 
   /** Выдать права вручную (оплата мимо счёта, наличные, исключение): count штук на тарифе. */

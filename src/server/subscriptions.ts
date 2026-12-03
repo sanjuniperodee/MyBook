@@ -353,3 +353,16 @@ async function checkPageLimit(c: Container, bookId: string) {
   if (!limitsExceeded(e, { pages: stats.contentPages, photos: 0 }).includes("pages")) return false;
   return notePlanLimit(c, { bookId, userId: book.userId, plan: book.plan, limit: "pages", used: stats.contentPages, max: e.limits.pages });
 }
+
+/**
+ * Тарифы v2: проход планировщика — право на книгу по сделкам, где деньги пришли не счётом из чата (вручную, «Новый
+ * клиент» с предоплатой, Kaspi). Заметка в сделке; без тарифа в договорённости право не выдаётся (тариф ставит менеджер).
+ */
+export async function issueRightsForPaidDeals(c: Container) {
+  const done = await c.authoring.tariffs.issueForPaidDeals(20);
+  for (const r of done) {
+    const deal = await c.sales.deals.findById(r.dealId);
+    if (deal) await c.clients.notes.addSystemOnce({ dealId: deal.id, clientId: r.userId, text: `Оплата по сделке: выдано право на книгу, тариф «${planName(r.plan)}»${r.attached ? " (привязано к начатой книге клиента)" : " — клиент начнёт книгу в кабинете"}.` });
+  }
+  return done.length;
+}

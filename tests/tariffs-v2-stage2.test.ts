@@ -205,3 +205,18 @@ describe("тарифы v2: заказ после запуска", () => {
     expect(o.snapshot()).toMatchObject({ plan: "basic", price: { itemsAmount: 34900 } });
   });
 });
+
+describe("тарифы v2: право по любой оплате сделки", () => {
+  it("деньги пришли не счётом (вручную, «Новый клиент» с предоплатой) — право по тарифу договорённости; без тарифа — нет; повтор — ничего", async () => {
+    const books = new MemBooks();
+    const rights = new MemEntitlements();
+    const service = new EntitlementsService(rights, books, new FakeUow(), { now: () => now }, async () => null);
+    rights.paid = [
+      { dealId: "d1", userId: "u1", plan: "basic" },
+      { dealId: "d2", userId: "u2", plan: null },
+    ];
+    expect(await service.issueForPaidDeals()).toEqual([{ dealId: "d1", userId: "u1", plan: "basic", issued: 1, attached: 0 }]);
+    expect(rights.rows).toEqual([expect.objectContaining({ dealId: "d1", userId: "u1", plan: "basic", invoiceId: null })]);
+    expect(await service.issueForPaidDeals()).toEqual([]);
+  });
+});

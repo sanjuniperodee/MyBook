@@ -45,6 +45,13 @@ export interface EntitlementRepository {
   issue(input: Omit<Entitlement, "id" | "bookId" | "usedAt" | "revokedAt" | "createdAt"> & { invoiceIndex?: number | null }): Promise<Entitlement | null>;
   setPlan(id: string, plan: string): Promise<void>;
   revoke(id: string, at: Date): Promise<void>;
+  /**
+   * Сделки с деньгами (оплачено больше, чем возвращено) без заказа, с клиентом, не в отказе и без прав на книгу —
+   * оплата вручную, через «Новый клиент», Kaspi: право выдаёт проход планировщика (не только оплата счёта).
+   */
+  paidDealsWithoutRights(limit: number): Promise<{ dealId: string; userId: string; plan: string | null }[]>;
+  /** Блокировка строки сделки до конца транзакции: выдача прав по ней (счёт и проход) — по одной. */
+  lockDeal(dealId: string): Promise<void>;
   /** Черновики клиента без тарифа и без права (до тарифов v2 или начатые до оплаты), свежие первыми. */
   draftsWithoutPlan(userId: string): Promise<{ id: string; theme: string }[]>;
 }

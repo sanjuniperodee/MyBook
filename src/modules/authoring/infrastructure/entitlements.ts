@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, isNull, notExists } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, notExists, sql } from "drizzle-orm";
 import { bookEntitlements, books } from "@/shared/infrastructure/db/schema";
 import { executor } from "@/shared/infrastructure/database";
 import type { Entitlement, EntitlementRepository } from "../domain";
@@ -95,5 +95,23 @@ export class DrizzleEntitlementRepository implements EntitlementRepository {
         ),
       )
       .orderBy(desc(books.updatedAt));
+  }
+
+  async paidDealsWithoutRights(limit: number) {
+    const { rows } = (await executor().execute(sql`
+      select d.id as "dealId", d.client_id as "userId", d.agreed_plan as "plan"
+      from crm_deals d
+      join crm_stages s on s.id = d.stage_id
+      where d.client_id is not null and d.order_id is null and s.kind <> 'lost'
+        and not exists (select 1 from book_entitlements e where e.deal_id = d.id)
+        and (select coalesce(sum(case when p.kind = 'refund' then -p.amount else p.amount end), 0) from crm_payments p where p.deal_id = d.id) > 0
+      order by d.updated_at desc
+      limit ${limit}
+    `)) as unknown as { rows: { dealId: string; userId: string; plan: string | null }[] };
+    return rows;
+  }
+
+  async lockDeal(dealId: string) {
+    await executor().execute(sql`select 1 from crm_deals where id = ${dealId} for update`);
   }
 }

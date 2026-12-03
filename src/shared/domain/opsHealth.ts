@@ -87,6 +87,7 @@ export const OPS_JOBS = {
   "google calendar": { stream: "worker", label: "Google Календарь", every: CRM, pass: "scheduler.crm" },
   "support assist": { stream: "worker", label: "Обращения — помощнику по книге", every: CRM, pass: "scheduler.crm" },
   "lead routing": { stream: "worker", label: "Круг заявок", every: CRM, pass: "scheduler.crm" },
+  "book rights": { stream: "worker", label: "Права на книгу по оплатам", every: CRM, pass: "scheduler.crm" },
   "paid funnel": { stream: "worker", label: "Воронка оплаченных", every: CRM, pass: "scheduler.crm" },
   "stage order": { stream: "ai", label: "Порядок в воронке", every: CRM, pass: "scheduler.crm" },
   "ai transcribe": { stream: "ai", label: "Расшифровка голосовых", every: CRM, pass: "scheduler.crm" },
