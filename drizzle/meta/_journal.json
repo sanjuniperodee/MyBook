@@ -883,6 +883,13 @@
       "when": 1796154285359,
       "tag": "0125_tariffs_v2_legacy",
       "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1796279639825,
+      "tag": "0126_drop_old_premium_override",
+      "breakpoints": true
     }
   ]
 }
