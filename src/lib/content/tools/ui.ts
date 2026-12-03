@@ -202,7 +202,7 @@ const ru = {
     total: "Итого",
     breakdown: { book: "Книга", extraCopies: (c) => `Ещё ${c} ${ruPlural(c, "экземпляр", "экземпляра", "экземпляров")}`, addons: "Дополнения" },
     printedOnly: "Только для печатной книги",
-    cta: "Создать книгу бесплатно",
+    cta: "Начать книгу",
   } satisfies PriceUi,
   greeting: {
     whoLabel: "Кого поздравляем",
@@ -333,7 +333,7 @@ const kk = {
     total: "Барлығы",
     breakdown: { book: "Кітап", extraCopies: (c) => `Тағы ${c} дана`, addons: "Қосымшалар" },
     printedOnly: "Тек басылған кітапқа",
-    cta: "Кітапты тегін бастау",
+    cta: "Кітапты бастау",
   } satisfies PriceUi,
   greeting: {
     whoLabel: "Кімді құттықтаймыз",
@@ -464,7 +464,7 @@ const uz = {
     total: "Jami",
     breakdown: { book: "Kitob", extraCopies: (c) => `Yana ${c} ta nusxa`, addons: "Qo‘shimchalar" },
     printedOnly: "Faqat bosma kitob uchun",
-    cta: "Kitobni bepul boshlash",
+    cta: "Kitobni boshlash",
   } satisfies PriceUi,
   greeting: {
     whoLabel: "Kimni tabriklaymiz",
@@ -598,7 +598,7 @@ const en = {
     total: "Total",
     breakdown: { book: "Book", extraCopies: (c) => `${enCount(c, "more copy", "more copies")}`, addons: "Extras" },
     printedOnly: "Printed book only",
-    cta: "Create your book for free",
+    cta: "Start your book",
   } satisfies PriceUi,
   greeting: {
     whoLabel: "Who is the greeting for",
@@ -1074,7 +1074,7 @@ const usefulKk = {
     addMore: (n) => `Тағы ${n} жауап — және кітап толыққанды болады (40 беттен).`,
     minNote: (n) => `Ең аз басылым көлемі — ${n} бет, одан әрі — төртке еселі. Жетпейтін беттер бос басылады.`,
     note: "Бұл редактордағы есепке сай бағалау. Нақты көлем мәтінге және суреттердің орналасуына байланысты. Кітап бағасы беттер санына байланысты емес.",
-    cta: "Кітапты тегін бастау",
+    cta: "Кітапты бастау",
   } satisfies PagesUi,
   plan: {
     dateLabel: "Кітапты қашан табыстау керек",
@@ -1204,7 +1204,7 @@ const usefulUz = {
     addMore: (n) => `Yana ${n} ta javob — va kitob to‘laqonli bo‘ladi (40 sahifadan).`,
     minNote: (n) => `Minimal bosma hajm — ${n} sahifa, undan keyin to‘rtga karrali. Yetmagan sahifalar bo‘sh bosiladi.`,
     note: "Bu muharrirdagi hisob-kitob asosidagi baho. Haqiqiy hajm matnga va suratlarning joylashuviga bog‘liq. Kitob narxi sahifalar soniga bog‘liq emas.",
-    cta: "Kitobni bepul boshlash",
+    cta: "Kitobni boshlash",
   } satisfies PagesUi,
   plan: {
     dateLabel: "Kitobni qachon topshirish kerak",
