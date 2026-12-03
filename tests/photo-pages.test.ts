@@ -105,7 +105,10 @@ describe("фотостраницы", () => {
         expect(plan.textTop).toBeLessThan(0.75);
       }
     }
-    expect(openerPhotoPlan(formats.a5, interiorDesigns.find((d) => d.id === "classic")!)).toBeNull();
+    // В оформлении без фото главы — паспарту по умолчанию (печатается, только если автор выбрал фото главы).
+    const classic = openerPhotoPlan(formats.a5, interiorDesigns.find((d) => d.id === "classic")!)!;
+    expect(classic.img.w).toBeGreaterThan(0);
+    expect(classic.textTop).toBeLessThan(0.75);
   });
 
   it("арка и круг — снимок по центру внутри страницы, во всю полосу — под обрез с затемнением под светлый текст", () => {

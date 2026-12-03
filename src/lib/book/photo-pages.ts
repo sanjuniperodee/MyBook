@@ -265,9 +265,17 @@ export function openerTextColors(design: Pick<InteriorDesign, "opener" | "palett
   return luminance(base.ink) > 0.6 ? base : OPENER_ON_PHOTO;
 }
 
+/**
+ * Форма фото главы в оформлении, которое само главу фото не открывает: снимок в паспарту — спокойная рамка, уместная
+ * в любом оформлении. Печатается, только если автор выбрал фото главы (TocLineSetting.openerPhoto).
+ */
+export const OPENER_PHOTO_FALLBACK = "framed" as const;
+
+/** Форма фото главы: своя у оформления, иначе — по умолчанию. */
+export const openerPhotoKind = (design: Pick<InteriorDesign, "opener">) => design.opener.photo ?? OPENER_PHOTO_FALLBACK;
+
 export function openerPhotoPlan(format: BookFormat, design: InteriorDesign): OpenerPhotoPlan | null {
-  const kind = design.opener.photo;
-  if (!kind) return null;
+  const kind = openerPhotoKind(design);
   const W = format.widthMm;
   const H = format.heightMm;
   const margins = interiorMetrics[format.id];
@@ -381,11 +389,11 @@ export interface PlaceFrame {
   h: number;
 }
 
-/** Кадр снимка начала главы в этом оформлении; null — глава в нём открывается без фото. */
+/** Кадр снимка начала главы в этом оформлении (в оформлении без фото главы — рамка по умолчанию). */
 export function openerFrame(format: BookFormat, design: InteriorDesign): PlaceFrame | null {
-  const kind = design.opener.photo;
+  const kind = openerPhotoKind(design);
   const plan = openerPhotoPlan(format, design);
-  if (!kind || !plan) return null;
+  if (!plan) return null;
   return { kind, ratio: plan.img.w / plan.img.h, mask: plan.mask ?? null, card: !!plan.card, w: plan.img.w, h: plan.img.h };
 }
 

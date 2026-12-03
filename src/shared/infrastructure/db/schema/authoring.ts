@@ -109,7 +109,7 @@ export const books = pgTable(
     /** Оглавление: по главам, по заголовкам разделов или главы с разделами — src/lib/book/toc.ts. */
     tocMode: text("toc_mode", { enum: ["chapters", "sections", "both"] }).notNull().default("chapters"),
     /** Свои названия и скрытые строки оглавления по ключу строки (`c:<глава>`, `q:<раздел>`) — src/lib/book/toc.ts. */
-    tocLines: jsonb("toc_lines").$type<Record<string, { title?: string; hidden?: boolean; epigraph?: string; noOpenerPhoto?: boolean }>>().notNull().default({}),
+    tocLines: jsonb("toc_lines").$type<Record<string, { title?: string; hidden?: boolean; epigraph?: string; noOpenerPhoto?: boolean; openerPhoto?: boolean }>>().notNull().default({}),
     /**
      * Правила раскладки фото (src/lib/book/layout.ts): 1 — прежние, 2 — у каждого фото одно место (фото главы выбирает
      * автор, снимки обложки внутрь сами не идут). Меняется только переводом книги (authoring/application/layout-rev2.ts).

@@ -10,7 +10,7 @@ import { joinParagraphs, MAX_INLINE_HEIGHT_SHARE, splitParagraphsDetailed } from
 import { getFormat, type BookFormat } from "./formats";
 import { bookInterior, type InteriorDesign } from "./interiors";
 import { textArea } from "./page-geometry";
-import { GALLERY_KEY, isCustomToc, type TocLines, type TocMode } from "./toc";
+import { GALLERY_KEY, isCustomToc, tocKey, type TocLines, type TocMode } from "./toc";
 import type { PhotoCrop } from "./photo-crop";
 import { printableText } from "./printable";
 import type { ChapterStart } from "./chapter-head";
@@ -406,6 +406,17 @@ export function assembleBookContent(
   const interior = bookInterior(book);
   // Без начальных полос снимку главы встать негде: отмеченные фото остаются в главе (страницы фото после неё).
   const chapterStart = book.chapterStart === "inline" || book.chapterStart === "none" ? book.chapterStart : undefined;
+  // Оформление без фото главы: глава открывается снимком, только если автор так решил у этой главы (tocLines openerPhoto)
+  // и отметил снимок — правила те же, что у правил 2; рамка — по умолчанию (photo-pages, OPENER_PHOTO_FALLBACK).
+  const chosenOpener = (key: string) => !!book.tocLines?.[tocKey.chapter(key)]?.openerPhoto;
+  if (!interior.opener.photo && !chapterStart)
+    for (const ch of chapters) {
+      if (!chosenOpener(ch.key)) continue;
+      const keys = [ch.key, ...(ch.folded ?? []).map((f) => f.key)];
+      const marked = ch.photos.filter((p) => p.opener && keys.includes(p.chapter!));
+      const pick = marked.find((p) => p.chapter === ch.key) ?? marked[0];
+      if (pick) ch.openerPhoto = ch.photos.splice(ch.photos.indexOf(pick), 1)[0];
+    }
   if (interior.opener.photo && !chapterStart)
     for (const ch of chapters) {
       if (!rev2) {
@@ -432,7 +443,7 @@ export function assembleBookContent(
   // Письма близких — последняя глава, после распределения фото. Её фото — выбранные автором (letterPhotos): снимок начала —
   // отмеченный, если глава открывается фото (как у остальных глав по правилам 2), остальные — страницы фото после писем.
   if (letterItems.length) {
-    const opener = interior.opener.photo && !chapterStart && rev2 ? letterPhotos.find((p) => p.opener) : undefined;
+    const opener = !chapterStart && ((interior.opener.photo && rev2) || (!interior.opener.photo && chosenOpener(LETTERS_CHAPTER))) ? letterPhotos.find((p) => p.opener) : undefined;
     chapters.push({
       key: LETTERS_CHAPTER,
       number: chapters.length + 1,
@@ -508,9 +519,9 @@ function foldChapters(chapters: ContentChapter[], lines: Readonly<Record<string,
 /** Настройки оглавления для содержимого: только не по умолчанию; свои названия — без эмодзи, как весь текст книги. */
 function tocSettings(book: Pick<BookLike, "tocMode" | "tocLines">): Pick<BookContent, "tocMode" | "tocLines"> {
   const mode = book.tocMode ?? "chapters";
-  // «Без фото главы» (noOpenerPhoto) — решение автора для редактора, а не вёрстка: книга собирается так, будто его нет,
-  // и строка только с ним не делает оглавление «своим» (содержимое и отпечаток кэша не меняются).
-  const raw = Object.fromEntries(Object.entries(book.tocLines ?? {}).filter(([, s]) => Object.keys(s).some((k) => k !== "noOpenerPhoto") || !Object.keys(s).length));
+  // «Без фото главы» (noOpenerPhoto) и «фото главы в оформлении без него» (openerPhoto) — не настройки оглавления: строка
+  // только с ними не делает оглавление «своим». openerPhoto в содержимое идёт снимком начала главы (chapters[].openerPhoto).
+  const raw = Object.fromEntries(Object.entries(book.tocLines ?? {}).filter(([, s]) => Object.keys(s).some((k) => k !== "noOpenerPhoto" && k !== "openerPhoto") || !Object.keys(s).length));
   if (!isCustomToc(mode, raw)) return {};
   const lines: TocLines = {};
   for (const [key, s] of Object.entries(raw)) {

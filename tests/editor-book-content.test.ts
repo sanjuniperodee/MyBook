@@ -219,3 +219,30 @@ describe("строки фото с сервера", () => {
     expect(serverUpdates([row("a", { caption: "старая", crop: { x: 0.4, y: 0.4, zoom: 1.2 } })], updates)).toEqual([{ id: "a", patch: { questionId: null, chapter: null, opener: false, crop: { x: 0.4, y: 0.4, zoom: 1.2 } } }]);
   });
 });
+
+describe("фото главы в оформлении без него (tocLines openerPhoto)", () => {
+  // Своя форма фото главы у оформления — нет (classic): снимок, отмеченный автором, печатается в начале главы, только если
+  // у главы стоит openerPhoto; без отметки (старые книги) он остаётся после главы — согласованная книга не меняется.
+  const base = rev2(fixtureSample()[0], { interior: "classic" });
+  const keys = base.bundle.book.tocLines ? Object.keys(base.bundle.book.tocLines) : [];
+  const p2 = named(base.bundle, "p2")!;
+  const chapterOf = (c: BookContent) => c.chapters.find((ch) => ch.key === p2.chapter || ch.folded?.some((f) => f.key === p2.chapter))!;
+
+  it("без отметки главы — фото после главы, как раньше", () => {
+    const c = serverContent(base);
+    expect(chapterOf(c).openerPhoto).toBeUndefined();
+    expect(chapterOf(c).photos.map((p) => p.id)).toContain(p2.id);
+  });
+
+  it("с отметкой — фото в начале главы; редактор собирает то же", () => {
+    const fb: FixtureBook = { ...base, bundle: { ...base.bundle, book: { ...base.bundle.book, tocLines: { ...base.bundle.book.tocLines, [`c:${p2.chapter}`]: { openerPhoto: true } } } } };
+    const c = serverContent(fb);
+    expect(chapterOf(c).openerPhoto?.id).toBe(p2.id);
+    expect(chapterOf(c).photos.map((p) => p.id)).not.toContain(p2.id);
+    // Отметка — не настройка оглавления: строки оглавления те же, что без неё.
+    expect(c.tocLines).toEqual(serverContent(base).tocLines);
+    const input = editorInput(fb);
+    expect(shape(editorContent(input.book, input.questions, input.photos, input.letters, input.chapters))).toEqual(shape(c));
+    expect(keys.length).toBeGreaterThan(0);
+  });
+});

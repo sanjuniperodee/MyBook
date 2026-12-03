@@ -26,6 +26,12 @@ export interface TocLineSetting {
    * Не вёрстка — в содержимое книги не идёт (layout.ts, tocSettings) и не действует, когда фото главы выбрано.
    */
   noOpenerPhoto?: boolean;
+  /**
+   * Фото в начале главы в оформлении, где его нет (только у строк глав): глава открывается снимком, отмеченным автором,
+   * в рамке по умолчанию (OPENER_PHOTO_FALLBACK). Вёрстка: у старых книг отметки нет — их отмеченные когда-то снимки
+   * остаются после главы, и согласованная книга не меняется. В оформлениях с фото главы не действует.
+   */
+  openerPhoto?: boolean;
 }
 /** Настройки строк по ключу строки (tocKey). */
 export type TocLines = Record<string, TocLineSetting>;
@@ -226,7 +232,7 @@ export function parseTocLines(raw: unknown): TocLines {
     TOC_LINES_MAX,
   )) {
     if (!KEY.test(key) || !v || typeof v !== "object") continue;
-    const { title, hidden, epigraph, noOpenerPhoto } = v as Record<
+    const { title, hidden, epigraph, noOpenerPhoto, openerPhoto } = v as Record<
       string,
       unknown
     >;
@@ -237,11 +243,13 @@ export function parseTocLines(raw: unknown): TocLines {
     if (key.startsWith("c:") && typeof epigraph === "string" && epigraph.trim())
       s.epigraph = epigraph.trim().slice(0, TOC_EPIGRAPH_MAX);
     if (key.startsWith("c:") && noOpenerPhoto === true) s.noOpenerPhoto = true;
+    if (key.startsWith("c:") && openerPhoto === true) s.openerPhoto = true;
     if (
       s.title !== undefined ||
       s.hidden ||
       s.epigraph !== undefined ||
-      s.noOpenerPhoto
+      s.noOpenerPhoto ||
+      s.openerPhoto
     )
       out[key] = s;
   }
@@ -281,7 +289,7 @@ export function sampleToc(
 
 /**
  * Строки глав с правкой строки key: пустое название и эпиграф не хранятся, строка без настроек убирается. «Без фото
- * главы» (noOpenerPhoto) этот блок не правит — переименование, «убрать» и эпиграф его не теряют.
+ * главы» (noOpenerPhoto) и «фото главы в оформлении без него» (openerPhoto) этот блок не правит — переименование, «убрать» и эпиграф его не теряют.
  */
 export function withChapterLine(
   lines: TocLines,
@@ -294,6 +302,7 @@ export function withChapterLine(
   if (next.hidden) clean.hidden = true;
   if (next.epigraph) clean.epigraph = next.epigraph.slice(0, TOC_EPIGRAPH_MAX);
   if (next.noOpenerPhoto) clean.noOpenerPhoto = true;
+  if (next.openerPhoto) clean.openerPhoto = true;
   const rest = { ...lines };
   delete rest[key];
   return Object.keys(clean).length ? { ...rest, [key]: clean } : rest;

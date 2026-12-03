@@ -47,9 +47,10 @@ const patchSchema = z
     titlePage: z.boolean(),
     tocMode: z.enum(TOC_MODES),
     // Строки оглавления: вид ключей и длину названий проверяет домен (parseTocLines), здесь — только размер.
-    // noOpenerPhoto — «глава без фото» (решение автора для редактора, в вёрстку не идёт).
+    // noOpenerPhoto — «глава без фото» (решение автора для редактора, в вёрстку не идёт); openerPhoto — фото главы
+    // в оформлении без него (идёт в вёрстку, toc.ts).
     tocLines: z
-      .record(z.string().max(90), z.object({ title: z.string().max(TOC_TITLE_MAX).optional(), hidden: z.boolean().optional(), epigraph: z.string().max(TOC_EPIGRAPH_MAX).optional(), noOpenerPhoto: z.boolean().optional() }))
+      .record(z.string().max(90), z.object({ title: z.string().max(TOC_TITLE_MAX).optional(), hidden: z.boolean().optional(), epigraph: z.string().max(TOC_EPIGRAPH_MAX).optional(), noOpenerPhoto: z.boolean().optional(), openerPhoto: z.boolean().optional() }))
       .refine((o) => Object.keys(o).length <= TOC_LINES_MAX),
     // Свой текст приглашения близких (страница письма и сообщение со ссылкой); пусто — по умолчанию.
     inviteText: z.string().trim().max(INVITE_TEXT_MAX),

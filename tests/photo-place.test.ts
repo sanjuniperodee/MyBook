@@ -87,9 +87,10 @@ describe("кадр места снимка — по геометрии PDF", () 
     expect(ratio("luna", square)).toBeCloseTo(1, 4);
   });
 
-  it("фото главы есть ровно у семи оформлений (шесть прежних и «Объектив» дизайнера); у остальных кадра нет", () => {
-    expect(interiorDesigns.filter((d) => openerFrame(a5, d)).map((d) => d.id).sort()).toEqual(["arches", "cinema", "gallery", "lens", "luna", "memories", "photobook"]);
-    expect(openerFrame(a5, getInteriorDesign("classic"))).toBeNull();
+  it("своя форма фото главы — у семи оформлений; у остальных кадр по умолчанию — паспарту", () => {
+    expect(interiorDesigns.filter((d) => d.opener.photo).map((d) => d.id).sort()).toEqual(["arches", "cinema", "gallery", "lens", "luna", "memories", "photobook"]);
+    expect(interiorDesigns.every((d) => openerFrame(a5, d))).toBe(true);
+    expect(openerFrame(a5, getInteriorDesign("classic"))?.kind).toBe("framed");
   });
 
   it("лист под обрез и ячейка сетки", () => {
