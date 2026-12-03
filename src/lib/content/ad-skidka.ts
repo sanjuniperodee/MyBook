@@ -110,7 +110,7 @@ const ru: AdSkidkaCopy = {
   ],
   bookNote: "здесь будет ваша история",
   finalTitle: "Расскажите, кому подарок",
-  finalText: "Писать книгу можно бесплатно — платите, когда она готова к печати.",
+  finalText: "Пишете сами или редактор пишет за вас. Начать можно с предоплаты, через Kaspi Red или в рассрочку 0-0-12.",
   sticky: "Книга в подарок",
 };
 
@@ -138,7 +138,7 @@ const kk: AdSkidkaCopy = {
   ],
   bookNote: "мұнда сіздің тарихыңыз болады",
   finalTitle: "Сыйлық кімге екенін айтыңыз",
-  finalText: "Кітапты жазу тегін — ол басуға дайын болғанда төлейсіз.",
+  finalText: "Өзіңіз жазасыз немесе редактор сіз үшін жазады. Алдын ала төлеммен, Kaspi Red арқылы немесе 0-0-12 бөліп төлеумен бастауға болады.",
   sticky: "Сыйлық кітап",
 };
 
@@ -194,7 +194,7 @@ const en: AdSkidkaCopy = {
   ],
   bookNote: "your story goes here",
   finalTitle: "Tell us who the gift is for",
-  finalText: "Writing the book is free — you pay when it’s ready to print.",
+  finalText: "Write it yourself or an editor writes it for you. Start with a prepayment, Kaspi Red or 0-0-12 instalments.",
   sticky: "A gift book",
 };
 

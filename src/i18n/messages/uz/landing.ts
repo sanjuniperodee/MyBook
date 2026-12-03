@@ -5,7 +5,7 @@ import { uzCount } from "../../plural";
 export const landing: typeof ru = {
   meta: {
     title: "Shaxsiy kitob: yaqinlaringizga sovg‘a yoki o‘z hayotingiz haqida",
-    description: "Sovg‘a yoki o‘z hayotingiz haqida kitob: samimiy savollarga javob bering yoki o‘z boblaringizni yozing, suratlar qo‘shing, muqova tanlang — qattiq muqovada bosib beramiz. Yozish bepul, Qozog‘iston bo‘ylab yetkazib beramiz.",
+    description: "Sovg‘a yoki o‘z hayotingiz haqida kitob: samimiy savollarga javob bering yoki o‘z boblaringizni yozing, suratlar qo‘shing, muqova tanlang — qattiq muqovada bosib beramiz. Oldindan to‘lov bilan boshlash mumkin, Qozog‘iston bo‘ylab yetkazib beramiz.",
   },
   og: { subtitle: "Savollarga javob bering — kitobni biz bosib chiqaramiz", cover: "Sen — mening hamma narsam" },
   hero: {
@@ -14,9 +14,9 @@ export const landing: typeof ru = {
     titleStart: "Eng yaqinlaringiz haqidagi kitob,",
     titleAccent: "o‘zingiz yozgan",
     lead: "Siz samimiy savollarga javob berib, suratlar qo‘shasiz — biz esa uni maketlab, qattiq muqovada haqiqiy kitob qilib bosib chiqaramiz. Onangiz, otangiz, sevgan insoningiz uchun yoki o‘z hayotingiz haqida.",
-    cta: "Bepul yozishni boshlash",
+    cta: "Kitobni boshlash",
     sample: "Namunani varaqlab ko‘rish",
-    bullets: ["Yozish — bepul", "Kitob tayyor bo‘lgach to‘laysiz", "Bosishdan oldin aniq maket", "Qozog‘iston bo‘ylab yetkazib berish"],
+    bullets: ["O‘zingiz yozasiz yoki muharrir yozadi", "Oldindan to‘lov, Kaspi Red yoki 0-0-12", "Bosishdan oldin aniq maket", "Qozog‘iston bo‘ylab yetkazib berish"],
     /** Подпись к книге на первом экране: снимок кадра — он же на её обложке. */
     bookCaption: "Suratingiz — muqovada",
     note: "bu esa — sizniki",
@@ -118,8 +118,8 @@ export const landing: typeof ru = {
   testimonials: { title: "Mijozlarimiz nima deydi" },
   pricing: {
     eyebrow: "Narxlar",
-    title: "Bepul yozing — kitob tayyor bo‘lganda to‘lang",
-    text: "Hech qanday obuna yo‘q. To‘lov faqat buyurtma berilganda.",
+    title: "Kitobingiz uchun tariflar",
+    text: "Oldindan to‘lov, Kaspi Red yoki 0-0-12 bo‘lib to‘lash bilan boshlash mumkin.",
     extraCopy: (price: string) => `qo‘shimcha nusxa — ${price}`,
     instant: "yetkazib berishsiz, darhol",
     /** Шапка ведомости тарифов. */
@@ -230,7 +230,7 @@ export const landing: typeof ru = {
   },
   /** Посадочные страницы /kniga/<slug>: общая обвязка (тексты самих страниц — в lib/content/landings.ts). */
   seoPage: {
-    priceNote: (price: string) => `Yozish bepul · kitob tayyor bo‘lganda to‘laysiz · ${price} dan`,
+    priceNote: (price: string) => `Tariflar ${price} dan · oldindan to‘lov, Kaspi Red yoki 0-0-12`,
     aboutEyebrow: "Kitob nima haqida bo‘ladi",
     aboutTitle: (n: number) => `Maslahatli ${uzCount(n, "ta savol")} — mana bir nechtasi`,
     aboutNote: "Istalgan savolni qayta yozish, o‘tkazib yuborish yoki o‘zingiznikini qo‘shish mumkin. Kitobga faqat javoblar kiradi.",
@@ -246,7 +246,7 @@ export const landing: typeof ru = {
     create: "Kitob yaratish",
     faqTitle: "Savollar",
     priceQ: "Kitob qancha turadi?",
-    priceA: (min: string, hardcover: string) => `Elektron nusxa ${min} dan, qattiq muqovada — ${hardcover}. Yozish bepul — kitob tayyor bo‘lganda to‘laysiz.`,
+    priceA: (min: string, max: string) => `Tarifga qarab ${min} dan ${max} gacha: maslahatlar bo‘yicha o‘zingiz yozasiz, shaxsiy menejer bilan yoki muharrir kitobni siz uchun yozadi. Oldindan to‘lov, Kaspi Red yoki 0-0-12 bo‘lib to‘lash bilan boshlash mumkin.`,
     more: "Yana sovg‘a g‘oyalari",
     allIdeas: "Barcha sovg‘a g‘oyalari",
     home: "Bosh sahifa",

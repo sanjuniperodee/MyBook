@@ -10,15 +10,15 @@ export const skolkoStoitKniga: ToolDef = {
       h1: "Сколько стоит книга:",
       accent: "калькулятор цены",
       metaTitle: "Сколько стоит персональная книга в подарок — калькулятор цены",
-      metaDescription: "Рассчитайте стоимость книги в подарок: электронная версия, твёрдая обложка, дополнительные экземпляры, подарочная упаковка и экспресс-печать. Актуальные цены в тенге.",
-      teaser: "Итоговая сумма за электронную или печатную книгу, экземпляры и дополнения.",
-      lead: "Выберите формат, число экземпляров и дополнения — калькулятор сразу покажет итоговую сумму в тенге. Писать книгу бесплатно: платите, когда она готова.",
+      metaDescription: "Рассчитайте стоимость книги в подарок: тарифы Стандарт, Базовый и Премиум, дополнительные экземпляры и экспресс-печать. Актуальные цены в тенге.",
+      teaser: "Итоговая сумма по тарифу, экземпляры и дополнения.",
+      lead: "Выберите тариф, число экземпляров и дополнения — калькулятор сразу покажет итоговую сумму в тенге. Начать можно с предоплаты, через Kaspi Red или в рассрочку 0-0-12.",
       sections: [
         {
           heading: "Из чего складывается цена",
           paragraphs: [
-            "Цена зависит от формата. Электронная версия — это PDF в высоком разрешении, который приходит сразу после оплаты. Книга в твёрдой обложке — печатный экземпляр в твёрдом переплёте с шитым блоком, плюс PDF-версия в подарок.",
-            "Если нужно несколько экземпляров — для брата, сестры, бабушки, — каждая следующая печатная книга стоит дешевле первой. К печатному заказу можно добавить подарочную упаковку и экспресс-печать.",
+            "Цена зависит от тарифа. В «Стандарте» вы пишете книгу сами по подсказкам, в «Базовом» поможет личный менеджер, в «Премиуме» редактор пишет книгу за вас по вашему рассказу. Во всех тарифах — книга в твёрдом переплёте, подарочная коробка и электронная версия.",
+            "Если нужно несколько экземпляров — для брата, сестры, бабушки, — каждая следующая книга стоит дешевле первой, а в «Премиуме» второй экземпляр уже в подарок. К заказу можно добавить экспресс-печать.",
           ],
         },
         {
@@ -30,27 +30,27 @@ export const skolkoStoitKniga: ToolDef = {
         },
       ],
       faq: [
-        ["Сколько стоит книга в подарок?", "Цена зависит от формата: электронная версия стоит меньше, печатная в твёрдой обложке — больше. Точные суммы для вашего заказа покажет калькулятор выше — цены в нём всегда актуальные."],
-        ["Нужно ли платить, чтобы начать писать книгу?", "Нет. Писать книгу, добавлять фото и собирать письма можно бесплатно. Платить нужно, когда книга готова и вы оформляете заказ."],
+        ["Сколько стоит книга в подарок?", "Цена зависит от тарифа: пишете сами по подсказкам, с личным менеджером или редактор пишет книгу за вас. Точные суммы для вашего заказа покажет калькулятор выше — цены в нём всегда актуальные."],
+        ["Как начать книгу?", "Напишите нам в WhatsApp: менеджер поможет выбрать тариф. Начать можно с предоплаты (остаток — в конце), через Kaspi Red или в рассрочку 0-0-12."],
         ["Сколько стоит дополнительный экземпляр?", "Каждый следующий печатный экземпляр дешевле первого: цену видно в калькуляторе при увеличении числа экземпляров."],
         ["Входит ли доставка в стоимость?", "Нет, доставку менеджер считает отдельно — по городу и перевозчику. Самовывоз из студии в Алматы бесплатный."],
       ],
-      cta: { title: "Начните писать — это бесплатно", text: "Отвечайте на вопросы, добавляйте фото и смотрите макет книги. Платить нужно только когда решите заказать." },
+      cta: { title: "Выберите тариф для вашей книги", text: "Пишете сами, с личным менеджером или редактор напишет книгу за вас. Начать можно с предоплаты, через Kaspi Red или в рассрочку 0-0-12." },
     },
     kk: {
       label: "Кітап қанша тұрады",
       h1: "Кітап қанша тұрады:",
       accent: "баға есептегіші",
       metaTitle: "Сыйлыққа жеке кітап қанша тұрады — баға есептегіші",
-      metaDescription: "Сыйлыққа кітаптың құнын есептеңіз: электрондық нұсқа, қатты мұқаба, қосымша даналар, сыйлық орамасы және жедел басып шығару. Теңгемен өзекті бағалар.",
-      teaser: "Электрондық немесе басылған кітаптың, даналардың және қосымшалардың жиынтық сомасы.",
-      lead: "Пішімді, даналар санын және қосымшаларды таңдаңыз — есептегіш жиынтық соманы теңгемен бірден көрсетеді. Кітап жазу тегін: ол дайын болғанда төлейсіз.",
+      metaDescription: "Сыйлыққа кітаптың құнын есептеңіз: Стандарт, Базалық және Премиум тарифтері, қосымша даналар және жедел басып шығару. Теңгемен өзекті бағалар.",
+      teaser: "Тариф, даналар және қосымшалар бойынша жиынтық сома.",
+      lead: "Тарифті, даналар санын және қосымшаларды таңдаңыз — есептегіш жиынтық соманы теңгемен бірден көрсетеді. Алдын ала төлеммен, Kaspi Red арқылы немесе 0-0-12 бөліп төлеумен бастауға болады.",
       sections: [
         {
           heading: "Баға неден тұрады",
           paragraphs: [
-            "Баға пішімге байланысты. Электрондық нұсқа — төлемнен кейін бірден келетін жоғары ажыратымдылықтағы PDF. Қатты мұқабалы кітап — тігілген блогы бар қатты түптемедегі басылған дана, сыйлыққа PDF-нұсқа қосылады.",
-            "Бірнеше дана керек болса — аға-інілерге, апаға, әжеге — әрбір келесі басылған кітап біріншісінен арзан. Басылған тапсырысқа сыйлық орамасы мен жедел басып шығаруды қосуға болады.",
+            "Баға тарифке байланысты. «Стандартта» кітапты кеңестер бойынша өзіңіз жазасыз, «Базалықта» жеке менеджер көмектеседі, «Премиумда» редактор кітапты сіздің әңгімеңіз бойынша жазады. Барлық тарифте — қатты мұқабалы кітап, сыйлық қорабы және электрондық нұсқа.",
+            "Бірнеше дана керек болса — аға-інілерге, апаға, әжеге — әрбір келесі кітап біріншісінен арзан, ал «Премиумда» екінші дана сыйлыққа. Тапсырысқа жедел басып шығаруды қосуға болады.",
           ],
         },
         {
@@ -62,27 +62,27 @@ export const skolkoStoitKniga: ToolDef = {
         },
       ],
       faq: [
-        ["Сыйлыққа кітап қанша тұрады?", "Баға пішімге байланысты: электрондық нұсқа арзанырақ, қатты мұқабалы басылған кітап қымбатырақ. Тапсырысыңыздың нақты сомасын жоғарыдағы есептегіш көрсетеді — ондағы бағалар әрқашан өзекті."],
-        ["Кітап жаза бастау үшін төлеу керек пе?", "Жоқ. Кітап жазу, сурет қосу және хат жинау тегін. Кітап дайын болып, тапсырыс бергенде төлейсіз."],
+        ["Сыйлыққа кітап қанша тұрады?", "Баға тарифке байланысты: кеңестер бойынша өзіңіз жазасыз, жеке менеджермен немесе редактор кітапты сіз үшін жазады. Тапсырысыңыздың нақты сомасын жоғарыдағы есептегіш көрсетеді — ондағы бағалар әрқашан өзекті."],
+        ["Кітапты қалай бастауға болады?", "Бізге WhatsApp-қа жазыңыз: менеджер тарифті таңдауға көмектеседі. Алдын ала төлеммен (қалғаны — соңында), Kaspi Red арқылы немесе 0-0-12 бөліп төлеумен бастауға болады."],
         ["Қосымша дана қанша тұрады?", "Әрбір келесі басылған дана біріншісінен арзан: даналар санын өсіргенде бағасы есептегіште көрінеді."],
         ["Жеткізу құнға кіре ме?", "Жоқ, жеткізуді менеджер қала мен тасымалдаушыға қарай бөлек есептейді. Алматыдағы студиядан өзі алып кету тегін."],
       ],
-      cta: { title: "Жазуды бастаңыз — бұл тегін", text: "Сұрақтарға жауап беріңіз, сурет қосыңыз және кітап макетін қараңыз. Тапсырыс беруге шешім қабылдағанда ғана төлейсіз." },
+      cta: { title: "Кітабыңызға тариф таңдаңыз", text: "Өзіңіз жазасыз, жеке менеджермен немесе редактор кітапты сіз үшін жазады. Алдын ала төлеммен, Kaspi Red арқылы немесе 0-0-12 бөліп төлеумен бастауға болады." },
     },
     uz: {
       label: "Kitob qancha turadi",
       h1: "Kitob qancha turadi:",
       accent: "narx kalkulyatori",
       metaTitle: "Sovg‘a uchun shaxsiy kitob qancha turadi — narx kalkulyatori",
-      metaDescription: "Sovg‘a kitob narxini hisoblang: elektron nusxa, qattiq muqova, qo‘shimcha nusxalar, sovg‘a qadoqi va tezkor bosma. Tenge bilan dolzarb narxlar.",
-      teaser: "Elektron yoki bosma kitobning, nusxalar va qo‘shimchalarning yakuniy summasi.",
-      lead: "Formatni, nusxalar sonini va qo‘shimchalarni tanlang — kalkulyator yakuniy summani darhol tenge bilan ko‘rsatadi. Kitob yozish bepul: kitob tayyor bo‘lgandagina to‘laysiz.",
+      metaDescription: "Sovg‘a kitob narxini hisoblang: Standart, Bazaviy va Premium tariflari, qo‘shimcha nusxalar va tezkor bosma. Tenge bilan dolzarb narxlar.",
+      teaser: "Tarif, nusxalar va qo‘shimchalar bo‘yicha yakuniy summa.",
+      lead: "Tarifni, nusxalar sonini va qo‘shimchalarni tanlang — kalkulyator yakuniy summani darhol tenge bilan ko‘rsatadi. Oldindan to‘lov, Kaspi Red yoki 0-0-12 bo‘lib to‘lash bilan boshlash mumkin.",
       sections: [
         {
           heading: "Narx nimalardan tashkil topadi",
           paragraphs: [
-            "Narx formatga bog‘liq. Elektron nusxa — to‘lovdan keyin darhol keladigan yuqori sifatli PDF. Qattiq muqovali kitob — tikilgan bloki bor, qattiq muqovada bosilgan nusxa, sovg‘a sifatida PDF-nusxa ham qo‘shiladi.",
-            "Bir necha nusxa kerak bo‘lsa — aka-ukangiz, opa-singlingiz, buvingiz uchun — har bir keyingi bosma kitob birinchisidan arzonroq turadi. Bosma buyurtmaga sovg‘a qadoqi va tezkor bosmani qo‘shish mumkin.",
+            "Narx tarifga bog‘liq. «Standart»da kitobni maslahatlar bo‘yicha o‘zingiz yozasiz, «Bazaviy»da shaxsiy menejer yordam beradi, «Premium»da muharrir kitobni hikoyangiz asosida yozadi. Barcha tariflarda — qattiq muqovali kitob, sovg‘a qutisi va elektron nusxa.",
+            "Bir necha nusxa kerak bo‘lsa — aka-ukangiz, opa-singlingiz, buvingiz uchun — har bir keyingi kitob birinchisidan arzonroq, «Premium»da esa ikkinchi nusxa sovg‘a. Buyurtmaga tezkor bosmani qo‘shish mumkin.",
           ],
         },
         {
@@ -94,27 +94,27 @@ export const skolkoStoitKniga: ToolDef = {
         },
       ],
       faq: [
-        ["Sovg‘a uchun kitob qancha turadi?", "Narx formatga bog‘liq: elektron nusxa arzonroq, qattiq muqovali bosma kitob qimmatroq. Buyurtmangiz uchun aniq summani yuqoridagi kalkulyator ko‘rsatadi — undagi narxlar doim dolzarb."],
-        ["Kitob yozishni boshlash uchun to‘lash kerakmi?", "Yo‘q. Kitob yozish, surat qo‘shish va yaqinlar xatlarini yig‘ish bepul. Kitob tayyor bo‘lib, buyurtma berayotganingizda to‘laysiz."],
+        ["Sovg‘a uchun kitob qancha turadi?", "Narx tarifga bog‘liq: maslahatlar bo‘yicha o‘zingiz yozasiz, shaxsiy menejer bilan yoki muharrir kitobni siz uchun yozadi. Buyurtmangiz uchun aniq summani yuqoridagi kalkulyator ko‘rsatadi — undagi narxlar doim dolzarb."],
+        ["Kitobni qanday boshlash mumkin?", "Bizga WhatsApp’da yozing: menejer tarifni tanlashga yordam beradi. Oldindan to‘lov (qolgani — oxirida), Kaspi Red yoki 0-0-12 bo‘lib to‘lash bilan boshlash mumkin."],
         ["Qo‘shimcha nusxa qancha turadi?", "Har bir keyingi bosma nusxa birinchisidan arzon: nusxalar sonini oshirganingizda narxi kalkulyatorda ko‘rinadi."],
         ["Yetkazib berish narxga kiradimi?", "Yo‘q, yetkazib berishni menejer shahar va tashuvchiga qarab alohida hisoblaydi. Almatidagi studiyadan o‘zingiz olib ketsangiz, bepul."],
       ],
-      cta: { title: "Yozishni boshlang — bu bepul", text: "Savollarga javob bering, surat qo‘shing va kitob maketini ko‘ring. Buyurtma berishga qaror qilgandagina to‘laysiz." },
+      cta: { title: "Kitobingiz uchun tarif tanlang", text: "O‘zingiz yozasiz, shaxsiy menejer bilan yoki muharrir kitobni siz uchun yozadi. Oldindan to‘lov, Kaspi Red yoki 0-0-12 bo‘lib to‘lash bilan boshlash mumkin." },
     },
     en: {
       label: "How much a book costs",
       h1: "How much a book costs:",
       accent: "price calculator",
       metaTitle: "How much a personal gift book costs — price calculator",
-      metaDescription: "Work out the price of a gift book: digital copy, hardcover, extra copies, gift wrapping and express printing. Current prices in tenge.",
-      teaser: "The total for a digital or printed book, extra copies and add-ons.",
-      lead: "Choose the format, the number of copies and any add-ons, and the calculator instantly shows the total in tenge. Writing the book is free: you pay when it is ready.",
+      metaDescription: "Work out the price of a gift book: Standard, Basic and Premium plans, extra copies and express printing. Current prices in tenge.",
+      teaser: "The total for a plan, extra copies and add-ons.",
+      lead: "Choose the plan, the number of copies and any add-ons, and the calculator instantly shows the total in tenge. Start with a prepayment, Kaspi Red or 0-0-12 instalments.",
       sections: [
         {
           heading: "What the price is made of",
           paragraphs: [
-            "The price depends on the format. The digital copy is a high-resolution PDF that reaches you right after payment. The hardcover book is a printed copy with a sewn block, and the PDF version comes as a gift.",
-            "If you need several copies — for a brother, a sister, a grandmother — each further printed book costs less than the first. You can add gift wrapping and express printing to a printed order.",
+            "The price depends on the plan. With Standard you write the book yourself with prompts, with Basic a personal manager helps, with Premium an editor writes the book for you from your story. Every plan includes a hardcover book, a gift box and the digital version.",
+            "If you need several copies — for a brother, a sister, a grandmother — each further book costs less than the first, and Premium already includes a second copy as a gift. You can add express printing to the order.",
           ],
         },
         {
@@ -126,12 +126,12 @@ export const skolkoStoitKniga: ToolDef = {
         },
       ],
       faq: [
-        ["How much does a gift book cost?", "The price depends on the format: the digital copy costs less, the printed hardcover more. The calculator above shows the exact amounts for your order — its prices are always up to date."],
-        ["Do I have to pay to start writing the book?", "No. Writing the book, adding photos and collecting letters is free. You pay when the book is ready and you place the order."],
+        ["How much does a gift book cost?", "The price depends on the plan: you write it yourself with prompts, with a personal manager, or an editor writes it for you. The calculator above shows the exact amounts for your order — its prices are always up to date."],
+        ["How do I start a book?", "Message us on WhatsApp: a manager will help you choose a plan. Start with a prepayment (the rest at the end), Kaspi Red or 0-0-12 instalments."],
         ["How much does an extra copy cost?", "Each further printed copy costs less than the first: you can see the price in the calculator as you increase the number of copies."],
         ["Is delivery included in the price?", "No, the manager calculates delivery separately, by city and carrier. Pick-up from our studio in Almaty is free."],
       ],
-      cta: { title: "Start writing — it’s free", text: "Answer the questions, add photos and look at the book’s layout. You only pay when you decide to order." },
+      cta: { title: "Choose a plan for your book", text: "Write it yourself, with a personal manager, or an editor writes the book for you. Start with a prepayment, Kaspi Red or 0-0-12 instalments." },
     },
   },
 };

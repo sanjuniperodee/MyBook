@@ -5,7 +5,7 @@ import { enCount } from "../../plural";
 export const landing: typeof ru = {
   meta: {
     title: "A personal book: a gift for someone you love, or the story of your own life",
-    description: "A book as a gift or about your own life: answer warm questions or write your own chapters, add photos and choose a cover — we print it as a hardcover. Writing is free, delivery across Kazakhstan.",
+    description: "A book as a gift or about your own life: answer warm questions or write your own chapters, add photos and choose a cover — we print it as a hardcover. Start with a prepayment, delivery across Kazakhstan.",
   },
   og: { subtitle: "Answer the questions — we’ll print the book", cover: "You Are My Everything" },
   hero: {
@@ -14,9 +14,9 @@ export const landing: typeof ru = {
     titleStart: "A book about the people closest to you,",
     titleAccent: "written by you",
     lead: "You answer warm questions and add photos — we lay it out and print a real hardcover book. For Mum, Dad, the person you love, or about your own life.",
-    cta: "Start writing for free",
+    cta: "Start your book",
     sample: "Flip through a sample",
-    bullets: ["Writing is free", "Pay when the book is ready", "An exact proof before printing", "Delivery across Kazakhstan"],
+    bullets: ["Write it yourself or an editor writes it", "Prepayment, Kaspi Red or 0-0-12", "An exact proof before printing", "Delivery across Kazakhstan"],
     /** Caption for the book on the first screen: a photo, the same one that is on its cover. */
     bookCaption: "Your photo on the cover",
     note: "and this one is yours",
@@ -118,8 +118,8 @@ export const landing: typeof ru = {
   testimonials: { title: "What our customers say" },
   pricing: {
     eyebrow: "Prices",
-    title: "Write for free — pay when the book is ready",
-    text: "No subscriptions. You pay only when you place the order.",
+    title: "Plans for your book",
+    text: "Start with a prepayment, Kaspi Red or 0-0-12 instalments.",
     extraCopy: (price: string) => `extra copy — ${price}`,
     instant: "no delivery, instantly",
     /** Header of the plans table. */
@@ -230,7 +230,7 @@ export const landing: typeof ru = {
   },
   /** Landing pages /kniga/<slug>: the shared frame (the pages’ own texts are in lib/content/landings.ts). */
   seoPage: {
-    priceNote: (price: string) => `Writing is free · pay when the book is ready · from ${price}`,
+    priceNote: (price: string) => `Plans from ${price} · prepayment, Kaspi Red or 0-0-12`,
     aboutEyebrow: "What the book will be about",
     aboutTitle: (n: number) => `${enCount(n, "question", "questions")} with prompts — here are a few`,
     aboutNote: "Any question can be rewritten, skipped, or you can add your own. Only your answers go into the book.",
@@ -246,7 +246,7 @@ export const landing: typeof ru = {
     create: "Create a book",
     faqTitle: "Questions",
     priceQ: "How much does a book cost?",
-    priceA: (min: string, hardcover: string) => `From ${min} for the digital copy, ${hardcover} for a hardcover. Writing is free — you pay when the book is ready.`,
+    priceA: (min: string, max: string) => `From ${min} to ${max}, depending on the plan: you write it yourself with prompts, with a personal manager, or an editor writes the book for you. Start with a prepayment, Kaspi Red or 0-0-12 instalments.`,
     more: "More gift ideas",
     allIdeas: "All gift ideas",
     home: "Home",

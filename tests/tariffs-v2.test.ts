@@ -121,3 +121,13 @@ describe("тарифы v2: что тариф даёт книге", () => {
     expect(bookEntitlements("standard").limits).toEqual({ pages: 60, photos: 25 });
   });
 });
+
+describe("тарифы v2: калькулятор на сайте", () => {
+  it("Премиум: два экземпляра в цене, третий — по цене допэкземпляра; у Стандарта — как раньше", async () => {
+    const { calcPrice } = await import("@/lib/tools/price");
+    const premium = { id: "premium", price: 49900, extraCopyPrice: 19000, printed: true, includedCopies: 2 };
+    expect(calcPrice(premium, 1, [], [])).toMatchObject({ copies: 2, extraCopies: 0, total: 49900 });
+    expect(calcPrice(premium, 3, [], [])).toMatchObject({ copies: 3, extraCopies: 19000, total: 68900 });
+    expect(calcPrice({ id: "standard", price: 30900, extraCopyPrice: 19000, printed: true }, 2, [], [])).toMatchObject({ total: 49900 });
+  });
+});
