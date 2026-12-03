@@ -10,10 +10,11 @@ import type { Book, BookLetter, BookQuestion } from "@/shared/infrastructure/db/
 import { coverPlaceOf, toEditorPhoto, type EditorBook, type EditorChapter, type EditorPhoto, type EditorPhotoRow, type EditorQuestion } from "./editor-model";
 import { normalizeMedia } from "./answer-media";
 import { shownCoverPhotos, type CoverSettings } from "./cover-photos";
+import { tocKey, type TocLines } from "./toc";
 import { coverPhotosOf, CUSTOM_KEY, questionTexts, type ChapterLike, type CoverPhotos, type LetterLike } from "./layout";
 
 /** Книга для модели: тема, язык, род; шаблон обложки и оборот — чтобы знать, какие снимки на них видны. */
-type ModelBook = Pick<Book, "theme" | "language" | "authorGender" | "recipientGender" | "coverPhotoId"> & Partial<CoverSettings>;
+type ModelBook = Pick<Book, "theme" | "language" | "authorGender" | "recipientGender" | "coverPhotoId"> & Partial<CoverSettings> & { tocLines?: TocLines | null };
 type ModelQuestion = Pick<BookQuestion, "id" | "chapter" | "prompt" | "hint" | "title" | "displayText" | "hideHeading" | "answer" | "questionKey"> & Partial<Pick<BookQuestion, "media" | "pageBreak">>;
 type ModelLetter = Pick<BookLetter, "id" | "authorName" | "relation" | "text">;
 
@@ -40,10 +41,12 @@ export function editorModel(book: ModelBook, rows: ModelQuestion[], chapters: re
   const outline = bookKind(book.theme) === "blank";
   const g = (s: string) => applyGender(s, book.authorGender, book.recipientGender);
   const own = new Map(chapters.map((c) => [c.key, c]));
+  // Глава темы, переименованная автором или менеджером (tocLines «c:<ключ>»), в редакторе — под тем же названием, что в книге.
+  const renamed = (key: string) => book.tocLines?.[tocKey.chapter(key)]?.title?.trim() || "";
   const titleOf = (key: string) => {
     const c = own.get(key);
     if (c) return c.title;
-    return outline ? "" : g(chapterTitle(theme, key, book.language));
+    return outline ? "" : renamed(key) || g(chapterTitle(theme, key, book.language));
   };
   const questions: EditorQuestion[] = rows.map((r) => {
     const t = questionTexts(r, book);

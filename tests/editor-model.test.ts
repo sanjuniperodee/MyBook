@@ -38,6 +38,16 @@ describe("editorModel", () => {
     expect(m.questions.some((q) => /[{}[\]|]/.test(q.chapterTitle + q.prompt + q.defaultTitle))).toBe(false);
   });
 
+  it("глава темы, переименованная в оглавлении (tocLines), в редакторе — под новым названием", () => {
+    const m = editorModel({ ...classic.book, tocLines: { "c:meet": { title: " Как мы встретились " }, "c:travel": { title: "  " } } }, classic.questions, classic.chapters, classic.photos);
+    const titleOf = (key: string) => m.chapters.find((c) => c.key === key)!.title;
+    expect(titleOf("meet")).toBe("Как мы встретились");
+    expect(m.questions.filter((q) => q.chapter === "meet").every((q) => q.chapterTitle === "Как мы встретились")).toBe(true);
+    // Пустое название — как в теме.
+    expect(titleOf("travel")).toBe(model.chapters.find((c) => c.key === "travel")!.title);
+    expect(titleOf("intro")).toBe(model.chapters.find((c) => c.key === "intro")!.title);
+  });
+
   it("свой заголовок автора важнее заголовка вопроса, скрытый заголовок — null", () => {
     const base = { hideHeading: false, displayText: null, defaultTitle: "Вопрос" };
     expect(editorHeading(base)).toBe("Вопрос");
