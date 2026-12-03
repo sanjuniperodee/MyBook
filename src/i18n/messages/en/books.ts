@@ -702,6 +702,15 @@ export const books: typeof ru = {
   tariff: {
     limitReached: "You have reached your plan’s limit. Contact your manager to upgrade.",
     noPlan: "This book has no plan yet. Contact your manager to choose a plan and order the book.",
+    title: (plan: string) => `${plan} plan`,
+    pages: "Content pages",
+    photos: "Photos",
+    of: (used: number, max: number) => `${used} of ${max}`,
+    unlimited: (used: number) => `${used}, no limit`,
+    contact: "Message your manager",
+    includes: "Included in the plan",
+    features: { aiWriter: "AI writing assistant", personalManager: "Personal manager", qr: "QR code: music or video in the book", ghostwriting: "An editor writes the book for you" },
+    wizard: { title: "Your manager starts a new book", text: "Message us on WhatsApp: we will help you choose a plan, and after the prepayment the book will appear in your account.", pick: "Which plan to start the book on", blankLocked: "Your own book is in the Premium plan" },
   },
   readiness: {
     pagesLimit: (pages: number, limit: number, plan: string) => `The book has about ${pages} content pages, while the ${plan} plan allows up to ${limit}. Shorten the text or contact your manager to upgrade.`,

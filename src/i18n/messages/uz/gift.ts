@@ -29,7 +29,9 @@ export const gift: typeof ru = {
     hints: {
       digital: "PDF-kitob — o‘sha kuniyoq sovg‘a qilish mumkin",
       hardcover: "Eng ommabop sovg‘a",
-      premium: "Dizayner qog‘ozi va sovg‘a qutisi",
+      standard: "Savollar bo‘yicha o‘zlari yozadi, 40 betgacha",
+      basic: "Eng ommabop: shaxsiy menejer, 120 betgacha",
+      premium: "Muharrir hikoya asosida yozadi, +1 nusxa",
     },
     planNote: "Bosma kitobni yetkazib berish kerak bo‘lsa, uning to‘lovini oluvchi buyurtma berganda qiladi. Sertifikat bir yil amal qiladi.",
     step2: "Kimga va kimdan",

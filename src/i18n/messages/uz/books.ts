@@ -702,6 +702,15 @@ export const books: typeof ru = {
   tariff: {
     limitReached: "Tarif chegarasiga yetdingiz. Paketni kengaytirish uchun menejerga murojaat qiling.",
     noPlan: "Kitobning hozircha tarifi yo‘q. Tarifni tanlash va kitobga buyurtma berish uchun menejerga murojaat qiling.",
+    title: (plan: string) => `«${plan}» tarifi`,
+    pages: "Mazmunli betlar",
+    photos: "Foto",
+    of: (used: number, max: number) => `${used} / ${max}`,
+    unlimited: (used: number) => `${used}, cheklovsiz`,
+    contact: "Menejerga yozish",
+    includes: "Tarifga kiradi",
+    features: { aiWriter: "Matn bo‘yicha SI-yordamchi", personalManager: "Shaxsiy menejer", qr: "QR-kod: kitobda musiqa yoki video", ghostwriting: "Muharrir kitobni siz uchun yozadi" },
+    wizard: { title: "Yangi kitobni menejer boshlaydi", text: "Bizga WhatsApp’da yozing: tarifni tanlashga yordam beramiz, oldindan to‘lovdan so‘ng kitob kabinetda paydo bo‘ladi.", pick: "Kitobni qaysi tarif bo‘yicha boshlash", blankLocked: "O‘z kitobingiz — «Premium» tarifida" },
   },
   readiness: {
     pagesLimit: (pages: number, limit: number, plan: string) => `Kitobda taxminan ${pages} mazmunli bet bor, «${plan}» tarifida esa ${limit} tagacha. Matnni qisqartiring yoki paketni kengaytirish uchun menejerga murojaat qiling.`,

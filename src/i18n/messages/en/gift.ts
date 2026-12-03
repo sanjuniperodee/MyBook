@@ -29,7 +29,9 @@ export const gift: typeof ru = {
     hints: {
       digital: "A PDF book: you can give it the same day",
       hardcover: "The most popular gift",
-      premium: "Designer paper and a gift box",
+      standard: "They write it themselves from prompts, up to 40 pages",
+      basic: "Most popular: personal manager, up to 120 pages",
+      premium: "An editor writes it from their story, +1 extra copy",
     },
     planNote: "The recipient pays for delivery of the printed book when they order, if they need it. The certificate is valid for a year.",
     step2: "To whom and from whom",

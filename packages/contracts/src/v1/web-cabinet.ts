@@ -218,6 +218,8 @@ export const WebBookCreateBody = z
     title: z.string().max(80).optional(),
     occasion: z.string().optional(),
     occasionDate: z.string().optional(),
+    /** Тарифы v2: по какому праву начать книгу (у клиента их несколько); нет — самое раннее подходящее. */
+    entitlementId: z.string().uuid().optional(),
   })
   .register(schemas, { id: "WebBookCreateBody" });
 
