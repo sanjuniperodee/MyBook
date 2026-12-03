@@ -1,4 +1,4 @@
-import { bookPlanLock } from "@/shared/domain/entitlements";
+import { bookPlanLock, legacyBookPlans } from "@/shared/domain/entitlements";
 import type { Actor, Clock, UnitOfWork } from "@/shared/application";
 import { NotFoundError } from "@/shared/domain";
 import type { OrderStatus } from "@/shared/domain/orders";
@@ -132,7 +132,10 @@ export class OrdersService {
       const lockedPlan = bookPlan ?? terms.lockedPlan;
       // Скрытый тариф продаётся только по договорённости (deals-d17): клиент выбрал его, а его скрыли, пока оформлял, —
       // ошибка, а не молчаливая подмена другим тарифом за другие деньги.
-      if (getPlan(plan)?.hidden && plan !== lockedPlan) throw new OrderingError("planUnavailable");
+      // Книга на прежнем тарифе — только прежние тарифы (и снятые с продажи): условия, на которых клиент платил.
+      const legacy = legacyBookPlans(book.plan);
+      if (legacy && !legacy.includes(plan)) throw new OrderingError("planUnavailable");
+      if (getPlan(plan)?.hidden && plan !== lockedPlan && !legacy) throw new OrderingError("planUnavailable");
       return Order.place(
         {
           ...identity,

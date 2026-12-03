@@ -155,12 +155,12 @@ export class MemGifts implements GiftCardRepository {
 
 export class MemBooks implements BookGateway {
   /** fp — отпечаток печати книги сейчас (по умолчанию fp-<id>): правка книги в тесте — смена fp. */
-  books = new Map<string, { userId: string; status: "draft" | "ordered"; blocking: string | null; fp?: string }>();
+  books = new Map<string, { userId: string; status: "draft" | "ordered"; blocking: string | null; fp?: string; plan?: string | null }>();
   snapshot = () => new Map([...this.books].map(([k, v]) => [k, { ...v }]));
   restore = (s: unknown) => (this.books = s as typeof this.books);
   async checkoutInfo(bookId: string, userId: string) {
     const b = this.books.get(bookId);
-    return b && b.userId === userId ? { status: b.status, blockingIssue: b.blocking, estimatedPages: 64 } : null;
+    return b && b.userId === userId ? { status: b.status, blockingIssue: b.blocking, estimatedPages: 64, plan: b.plan ?? null } : null;
   }
   async lockForOrder(bookId: string) {
     const b = this.books.get(bookId);

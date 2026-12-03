@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { applyCatalog, tariffsLaunched } from "@/config/site";
 import { BooksService, EntitlementsService, PhotosService } from "@/modules/authoring/application";
 import { AuthoringError, checkReadiness, type BookStats } from "@/modules/authoring/domain";
-import { bookPlanLock } from "@/shared/domain/entitlements";
+import { bookPlanLock, legacyBookPlans } from "@/shared/domain/entitlements";
+import { setup as setupOrdering } from "./doubles/ordering";
 import { FakeUow, MemBooks, MemEntitlements, MemFiles, MemPhotos, ids, images, noChapters, noQuestions, now, owner, startBook, themes } from "./doubles/authoring";
 
 const LAUNCH = { plans: { standard: { hidden: false }, basic: { hidden: false }, premium: { hidden: false } } };
@@ -172,9 +173,35 @@ describe("тарифы v2: заказ", () => {
     expect(errors(null)).toEqual(["У книги нет тарифа — свяжитесь с менеджером, чтобы оформить заказ."]);
   });
 
+  it("книга на прежнем тарифе: после запуска заказ — только по прежним тарифам, даже снятым с продажи", () => {
+    applyCatalog({ plans: { ...LAUNCH.plans, hardcover: { hidden: true }, digital: { hidden: true } } });
+    expect(legacyBookPlans("hardcover")).toEqual(["digital", "hardcover"]);
+    expect(legacyBookPlans("standard")).toBeNull();
+    expect(legacyBookPlans(null)).toBeNull();
+  });
+
   it("новый тариф книги закрепляет тариф заказа, прежний — нет", () => {
     expect(bookPlanLock("premium")).toBe("premium");
     expect(bookPlanLock("hardcover")).toBeNull();
     expect(bookPlanLock(null)).toBeNull();
+  });
+});
+
+describe("тарифы v2: заказ после запуска", () => {
+  it("оплатил по старым условиям (книга на «Твёрдой обложке»), договорённости в сделке нет: заказ — только на прежнем тарифе", async () => {
+    applyCatalog({ plans: { ...LAUNCH.plans, hardcover: { hidden: true }, digital: { hidden: true } } });
+    const s = setupOrdering();
+    s.books.books.get("book-1")!.plan = "hardcover";
+    await expect(s.place({ plan: "standard" })).rejects.toMatchObject({ code: "planUnavailable" });
+    const o = await s.place({ plan: "hardcover" });
+    expect(o.snapshot()).toMatchObject({ plan: "hardcover", price: { itemsAmount: 30000 } });
+  });
+
+  it("книга на новом тарифе: заказ на нём, что бы ни прислала форма", async () => {
+    applyCatalog(LAUNCH);
+    const s = setupOrdering();
+    s.books.books.get("book-1")!.plan = "basic";
+    const o = await s.place({ plan: "hardcover" });
+    expect(o.snapshot()).toMatchObject({ plan: "basic", price: { itemsAmount: 34900 } });
   });
 });

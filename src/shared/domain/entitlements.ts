@@ -1,4 +1,4 @@
-import { getPlan, LEGACY_FEATURES, UNLIMITED_LIMITS, type PlanFeatures, type PlanId, type PlanLimits } from "@/config/site";
+import { getPlan, getPlans, LEGACY_FEATURES, UNLIMITED_LIMITS, type PlanFeatures, type PlanId, type PlanLimits } from "@/config/site";
 import type { BookKind } from "@/lib/content/kinds";
 
 /**
@@ -46,4 +46,12 @@ export const canAddPhoto = (e: Pick<BookEntitlements, "limits">, photos: number,
 export function bookPlanLock(plan: string | null | undefined): PlanId | null {
   const p = plan ? getPlan(plan) : undefined;
   return p && !p.legacy ? p.id : null;
+}
+
+/**
+ * Книга на прежнем тарифе (hardcover, digital — куплена до тарифов v2): заказ — только по прежним тарифам, даже снятым с
+ * продажи, по их цене или договорённости. Иначе после запуска клиент, оплативший по старым условиям, увидел бы новые тарифы.
+ */
+export function legacyBookPlans(plan: string | null | undefined): PlanId[] | null {
+  return plan && getPlan(plan)?.legacy ? getPlans().filter((p) => p.legacy).map((p) => p.id) : null;
 }

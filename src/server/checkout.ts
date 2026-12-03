@@ -23,7 +23,7 @@ import type { getAccessibleBook } from "@/server/books";
 type Book = Awaited<ReturnType<typeof getAccessibleBook>>;
 import { checkoutSchema, type CheckoutInput } from "@/lib/book/checkout-schema";
 
-import { bookPlanLock } from "@/shared/domain/entitlements";
+import { bookPlanLock, legacyBookPlans } from "@/shared/domain/entitlements";
 
 export { checkoutSchema, type CheckoutInput };
 
@@ -88,7 +88,9 @@ export async function checkoutModel(book: Book, user: { id: string; name: string
   // Тарифы v2: новый тариф книги закреплён (выбора нет), иначе — тариф договорённости или все продающиеся.
   const bookPlan = bookPlanLock(book.plan);
   const fixedPlan = bookPlan ?? agreement?.plan ?? null;
-  const plans = fixedPlan ? getPlans().filter((p) => p.id === fixedPlan) : getVisiblePlans();
+  // Книга на прежнем тарифе (оплачена до тарифов v2) — прежние тарифы, даже снятые с продажи.
+  const legacy = legacyBookPlans(book.plan);
+  const plans = fixedPlan ? getPlans().filter((p) => p.id === fixedPlan) : legacy ? getPlans().filter((p) => legacy.includes(p.id)) : getVisiblePlans();
   const gifts = agreement?.gifts ?? [];
   const occasion = getOccasion(book.occasion);
   return {
@@ -133,7 +135,9 @@ export async function checkoutQuote(book: Book, userId: string, input: { plan: s
   await ensureCatalog();
   const t = m.checkout;
   const c = m.common;
-  const plan = getPlan(bookPlanLock(book.plan) ?? input.plan) ?? getVisiblePlans()[0];
+  const legacy = legacyBookPlans(book.plan);
+  const asked = bookPlanLock(book.plan) ?? input.plan;
+  const plan = getPlan(legacy && !legacy.includes(asked as PlanId) ? legacy.includes("hardcover") ? "hardcover" : legacy[0] : asked) ?? getVisiblePlans()[0];
   const agreement = await agreementOf(book);
   const promo = input.promoCode ? await container().ordering.promos.check(input.promoCode, userId) : null;
   const discount = promo?.ok ? { kind: promo.promo.kind, value: promo.promo.value } : null;
