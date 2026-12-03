@@ -3,9 +3,9 @@ import { getPlan } from "@/config/site";
 
 /**
  * Право на книгу (тарифы v2, docs/features/tariffs-v2.md §2): оплаченная возможность начать одну книгу на тарифе.
- * Выдают оплата счёта сделки (invoice), менеджер (manager), активация сертификата (gift), перенос до тарифов v2 (legacy).
+ * Выдают оплата счёта сделки (invoice), другая оплата по сделке — вручную, Kaspi (payment), менеджер (manager), активация сертификата (gift), перенос до тарифов v2 (legacy).
  */
-export type EntitlementSource = "invoice" | "manager" | "gift" | "legacy";
+export type EntitlementSource = "invoice" | "payment" | "manager" | "gift" | "legacy";
 
 export interface Entitlement {
   id: string;

@@ -76,7 +76,7 @@ export const kakZapisatVospominaniyaBabushki: Article = {
           heading: "Как оформить в книгу",
           paragraphs: [
             "Записи легко потеряются в папке на телефоне. Книга собирает их в одно целое: рассказы по главам, фотографии, подписи, которые можно передать детям и внукам.",
-            "Книгу о жизни можно написать бесплатно: вы отвечаете на вопросы и добавляете фото. Готовую мы печатаем в твёрдом переплёте и доставляем по Казахстану; электронная версия доступна сразу после оплаты.",
+            "В книге о жизни вы отвечаете на вопросы и добавляете фото — или в тарифе «Премиум» её по вашему рассказу напишет редактор. Готовую мы печатаем в твёрдом переплёте и доставляем по Казахстану; электронная версия доступна сразу после оплаты.",
           ],
         },
       ],
@@ -85,7 +85,7 @@ export const kakZapisatVospominaniyaBabushki: Article = {
         ["Сколько времени нужно, чтобы записать воспоминания?", "Зависит от человека и желания: обычно хватает нескольких встреч по 30–40 минут. Не торопитесь, лучше вернуться к разговору позже."],
         ["Что делать, если рассказчик путает даты?", "Не перебивайте в момент рассказа. Позже проверьте даты по документам, фотографиям или у других родственников, а в книге отметьте, если точная дата неизвестна."],
       ],
-      cta: { title: "Книга о жизни близкого человека", text: "Отвечайте на вопросы, добавляйте фото — мы сверстаем и напечатаем книгу. Писать можно бесплатно." },
+      cta: { title: "Книга о жизни близкого человека", text: "Отвечайте на вопросы, добавляйте фото — мы сверстаем и напечатаем книгу. Начать можно с предоплаты." },
     },
     kk: {
       title: "Әже мен атаның естеліктерін қалай жазып алуға болады: сұрақтар мен жоспар",
@@ -155,7 +155,7 @@ export const kakZapisatVospominaniyaBabushki: Article = {
           heading: "Кітап етіп қалай рәсімдеуге болады",
           paragraphs: [
             "Жазбалар телефондағы қапшықта оңай жоғалады. Кітап оларды бір тұтас етеді: әңгімелер тараулар бойынша, суреттер, қол қоюлар, балалары мен немерелеріне беруге болатын.",
-            "Өмір туралы кітапты тегін жазуға болады: сұрақтарға жауап беріп, сурет қосасыз. Дайын кітапты қатты мұқабада басып, Қазақстан бойынша жеткіземіз; электрондық нұсқасы төлемнен кейін бірден қолжетімді.",
+            "Өмір туралы кітапта сұрақтарға жауап беріп, сурет қосасыз — ал «Премиум» тарифінде оны сіздің әңгімеңіз бойынша редактор жазады. Дайын кітапты қатты мұқабада басып, Қазақстан бойынша жеткіземіз; электрондық нұсқасы төлемнен кейін бірден қолжетімді.",
           ],
         },
       ],
@@ -164,7 +164,7 @@ export const kakZapisatVospominaniyaBabushki: Article = {
         ["Естеліктерді жазып алуға қанша уақыт керек?", "Адамға және ниетке байланысты: әдетте 30–40 минуттық бірнеше кездесу жеткілікті. Асықпаңыз, әңгімеге кейінірек қайта оралған дұрыс."],
         ["Әңгімеші даталарды шатастырса, не істеу керек?", "Әңгіме кезінде бөлмеңіз. Кейін даталарды құжаттардан, суреттерден немесе басқа туыстардан тексеріңіз, ал кітапта нақты дата белгісіз болса, соны атап өтіңіз."],
       ],
-      cta: { title: "Жақын адамның өмірі туралы кітап", text: "Сұрақтарға жауап беріп, сурет қосыңыз — біз кітапты беттеп, басып шығарамыз. Жазу тегін." },
+      cta: { title: "Жақын адамның өмірі туралы кітап", text: "Сұрақтарға жауап беріп, сурет қосыңыз — біз кітапты беттеп, басып шығарамыз. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       title: "Buvi yoki bobo xotiralarini qanday yozib olish mumkin: savollar va reja",
@@ -234,7 +234,7 @@ export const kakZapisatVospominaniyaBabushki: Article = {
           heading: "Kitob qilib qanday bezash mumkin",
           paragraphs: [
             "Yozuvlar telefondagi papkada oson yo‘qolib ketadi. Kitob ularni yagona butunga jamlaydi: hikoyalar boblar bo‘yicha, suratlar, izohlar — farzandlar va nevaralarga topshirish mumkin bo‘lgan holda.",
-            "Hayot haqidagi kitobni bepul yozish mumkin: siz savollarga javob berasiz va suratlar qo‘shasiz. Tayyor kitobni qattiq muqovada bosib, Qozog‘iston bo‘ylab yetkazib beramiz; elektron nusxasi to‘lovdan keyin darhol mavjud.",
+            "Hayot haqidagi kitobda siz savollarga javob berasiz va suratlar qo‘shasiz — «Premium» tarifida esa uni hikoyangiz asosida muharrir yozadi. Tayyor kitobni qattiq muqovada bosib, Qozog‘iston bo‘ylab yetkazib beramiz; elektron nusxasi to‘lovdan keyin darhol mavjud.",
           ],
         },
       ],
@@ -243,7 +243,7 @@ export const kakZapisatVospominaniyaBabushki: Article = {
         ["Xotiralarni yozib olishga qancha vaqt kerak?", "Odamga va xohishga bog‘liq: odatda 30–40 daqiqalik bir necha uchrashuv yetarli. Shoshilmang, suhbatga keyinroq qaytgan yaxshiroq."],
         ["Hikoyachi sanalarni adashtirsa, nima qilish kerak?", "Hikoya paytida gapini bo‘lmang. Keyinroq sanalarni hujjatlar, suratlar yoki boshqa qarindoshlardan tekshiring, kitobda esa aniq sana noma’lum bo‘lsa, shuni qayd eting."],
       ],
-      cta: { title: "Yaqin kishining hayoti haqidagi kitob", text: "Savollarga javob bering, suratlar qo‘shing — kitobni biz maketlab, bosib chiqaramiz. Yozish bepul." },
+      cta: { title: "Yaqin kishining hayoti haqidagi kitob", text: "Savollarga javob bering, suratlar qo‘shing — kitobni biz maketlab, bosib chiqaramiz. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       title: "How to record your grandmother’s or grandfather’s memories: questions and a plan",
@@ -313,7 +313,7 @@ export const kakZapisatVospominaniyaBabushki: Article = {
           heading: "How to turn it into a book",
           paragraphs: [
             "Recordings are easily lost in a folder on your phone. A book brings them together: stories in chapters, photographs and captions that you can pass on to your children and grandchildren.",
-            "You can write a book about a life for free: you answer the questions and add photos. We print the finished book in a hardcover and deliver it across Kazakhstan; the digital copy is available right after payment.",
+            "In a book about a life you answer the questions and add photos — or with the Premium plan an editor writes it from your story. We print the finished book in a hardcover and deliver it across Kazakhstan; the digital copy is available right after payment.",
           ],
         },
       ],
@@ -322,7 +322,7 @@ export const kakZapisatVospominaniyaBabushki: Article = {
         ["How long does it take to record someone’s memories?", "It depends on the person and their willingness: a few meetings of 30–40 minutes are usually enough. Don’t rush; it is better to come back to the conversation later."],
         ["What should I do if the storyteller mixes up dates?", "Don’t interrupt while they are telling the story. Later, check the dates against documents, photographs or other relatives, and in the book note when the exact date is unknown."],
       ],
-      cta: { title: "A book about a loved one’s life", text: "Answer the questions and add photos — we will lay out and print the book. Writing is free." },
+      cta: { title: "A book about a loved one’s life", text: "Answer the questions and add photos — we will lay out and print the book. You can start with a prepayment." },
     },
   },
 };

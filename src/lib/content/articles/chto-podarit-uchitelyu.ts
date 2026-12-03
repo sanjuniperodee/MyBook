@@ -64,7 +64,7 @@ export const chtoPodaritUchitelyu: Article = {
           heading: "Идеи для бюджета и для души",
           paragraphs: [
             "Хороший подарок учителю часто стоит недорого и берёт вниманием. Попросите детей нарисовать открытку, соберите слова благодарности от всего класса, запишите короткое видео. Такие вещи учитель хранит годами.",
-            "Если хочется чего-то особенного, подойдёт книга-благодарность: каждый ученик пишет несколько строк о том, чему научил учитель и что запомнилось, добавляются фотографии класса. Книгу можно написать бесплатно; готовую мы печатаем в твёрдом переплёте и доставляем по Казахстану, электронная версия доступна сразу после оплаты.",
+            "Если хочется чего-то особенного, подойдёт книга-благодарность: каждый ученик пишет несколько строк о том, чему научил учитель и что запомнилось, добавляются фотографии класса. Тариф выбираете с менеджером; готовую книгу мы печатаем в твёрдом переплёте и доставляем по Казахстану, электронная версия входит в любой тариф.",
           ],
         },
       ],
@@ -73,7 +73,7 @@ export const chtoPodaritUchitelyu: Article = {
         ["Что подарить учителю, если нет денег?", "Письмо или открытка с искренними словами и рисунками детей — самый ценный подарок. Можно записать видео от класса."],
         ["Что подарить классному руководителю на выпускной?", "Фотоальбом с общими снимками, видео от выпускников или книгу-благодарность от всего класса, в которой каждый напишет несколько тёплых слов."],
       ],
-      cta: { title: "Книга-благодарность от класса", text: "Каждый ученик отвечает на несколько вопросов, мы собираем всё в одну книгу. Писать можно бесплатно." },
+      cta: { title: "Книга-благодарность от класса", text: "Каждый ученик отвечает на несколько вопросов, мы собираем всё в одну книгу. Начать можно с предоплаты." },
     },
     kk: {
       title: "Мұғалімге не сыйлау керек: Ұстаздар күні, 8 наурыз және мектеп бітіру кеші",
@@ -132,7 +132,7 @@ export const chtoPodaritUchitelyu: Article = {
           heading: "Бюджетке және жанға арналған идеялар",
           paragraphs: [
             "Мұғалімге жақсы сыйлық көбіне арзан болады әрі көңіл бөлуімен жеңеді. Балалардан ашықхат салдырыңыз, бүкіл сыныптың алғыс сөздерін жинаңыз, қысқа бейне жазыңыз. Мұндай нәрсені мұғалім жылдар бойы сақтайды.",
-            "Ерекше нәрсе қаласаңыз, алғыс кітабы жарайды: әр оқушы мұғалімнің не үйреткені және нені есте сақтағаны туралы бірнеше жол жазады, сынып суреттері қосылады. Кітапты тегін жазуға болады; дайын кітапты қатты мұқабада басып, Қазақстан бойынша жеткіземіз, электрондық нұсқасы төлемнен кейін бірден қолжетімді.",
+            "Ерекше нәрсе қаласаңыз, алғыс кітабы жарайды: әр оқушы мұғалімнің не үйреткені және нені есте сақтағаны туралы бірнеше жол жазады, сынып суреттері қосылады. Тарифті менеджермен таңдайсыз; дайын кітапты қатты мұқабада басып, Қазақстан бойынша жеткіземіз, электрондық нұсқасы кез келген тарифке кіреді.",
           ],
         },
       ],
@@ -141,7 +141,7 @@ export const chtoPodaritUchitelyu: Article = {
         ["Ақша болмаса, мұғалімге не сыйлау керек?", "Балалардың суреттері бар шынайы сөзді хат немесе ашықхат — ең құнды сыйлық. Сыныптан бейне жазуға болады."],
         ["Сынып жетекшісіне мектеп бітіру кешінде не сыйлау керек?", "Ортақ суреттері бар фотоальбом, түлектерден бейне немесе әркім бірнеше жылы сөз жазатын бүкіл сыныптан алғыс кітабы."],
       ],
-      cta: { title: "Сыныптан алғыс кітабы", text: "Әр оқушы бірнеше сұраққа жауап береді, біз бәрін бір кітапқа жинаймыз. Жазу тегін." },
+      cta: { title: "Сыныптан алғыс кітабы", text: "Әр оқушы бірнеше сұраққа жауап береді, біз бәрін бір кітапқа жинаймыз. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       title: "Ustozga nima sovg‘a qilish mumkin: Ustozlar kuni, 8-mart va bitiruv kechasi uchun",
@@ -200,7 +200,7 @@ export const chtoPodaritUchitelyu: Article = {
           heading: "Byudjet va qalb uchun g‘oyalar",
           paragraphs: [
             "Ustozga yaxshi sovg‘a ko‘pincha arzon turadi va e’tibori bilan yuragingizni egallaydi. Bolalardan tabriknoma chizishni so‘rang, butun sinfdan minnatdorchilik so‘zlarini yig‘ing, qisqa video yozib oling. Bunday narsalarni ustoz yillar davomida saqlaydi.",
-            "Alohida narsa istasangiz, minnatdorchilik kitobi mos keladi: har bir o‘quvchi ustoz unga nimani o‘rgatgani va nima esda qolgani haqida bir necha satr yozadi, sinf suratlari qo‘shiladi. Kitobni bepul yozish mumkin; tayyorini qattiq muqovada bosib, Qozog‘iston bo‘ylab yetkazib beramiz, elektron nusxa to‘lovdan keyin darhol mavjud.",
+            "Alohida narsa istasangiz, minnatdorchilik kitobi mos keladi: har bir o‘quvchi ustoz unga nimani o‘rgatgani va nima esda qolgani haqida bir necha satr yozadi, sinf suratlari qo‘shiladi. Tarifni menejer bilan tanlaysiz; tayyor kitobni qattiq muqovada bosib, Qozog‘iston bo‘ylab yetkazib beramiz, elektron nusxa har qanday tarifga kiradi.",
           ],
         },
       ],
@@ -209,7 +209,7 @@ export const chtoPodaritUchitelyu: Article = {
         ["Pulim bo‘lmasa, ustozga nima sovg‘a qilaman?", "Bolalarning samimiy so‘zlari va rasmlari bilan xat yoki tabriknoma — eng qimmatli sovg‘a. Sinfdan video yozib olish mumkin."],
         ["Bitiruv kechasida sinf rahbariga nima sovg‘a qilaman?", "Umumiy suratlar solingan fotoalbom, bitiruvchilardan video yoki butun sinfdan minnatdorchilik kitobi, unda har kim bir necha iliq so‘z yozadi."],
       ],
-      cta: { title: "Sinfdan minnatdorchilik kitobi", text: "Har bir o‘quvchi bir nechta savolga javob beradi, hammasini biz bitta kitobga jamlaymiz. Yozish bepul." },
+      cta: { title: "Sinfdan minnatdorchilik kitobi", text: "Har bir o‘quvchi bir nechta savolga javob beradi, hammasini biz bitta kitobga jamlaymiz. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       title: "What to give a teacher: for Teachers’ Day, 8 March and graduation",
@@ -268,7 +268,7 @@ export const chtoPodaritUchitelyu: Article = {
           heading: "Ideas for a budget and for the soul",
           paragraphs: [
             "A good gift for a teacher often costs little and wins through thoughtfulness. Ask the children to draw a card, collect words of thanks from the whole class, record a short video. Teachers keep things like this for years.",
-            "If you want something special, a thank-you book is a good choice: each pupil writes a few lines about what the teacher taught them and what they remember, and photos of the class are added. You can write the book for free; we print the finished book as a hardcover and deliver it across Kazakhstan, and the digital copy is available right after payment.",
+            "If you want something special, a thank-you book is a good choice: each pupil writes a few lines about what the teacher taught them and what they remember, and photos of the class are added. You choose a plan with a manager; we print the finished book as a hardcover and deliver it across Kazakhstan, and the digital copy comes with every plan.",
           ],
         },
       ],
@@ -277,7 +277,7 @@ export const chtoPodaritUchitelyu: Article = {
         ["What should I give a teacher if money is tight?", "A letter or a card with sincere words and the children’s drawings is the most valuable gift. You can also record a video from the class."],
         ["What should I give the class teacher for graduation?", "A photo album with group photos, a video from the graduates or a thank-you book from the whole class in which everyone writes a few warm words."],
       ],
-      cta: { title: "A thank-you book from the class", text: "Each pupil answers a few questions, and we put everything together in one book. Writing is free." },
+      cta: { title: "A thank-you book from the class", text: "Each pupil answers a few questions, and we put everything together in one book. You can start with a prepayment." },
     },
   },
 };

@@ -35,7 +35,7 @@ export const voprosyDlyaRazgovora: ToolDef = {
         ["Откуда взяты вопросы?", "Для мамы, папы, любимого человека и друга мы написали их специально для живого разговора, а вопросы бабушкам и дедушкам взяты из банка вопросов книги о жизни. Решите оформить ответы в книгу — в редакторе вас ждёт гораздо больше вопросов."],
         ["Можно ли распечатать вопросы?", "Да. Нажмите «10 случайных вопросов», затем «Распечатать» — получится лист, который можно взять с собой на встречу."],
       ],
-      cta: { title: "Соберите ответы в книгу", text: "Каждый ответ станет страницей. Добавьте фотографии, письма родных и выберите обложку — мы сверстаем и напечатаем книгу. Писать можно бесплатно." },
+      cta: { title: "Соберите ответы в книгу", text: "Каждый ответ станет страницей. Добавьте фотографии, письма родных и выберите обложку — мы сверстаем и напечатаем книгу. Начать можно с предоплаты." },
     },
     kk: {
       label: "Әңгімеге арналған сұрақтар",
@@ -66,7 +66,7 @@ export const voprosyDlyaRazgovora: ToolDef = {
         ["Сұрақтар қайдан алынған?", "Ана, әке, сүйікті адам және дос үшін оларды тікелей әңгімеге арнап жаздық, ал әжелер мен аталарға арналған сұрақтар өмір туралы кітаптың сұрақтар банкінен алынған. Жауаптарды кітапқа рәсімдеуге шешім қабылдасаңыз, редакторда әлдеқайда көп сұрақ күтіп тұр."],
         ["Сұрақтарды басып шығаруға бола ма?", "Иә. «10 кездейсоқ сұрақ» батырмасын басып, содан кейін «Басып шығару» таңдаңыз — кездесуге ала кететін парақ шығады."],
       ],
-      cta: { title: "Жауаптарды кітапқа жинаңыз", text: "Әр жауап бір бет болады. Суреттер мен туыстардың хаттарын қосып, мұқаба таңдаңыз — біз кітапты беттеп, басып шығарамыз. Жазу тегін." },
+      cta: { title: "Жауаптарды кітапқа жинаңыз", text: "Әр жауап бір бет болады. Суреттер мен туыстардың хаттарын қосып, мұқаба таңдаңыз — біз кітапты беттеп, басып шығарамыз. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       label: "Suhbat uchun savollar",
@@ -97,7 +97,7 @@ export const voprosyDlyaRazgovora: ToolDef = {
         ["Savollar qayerdan olingan?", "Ona, ota, sevgan inson va do‘st uchun ularni jonli suhbat uchun maxsus yozganmiz, buvi va bobolarga savollar esa hayot haqidagi kitobning savollar bankidan olingan. Javoblarni kitobga aylantirishga qaror qilsangiz, muharrirda sizni yana ko‘p savollar kutadi."],
         ["Savollarni chop etish mumkinmi?", "Ha. «10 ta tasodifiy savol»ni bosing, so‘ng «Chop etish»ni bosing — uchrashuvga o‘zingiz bilan olib borish mumkin bo‘lgan varaq hosil bo‘ladi."],
       ],
-      cta: { title: "Javoblarni kitobga yig‘ing", text: "Har bir javob bitta sahifaga aylanadi. Suratlar va yaqinlar xatlarini qo‘shing, muqovani tanlang — kitobni biz maketlab, bosamiz. Yozish bepul." },
+      cta: { title: "Javoblarni kitobga yig‘ing", text: "Har bir javob bitta sahifaga aylanadi. Suratlar va yaqinlar xatlarini qo‘shing, muqovani tanlang — kitobni biz maketlab, bosamiz. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       label: "Conversation questions",
@@ -128,7 +128,7 @@ export const voprosyDlyaRazgovora: ToolDef = {
         ["Where do the questions come from?", "For Mum, Dad, your partner and a friend we wrote them specially for a live conversation, while the questions for grandmothers and grandfathers come from the question bank of the life-story book. If you decide to turn the answers into a book, many more questions are waiting for you in the editor."],
         ["Can I print the questions?", "Yes. Press “10 random questions”, then “Print” — you get a sheet you can take with you to a meeting."],
       ],
-      cta: { title: "Turn the answers into a book", text: "Each answer becomes a page. Add photos, letters from relatives and choose a cover — we will lay out and print the book. Writing is free." },
+      cta: { title: "Turn the answers into a book", text: "Each answer becomes a page. Add photos, letters from relatives and choose a cover — we will lay out and print the book. You can start with a prepayment." },
     },
   },
 };

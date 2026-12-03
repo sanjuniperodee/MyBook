@@ -780,7 +780,8 @@ export async function dealBooksAction(dealId: string) {
     clientId: deal.clientId,
     entitlements: rows.map((e, i) => {
       const limits = bookEntitlements(e.plan).limits;
-      return { id: e.id, plan: e.plan, planName: entitlementPlanName(e.plan), source: e.source, note: e.note, createdAt: e.createdAt.toISOString(), usedAt: e.usedAt?.toISOString() ?? null, revokedAt: e.revokedAt?.toISOString() ?? null, limits, book: books[i] };
+      // Права, выданные до отдельного источника «payment», — invoice без счёта: это оплата по сделке.
+      return { id: e.id, plan: e.plan, planName: entitlementPlanName(e.plan), source: e.source === "invoice" && !e.invoiceId ? ("payment" as const) : e.source, note: e.note, createdAt: e.createdAt.toISOString(), usedAt: e.usedAt?.toISOString() ?? null, revokedAt: e.revokedAt?.toISOString() ?? null, limits, book: books[i] };
     }),
     drafts: titles,
     plans: getPlans().map((p) => ({ id: p.id, name: entitlementPlanName(p.id), legacy: !!p.legacy, hidden: !!p.hidden })),

@@ -37,7 +37,7 @@ export const testMama: ToolDef = {
         ["Что делать, если я знаю мало?", "Это нормально и поправимо. Выберите несколько вопросов из итогового списка и задайте маме. Для большинства родителей такой разговор — приятный сюрприз."],
         ["Как сохранить мамины истории?", "Записывайте ответы или собирайте их в книгу: вы отвечаете на вопросы о маме, добавляете фото и получаете книгу в твёрдой обложке или в электронном виде."],
       ],
-      cta: { title: "Узнайте о маме больше — и сохраните это", text: "В книге о маме вы ответите на вопросы о её детстве, мечтах и уроках, добавите фотографии и письма родных. Писать можно бесплатно." },
+      cta: { title: "Узнайте о маме больше — и сохраните это", text: "В книге о маме вы ответите на вопросы о её детстве, мечтах и уроках, добавите фотографии и письма родных. Начать можно с предоплаты." },
     },
     kk: {
       label: "Тест: анаңызды білесіз бе",
@@ -68,7 +68,7 @@ export const testMama: ToolDef = {
         ["Аз білсем не істеу керек?", "Бұл қалыпты және түзетуге болады. Қорытынды тізімнен бірнеше сұрақты таңдап, анаңыздан сұраңыз. Көптеген ата-аналар үшін мұндай әңгіме — жағымды тосын сый."],
         ["Ананың әңгімелерін қалай сақтауға болады?", "Жауаптарды жазып алыңыз немесе кітапқа жинаңыз: ана туралы сұрақтарға жауап беріп, сурет қосасыз да, қатты мұқабалы немесе электрондық кітап аласыз."],
       ],
-      cta: { title: "Ана туралы көбірек біліп, оны сақтаңыз", text: "Ана туралы кітапта оның балалығы, армандары мен сабақтары туралы сұрақтарға жауап беріп, суреттер мен туыстардың хаттарын қосасыз. Жазу тегін." },
+      cta: { title: "Ана туралы көбірек біліп, оны сақтаңыз", text: "Ана туралы кітапта оның балалығы, армандары мен сабақтары туралы сұрақтарға жауап беріп, суреттер мен туыстардың хаттарын қосасыз. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       label: "Test: onangizni qanchalik bilasiz",
@@ -99,7 +99,7 @@ export const testMama: ToolDef = {
         ["Kam bilsam nima qilish kerak?", "Bu normal va tuzatsa bo‘ladi. Yakuniy ro‘yxatdan bir nechta savol tanlab, onangizdan so‘rang. Ko‘plab ota-onalar uchun bunday suhbat — yoqimli kutilmagan sovg‘a."],
         ["Onaning hikoyalarini qanday saqlash mumkin?", "Javoblarni yozib oling yoki kitobga jamlang: ona haqidagi savollarga javob berasiz, surat qo‘shasiz va qattiq muqovali yoki elektron kitob olasiz."],
       ],
-      cta: { title: "Ona haqida ko‘proq bilib, buni saqlab qoling", text: "Ona haqidagi kitobda uning bolaligi, orzulari va saboqlari haqidagi savollarga javob berib, suratlar va yaqinlarning xatlarini qo‘shasiz. Yozish bepul." },
+      cta: { title: "Ona haqida ko‘proq bilib, buni saqlab qoling", text: "Ona haqidagi kitobda uning bolaligi, orzulari va saboqlari haqidagi savollarga javob berib, suratlar va yaqinlarning xatlarini qo‘shasiz. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       label: "Quiz: how well do you know your mum",
@@ -130,7 +130,7 @@ export const testMama: ToolDef = {
         ["What if I know very little?", "That is normal and easy to fix. Choose a few questions from the final list and ask your mum. For most parents, such a conversation is a pleasant surprise."],
         ["How can I keep my mum’s stories?", "Write down the answers or collect them in a book: you answer questions about your mum, add photos and get a hardcover or digital book."],
       ],
-      cta: { title: "Learn more about your mum and keep it", text: "In a book about your mum you answer questions about her childhood, dreams and lessons, and add photos and letters from relatives. Writing is free." },
+      cta: { title: "Learn more about your mum and keep it", text: "In a book about your mum you answer questions about her childhood, dreams and lessons, and add photos and letters from relatives. You can start with a prepayment." },
     },
   },
 };
@@ -171,7 +171,7 @@ export const testPapa: ToolDef = {
         ["Сохраняются ли мои ответы?", "Нет. Тест работает в браузере, ничего не отправляется и не сохраняется."],
         ["Что подарить папе на день рождения или 23 февраля?", "Подарок, в котором есть его история: книга о папе с ответами на ваши вопросы, фотографиями и письмами близких. Её не купить в магазине, и она не потеряет ценность."],
       ],
-      cta: { title: "Книга о папе — подарок с его историей", text: "Ответьте на вопросы о папином детстве, работе и уроках, добавьте фото — мы сверстаем и напечатаем книгу. Писать можно бесплатно." },
+      cta: { title: "Книга о папе — подарок с его историей", text: "Ответьте на вопросы о папином детстве, работе и уроках, добавьте фото — мы сверстаем и напечатаем книгу. Начать можно с предоплаты." },
     },
     kk: {
       label: "Тест: әкеңізді білесіз бе",
@@ -202,7 +202,7 @@ export const testPapa: ToolDef = {
         ["Менің жауаптарым сақтала ма?", "Жоқ. Тест браузерде жұмыс істейді, ештеңе жіберілмейді және сақталмайды."],
         ["Әкеге туған күніне немесе 23 ақпанға не сыйлау керек?", "Ішінде оның тарихы бар сыйлық: сіздің сұрақтарыңызға жауаптары, суреттері және жақындардың хаттары бар әке туралы кітап. Оны дүкеннен алуға болмайды және ол құнын жоғалтпайды."],
       ],
-      cta: { title: "Әке туралы кітап — оның тарихы бар сыйлық", text: "Әкенің балалығы, жұмысы және сабақтары туралы сұрақтарға жауап беріп, сурет қосыңыз — біз кітапты беттеп, басып шығарамыз. Жазу тегін." },
+      cta: { title: "Әке туралы кітап — оның тарихы бар сыйлық", text: "Әкенің балалығы, жұмысы және сабақтары туралы сұрақтарға жауап беріп, сурет қосыңыз — біз кітапты беттеп, басып шығарамыз. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       label: "Test: otangizni qanchalik bilasiz",
@@ -233,7 +233,7 @@ export const testPapa: ToolDef = {
         ["Javoblarim saqlanadimi?", "Yo‘q. Test brauzerda ishlaydi, hech narsa yuborilmaydi va saqlanmaydi."],
         ["Otaga tug‘ilgan kuniga yoki 23-fevralga nima sovg‘a qilish kerak?", "Ichida uning tarixi bor sovg‘a: savollaringizga javoblari, suratlari va yaqinlarning xatlari bor ota haqidagi kitob. Uni do‘kondan sotib bo‘lmaydi va u qadrini yo‘qotmaydi."],
       ],
-      cta: { title: "Ota haqidagi kitob — uning tarixi bor sovg‘a", text: "Otaning bolaligi, ishi va saboqlari haqidagi savollarga javob berib, surat qo‘shing — kitobni biz maketlab, bosib beramiz. Yozish bepul." },
+      cta: { title: "Ota haqidagi kitob — uning tarixi bor sovg‘a", text: "Otaning bolaligi, ishi va saboqlari haqidagi savollarga javob berib, surat qo‘shing — kitobni biz maketlab, bosib beramiz. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       label: "Quiz: how well do you know your dad",
@@ -264,7 +264,7 @@ export const testPapa: ToolDef = {
         ["Are my answers saved?", "No. The quiz runs in the browser; nothing is sent or saved."],
         ["What should I give my dad for his birthday or Father’s Day?", "A gift with his story in it: a book about your dad with answers to your questions, photos and letters from loved ones. You cannot buy it in a shop, and it will never lose its value."],
       ],
-      cta: { title: "A book about your dad: a gift with his story", text: "Answer questions about your dad’s childhood, work and lessons, add photos, and we will lay out and print the book. Writing is free." },
+      cta: { title: "A book about your dad: a gift with his story", text: "Answer questions about your dad’s childhood, work and lessons, add photos, and we will lay out and print the book. You can start with a prepayment." },
     },
   },
 };
@@ -305,7 +305,7 @@ export const testBabushka: ToolDef = {
         ["Сохраняются ли мои ответы?", "Нет. Тест работает в вашем браузере, ответы никуда не отправляются."],
         ["Как оформить рассказы бабушки в книгу?", "Выберите книгу о жизни: вы вместе с бабушкой отвечаете на вопросы, добавляете старые фотографии и получаете книгу, которую можно подарить всей семье."],
       ],
-      cta: { title: "Сохраните истории бабушки в книге", text: "Вопросы о детстве, семье и традициях, старые фотографии и письма внуков — всё в одной книге. Писать можно бесплатно." },
+      cta: { title: "Сохраните истории бабушки в книге", text: "Вопросы о детстве, семье и традициях, старые фотографии и письма внуков — всё в одной книге. Начать можно с предоплаты." },
     },
     kk: {
       label: "Тест: әжеңізді білесіз бе",
@@ -336,7 +336,7 @@ export const testBabushka: ToolDef = {
         ["Менің жауаптарым сақтала ма?", "Жоқ. Тест браузерде жұмыс істейді, жауаптар ешқайда жіберілмейді."],
         ["Әженің әңгімелерін кітапқа қалай рәсімдеуге болады?", "Өмір туралы кітапты таңдаңыз: әжеңізбен бірге сұрақтарға жауап беріп, ескі суреттерді қосасыз да, бүкіл отбасына сыйлауға болатын кітап аласыз."],
       ],
-      cta: { title: "Әженің әңгімелерін кітапта сақтаңыз", text: "Балалық, отбасы және дәстүрлер туралы сұрақтар, ескі суреттер мен немерелердің хаттары — бәрі бір кітапта. Жазу тегін." },
+      cta: { title: "Әженің әңгімелерін кітапта сақтаңыз", text: "Балалық, отбасы және дәстүрлер туралы сұрақтар, ескі суреттер мен немерелердің хаттары — бәрі бір кітапта. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       label: "Test: buvingizni qanchalik bilasiz",
@@ -367,7 +367,7 @@ export const testBabushka: ToolDef = {
         ["Javoblarim saqlanadimi?", "Yo‘q. Test brauzeringizda ishlaydi, javoblar hech qayoqqa yuborilmaydi."],
         ["Buvining hikoyalarini kitobga qanday aylantirish mumkin?", "Hayot haqidagi kitobni tanlang: buvingiz bilan birga savollarga javob berib, eski suratlarni qo‘shasiz va butun oilaga sovg‘a qilish mumkin bo‘lgan kitob olasiz."],
       ],
-      cta: { title: "Buvining hikoyalarini kitobda saqlang", text: "Bolalik, oila va an’analar haqidagi savollar, eski suratlar va nevaralarning xatlari — hammasi bitta kitobda. Yozish bepul." },
+      cta: { title: "Buvining hikoyalarini kitobda saqlang", text: "Bolalik, oila va an’analar haqidagi savollar, eski suratlar va nevaralarning xatlari — hammasi bitta kitobda. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       label: "Quiz: how well do you know your grandma",
@@ -398,7 +398,7 @@ export const testBabushka: ToolDef = {
         ["Are my answers saved?", "No. The quiz runs in your browser, and the answers are not sent anywhere."],
         ["How do I turn my grandma’s stories into a book?", "Choose the book about a life: together with your grandma you answer the questions, add old photos and get a book you can give to the whole family."],
       ],
-      cta: { title: "Keep your grandma’s stories in a book", text: "Questions about childhood, family and traditions, old photos and letters from grandchildren, all in one book. Writing is free." },
+      cta: { title: "Keep your grandma’s stories in a book", text: "Questions about childhood, family and traditions, old photos and letters from grandchildren, all in one book. You can start with a prepayment." },
     },
   },
 };
@@ -439,7 +439,7 @@ export const testLyubimyj: ToolDef = {
         ["Сохраняются ли мои ответы?", "Нет, тест работает в браузере, ничего не отправляется и не сохраняется."],
         ["Что подарить любимому человеку, когда уже всё подарено?", "Историю: книга о вашей паре с воспоминаниями, фотографиями и словами, которые давно хотелось сказать. Такой подарок нельзя повторить, он единственный."],
       ],
-      cta: { title: "Подарите книгу о вашей истории", text: "Знакомство, первые свидания, мечты и слова, которые давно хотелось сказать, — в одной книге. Писать можно бесплатно." },
+      cta: { title: "Подарите книгу о вашей истории", text: "Знакомство, первые свидания, мечты и слова, которые давно хотелось сказать, — в одной книге. Начать можно с предоплаты." },
     },
     kk: {
       label: "Тест: сүйікті адамыңызды білесіз бе",
@@ -470,7 +470,7 @@ export const testLyubimyj: ToolDef = {
         ["Менің жауаптарым сақтала ма?", "Жоқ, тест браузерде жұмыс істейді, ештеңе жіберілмейді және сақталмайды."],
         ["Бәрі сыйланған болса, сүйікті адамға не сыйлау керек?", "Тарихты: естеліктер, суреттер және көптен айтқыңыз келген сөздер бар сіздердің жұбыңыз туралы кітап. Мұндай сыйлықты қайталау мүмкін емес, ол жалғыз."],
       ],
-      cta: { title: "Сіздердің тарихыңыз туралы кітап сыйлаңыз", text: "Танысу, алғашқы кездесулер, армандар және көптен айтқыңыз келген сөздер — бір кітапта. Жазу тегін." },
+      cta: { title: "Сіздердің тарихыңыз туралы кітап сыйлаңыз", text: "Танысу, алғашқы кездесулер, армандар және көптен айтқыңыз келген сөздер — бір кітапта. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       label: "Test: sevimli insoningizni qanchalik bilasiz",
@@ -501,7 +501,7 @@ export const testLyubimyj: ToolDef = {
         ["Javoblarim saqlanadimi?", "Yo‘q, test brauzerda ishlaydi, hech narsa yuborilmaydi va saqlanmaydi."],
         ["Hammasi sovg‘a qilingan bo‘lsa, sevimli insonga nima sovg‘a qilish kerak?", "Tarixni: xotiralar, suratlar va uzoq vaqtdan beri aytmoqchi bo‘lgan so‘zlar bor juftligingiz haqidagi kitob. Bunday sovg‘ani takrorlab bo‘lmaydi, u yagona."],
       ],
-      cta: { title: "Tarixingiz haqida kitob sovg‘a qiling", text: "Tanishuv, dastlabki uchrashuvlar, orzular va uzoq vaqtdan beri aytmoqchi bo‘lgan so‘zlar — bitta kitobda. Yozish bepul." },
+      cta: { title: "Tarixingiz haqida kitob sovg‘a qiling", text: "Tanishuv, dastlabki uchrashuvlar, orzular va uzoq vaqtdan beri aytmoqchi bo‘lgan so‘zlar — bitta kitobda. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       label: "Quiz: how well do you know your loved one",
@@ -532,7 +532,7 @@ export const testLyubimyj: ToolDef = {
         ["Are my answers saved?", "No, the quiz runs in the browser; nothing is sent or saved."],
         ["What should I give my loved one when they already have everything?", "A story: a book about the two of you, with memories, photos and words you have long wanted to say. Such a gift cannot be repeated; it is one of a kind."],
       ],
-      cta: { title: "Give a book about your story", text: "How you met, your first dates, your dreams and the words you have long wanted to say, all in one book. Writing is free." },
+      cta: { title: "Give a book about your story", text: "How you met, your first dates, your dreams and the words you have long wanted to say, all in one book. You can start with a prepayment." },
     },
   },
 };

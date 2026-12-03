@@ -216,7 +216,7 @@ describe("тарифы v2: право по любой оплате сделки"
       { dealId: "d2", userId: "u2", plan: null },
     ];
     expect(await service.issueForPaidDeals()).toEqual([{ dealId: "d1", userId: "u1", plan: "basic", issued: 1, attached: 0 }]);
-    expect(rights.rows).toEqual([expect.objectContaining({ dealId: "d1", userId: "u1", plan: "basic", invoiceId: null })]);
+    expect(rights.rows).toEqual([expect.objectContaining({ dealId: "d1", userId: "u1", plan: "basic", invoiceId: null, source: "payment" })]);
     expect(await service.issueForPaidDeals()).toEqual([]);
   });
 });

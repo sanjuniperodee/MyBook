@@ -41,7 +41,7 @@ export const proverkaFoto: ToolDef = {
         ["Загружаются ли мои фото на сервер?", "Нет. Проверка работает в вашем браузере: размеры считываются локально, снимки никуда не отправляются."],
         ["Что делать, если фото маленькое, а другого нет?", "Поставьте его на место поменьше: в сетку из четырёх или на половину страницы. Там пикселей нужно меньше, и снимок напечатается приемлемо. Большая обрезка на всю страницу ему противопоказана."],
       ],
-      cta: { title: "Соберите книгу с лучшими фото", text: "В редакторе тоже есть подсказки о разрешении: он предупредит, если снимок нечётко напечатается. Писать книгу можно бесплатно." },
+      cta: { title: "Соберите книгу с лучшими фото", text: "В редакторе тоже есть подсказки о разрешении: он предупредит, если снимок нечётко напечатается. Начать можно с предоплаты." },
     },
     kk: {
       label: "Басып шығаруға суретті тексеру",
@@ -77,7 +77,7 @@ export const proverkaFoto: ToolDef = {
         ["Менің суреттерім серверге жүктеле ме?", "Жоқ. Тексеру браузеріңізде жұмыс істейді: өлшемдер жергілікті оқылады, суреттер ешқайда жіберілмейді."],
         ["Сурет кішкентай, ал басқасы жоқ болса не істеу керек?", "Оны кішірек орынға қойыңыз: төртеулік торға немесе беттің жартысына. Онда пиксель аз керек, сурет қолайлы басылады. Бүкіл бетке үлкен қию оған жараспайды."],
       ],
-      cta: { title: "Кітапты ең жақсы суреттермен жинаңыз", text: "Редакторда да ажыратымдылық туралы кеңестер бар: сурет анық емес басылса, ескертеді. Кітап жазу тегін." },
+      cta: { title: "Кітапты ең жақсы суреттермен жинаңыз", text: "Редакторда да ажыратымдылық туралы кеңестер бар: сурет анық емес басылса, ескертеді. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       label: "Suratni bosmaga tekshirish",
@@ -113,7 +113,7 @@ export const proverkaFoto: ToolDef = {
         ["Suratlarim serverga yuklanadimi?", "Yo‘q. Tekshiruv brauzeringizda ishlaydi: o‘lchamlar mahalliy o‘qiladi, suratlar hech qayoqqa yuborilmaydi."],
         ["Surat kichik bo‘lsa-yu, boshqasi bo‘lmasa, nima qilish kerak?", "Uni kichikroq joyga qo‘ying: to‘rttalik setkaga yoki sahifaning yarmiga. U yerda piksel kamroq kerak va surat qoniqarli bosiladi. Butun sahifaga katta kesish unga to‘g‘ri kelmaydi."],
       ],
-      cta: { title: "Kitobni eng yaxshi suratlar bilan yig‘ing", text: "Muharrirda ham ruxsat bo‘yicha maslahatlar bor: surat xira bosilsa, ogohlantiradi. Kitob yozish bepul." },
+      cta: { title: "Kitobni eng yaxshi suratlar bilan yig‘ing", text: "Muharrirda ham ruxsat bo‘yicha maslahatlar bor: surat xira bosilsa, ogohlantiradi. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       label: "Photo check for printing",
@@ -149,7 +149,7 @@ export const proverkaFoto: ToolDef = {
         ["Are my photos uploaded to a server?", "No. The check runs in your browser: sizes are read locally and photos are not sent anywhere."],
         ["What if the photo is small and I have no other?", "Put it in a smaller place: in a grid of four or on half a page. Fewer pixels are needed there, and the photo will print acceptably. A big full-page crop is not good for it."],
       ],
-      cta: { title: "Build the book with your best photos", text: "The editor also gives resolution hints: it warns you if a photo will print unsharply. Writing the book is free." },
+      cta: { title: "Build the book with your best photos", text: "The editor also gives resolution hints: it warns you if a photo will print unsharply. You can start with a prepayment." },
     },
   },
 };
@@ -193,7 +193,7 @@ export const skolkoStranits: ToolDef = {
         ["Влияет ли число страниц на цену?", "Нет. Цена книги зависит от формата (электронная или печатная) и числа экземпляров, но не от объёма."],
         ["Насколько точен расчёт?", "Это оценка тем же алгоритмом, что и в редакторе. Реальный объём зависит от текста и от того, как расставлены фото, но отличие обычно в пределах нескольких страниц."],
       ],
-      cta: { title: "Проверьте на своей книге", text: "В редакторе число страниц обновляется, пока вы пишете. Писать книгу можно бесплатно." },
+      cta: { title: "Проверьте на своей книге", text: "В редакторе число страниц обновляется, пока вы пишете. Начать можно с предоплаты." },
     },
     kk: {
       label: "Неше бет шығады",
@@ -229,7 +229,7 @@ export const skolkoStranits: ToolDef = {
         ["Бет саны бағаға әсер ете ме?", "Жоқ. Кітап бағасы пішімге (электрондық немесе басылған) және даналар санына байланысты, көлемге емес."],
         ["Есеп қаншалықты дәл?", "Бұл редактордағы алгоритммен жасалған бағалау. Нақты көлем мәтінге және суреттердің орналасуына байланысты, бірақ айырмашылық көбіне бірнеше беттің ішінде."],
       ],
-      cta: { title: "Өз кітабыңызда тексеріңіз", text: "Редакторда бет саны сіз жазған сайын жаңарады. Кітап жазу тегін." },
+      cta: { title: "Өз кітабыңызда тексеріңіз", text: "Редакторда бет саны сіз жазған сайын жаңарады. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       label: "Necha sahifa chiqadi",
@@ -265,7 +265,7 @@ export const skolkoStranits: ToolDef = {
         ["Sahifalar soni narxga ta’sir qiladimi?", "Yo‘q. Kitob narxi formatga (elektron yoki bosma) va nusxalar soniga bog‘liq, hajmga emas."],
         ["Hisob qanchalik aniq?", "Bu muharrirdagi bilan bir xil algoritm bo‘yicha baho. Haqiqiy hajm matnga va suratlar qanday joylashtirilganiga bog‘liq, lekin farq odatda bir necha sahifa doirasida bo‘ladi."],
       ],
-      cta: { title: "O‘z kitobingizda tekshirib ko‘ring", text: "Muharrirda siz yozayotganingizda sahifalar soni yangilanib turadi. Kitob yozish bepul." },
+      cta: { title: "O‘z kitobingizda tekshirib ko‘ring", text: "Muharrirda siz yozayotganingizda sahifalar soni yangilanib turadi. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       label: "How many pages you’ll get",
@@ -301,7 +301,7 @@ export const skolkoStranits: ToolDef = {
         ["Does the page count affect the price?", "No. The price of the book depends on the format (digital or printed) and the number of copies, but not on the length."],
         ["How accurate is the calculation?", "It is an estimate made with the same algorithm as in the editor. The real length depends on the text and on how the photos are placed, but the difference is usually within a few pages."],
       ],
-      cta: { title: "Check it on your own book", text: "In the editor the page count updates as you write. Writing the book is free." },
+      cta: { title: "Check it on your own book", text: "In the editor the page count updates as you write. You can start with a prepayment." },
     },
   },
 };
@@ -346,7 +346,7 @@ export const planKnigi: ToolDef = {
         ["Как добавить план в календарь телефона?", "Нажмите «Скачать в календарь (.ics)» и откройте файл. На iPhone события добавятся в приложение «Календарь», на Android — в Google Календарь."],
         ["Зачем собирать письма близких?", "Они превращают книгу из личного подарка в подарок от всей семьи. Письмо пишется по ссылке с телефона, регистрация не нужна, а вы проверяете текст до печати."],
       ],
-      cta: { title: "Начните прямо сейчас", text: "Первый шаг плана — начать книгу. Писать можно бесплатно и в своём темпе, а заказывать нужно только когда всё готово." },
+      cta: { title: "Начните прямо сейчас", text: "Первый шаг плана — начать книгу. Пишите в своём темпе, а заказ оформляйте, когда всё готово." },
     },
     kk: {
       label: "Күнге кітап жоспары",
@@ -382,7 +382,7 @@ export const planKnigi: ToolDef = {
         ["Жоспарды телефон күнтізбесіне қалай қосуға болады?", "«Күнтізбеге жүктеу (.ics)» батырмасын басып, файлды ашыңыз. iPhone-да оқиғалар «Күнтізбе» қосымшасына, Android-та Google Күнтізбесіне қосылады."],
         ["Жақындардың хаттарын неге жинау керек?", "Олар кітапты жеке сыйлықтан бүкіл отбасынан сыйлыққа айналдырады. Хат сілтеме арқылы телефоннан жазылады, тіркелу керек емес, ал сіз мәтінді басар алдында тексересіз."],
       ],
-      cta: { title: "Дәл қазір бастаңыз", text: "Жоспардың бірінші қадамы — кітапты бастау. Жазу тегін және өз қарқыныңызбен, ал тапсырыс бәрі дайын болғанда ғана беріледі." },
+      cta: { title: "Дәл қазір бастаңыз", text: "Жоспардың бірінші қадамы — кітапты бастау. Өз қарқыныңызбен жазыңыз, ал тапсырысты бәрі дайын болғанда рәсімдейсіз." },
     },
     uz: {
       label: "Sanaga kitob rejasi",
@@ -418,7 +418,7 @@ export const planKnigi: ToolDef = {
         ["Rejani telefon kalendariga qanday qo‘shaman?", "«Kalendarga yuklab olish (.ics)» tugmasini bosing va faylni oching. iPhone’da tadbirlar «Kalendar» ilovasiga, Android’da Google Kalendar’ga qo‘shiladi."],
         ["Yaqinlar xatlarini nima uchun yig‘ish kerak?", "Ular kitobni shaxsiy sovg‘adan butun oiladan sovg‘aga aylantiradi. Xat telefondan havola orqali yoziladi, ro‘yxatdan o‘tish shart emas, matnni esa bosmadan oldin siz tekshirasiz."],
       ],
-      cta: { title: "Hoziroq boshlang", text: "Rejaning birinchi qadami — kitobni boshlash. Yozish bepul va o‘z tezligingizda, buyurtma esa hammasi tayyor bo‘lgandagina kerak." },
+      cta: { title: "Hoziroq boshlang", text: "Rejaning birinchi qadami — kitobni boshlash. O‘z tezligingizda yozing, buyurtmani esa hammasi tayyor bo‘lganda rasmiylashtirasiz." },
     },
     en: {
       label: "Book plan for a date",
@@ -454,7 +454,7 @@ export const planKnigi: ToolDef = {
         ["How do I add the plan to my phone calendar?", "Press “Download to calendar (.ics)” and open the file. On an iPhone the events are added to the Calendar app, on Android to Google Calendar."],
         ["Why collect letters from loved ones?", "They turn the book from a personal gift into a gift from the whole family. A letter is written from a phone via a link, no sign-up is needed, and you check the text before printing."],
       ],
-      cta: { title: "Start right now", text: "The first step of the plan is to start the book. Writing is free and at your own pace, and you only order when everything is ready." },
+      cta: { title: "Start right now", text: "The first step of the plan is to start the book. Write at your own pace and place the order when everything is ready." },
     },
   },
 };
@@ -499,7 +499,7 @@ export const shezhire: ToolDef = {
         ["Как узнать предков до седьмого колена?", "Начните с расспросов старших родственников и семейных документов, затем обратитесь к аксакалам рода и в районные архивы. Для далёких колен часто нужны шежіре рода."],
         ["Сохраняются ли мои данные?", "Только в вашем браузере, на этом устройстве. Мы ничего не отправляем на сервер. Чтобы не потерять родословную, распечатайте лист или скопируйте текстом."],
       ],
-      cta: { title: "Сохраните истории своего рода в книге", text: "Книга о жизни — это вопросы о роде, детстве и семье и ваши старые фотографии. Писать можно бесплатно." },
+      cta: { title: "Сохраните истории своего рода в книге", text: "Книга о жизни — это вопросы о роде, детстве и семье и ваши старые фотографии. Начать можно с предоплаты." },
     },
     kk: {
       label: "Шежіре: жеті атаға дейін",
@@ -535,7 +535,7 @@ export const shezhire: ToolDef = {
         ["Жетінші буынға дейін бабаларды қалай білуге болады?", "Үлкен туыстарынан сұраудан және отбасылық құжаттардан бастаңыз, содан кейін ру ақсақалдарына және аудандық мұрағаттарға жүгініңіз. Алыс буындар үшін көбіне рудың шежіресі керек."],
         ["Менің деректерім сақтала ма?", "Тек браузеріңізде, осы құрылғыда. Біз серверге ештеңе жібермейміз. Шежіреңізді жоғалтпау үшін парақты басып шығарыңыз немесе мәтін ретінде көшіріңіз."],
       ],
-      cta: { title: "Руыңыздың әңгімелерін кітапта сақтаңыз", text: "Өмір туралы кітап — ру, балалық және отбасы туралы сұрақтар мен ескі суреттеріңіз. Жазу тегін." },
+      cta: { title: "Руыңыздың әңгімелерін кітапта сақтаңыз", text: "Өмір туралы кітап — ру, балалық және отбасы туралы сұрақтар мен ескі суреттеріңіз. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       label: "Shajara: yetti avlodgacha nasab",
@@ -571,7 +571,7 @@ export const shezhire: ToolDef = {
         ["Yettinchi avlodgacha ajdodlarni qanday bilsa bo‘ladi?", "Katta qarindoshlardan so‘rash va oilaviy hujjatlardan boshlang, so‘ng urug‘ oqsoqollariga va tuman arxivlariga murojaat qiling. Uzoq avlodlar uchun ko‘pincha urug‘ shajaralari kerak bo‘ladi."],
         ["Ma’lumotlarim saqlanadimi?", "Faqat brauzeringizda, shu qurilmada. Biz hech narsani serverga yubormaymiz. Nasabnomani yo‘qotmaslik uchun varaqni chop eting yoki matn qilib nusxalab oling."],
       ],
-      cta: { title: "Urug‘ingiz hikoyalarini kitobda saqlang", text: "Hayot haqidagi kitob — urug‘, bolalik va oila haqidagi savollar hamda eski suratlaringiz. Yozish bepul." },
+      cta: { title: "Urug‘ingiz hikoyalarini kitobda saqlang", text: "Hayot haqidagi kitob — urug‘, bolalik va oila haqidagi savollar hamda eski suratlaringiz. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       label: "Shezhire: family tree to the 7th generation",
@@ -607,7 +607,7 @@ export const shezhire: ToolDef = {
         ["How do I find out my ancestors to the seventh generation?", "Start by asking older relatives and looking at family documents, then turn to the elders of the clan and district archives. For distant generations you often need the clan’s shezhire."],
         ["Is my data saved?", "Only in your browser, on this device. We send nothing to a server. To keep your family tree safe, print the sheet or copy it as text."],
       ],
-      cta: { title: "Keep your family’s stories in a book", text: "A book about your life is questions about your clan, childhood and family, plus your old photographs. Writing is free." },
+      cta: { title: "Keep your family’s stories in a book", text: "A book about your life is questions about your clan, childhood and family, plus your old photographs. You can start with a prepayment." },
     },
   },
 };

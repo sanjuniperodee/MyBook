@@ -36,7 +36,7 @@ export const uspetKDate: ToolDef = {
         ["Сколько стоит доставка и сколько она занимает?", "Самовывоз из студии в Алматы бесплатный. Курьер по городу занимает 1–2 дня после печати, по Казахстану через СДЭК или Казпочту — 3–7 дней. Стоимость доставки менеджер называет индивидуально."],
         ["Можно ли подарить книгу в день праздника, если печатная не успевает?", "Да. Электронная версия готова сразу после оплаты, её можно подарить в нужный день, а печатную вручить позже."],
       ],
-      cta: { title: "Начните книгу сегодня", text: "Писать можно бесплатно и в своём темпе: отвечайте на вопросы с телефона или голосом. Заказывайте, когда книга готова." },
+      cta: { title: "Начните книгу сегодня", text: "Пишите в своём темпе: отвечайте на вопросы с телефона или голосом. Заказывайте, когда книга готова." },
     },
     kk: {
       label: "Мерекеге үлгеру",
@@ -68,7 +68,7 @@ export const uspetKDate: ToolDef = {
         ["Жеткізу қанша тұрады және қанша уақыт алады?", "Алматыдағы студиядан өзі алып кету тегін. Қала ішінде курьер басып шыққаннан кейін 1–2 күн, Қазақстан бойынша СДЭК немесе Қазпочта арқылы 3–7 күн алады. Жеткізу құнын менеджер жеке айтады."],
         ["Басылған кітап үлгермесе, мереке күні сыйлауға бола ма?", "Иә. Электрондық нұсқа төлемнен кейін бірден дайын, оны қажет күні сыйлап, басылғанын кейін табыстауға болады."],
       ],
-      cta: { title: "Кітапты бүгін бастаңыз", text: "Жазу тегін және өз қарқыныңызбен: сұрақтарға телефоннан немесе дауыспен жауап беріңіз. Кітап дайын болғанда тапсырыс беріңіз." },
+      cta: { title: "Кітапты бүгін бастаңыз", text: "Өз қарқыныңызбен жазыңыз: сұрақтарға телефоннан немесе дауыспен жауап беріңіз. Кітап дайын болғанда тапсырыс беріңіз." },
     },
     uz: {
       label: "Bayramga ulgurish",
@@ -100,7 +100,7 @@ export const uspetKDate: ToolDef = {
         ["Yetkazib berish qancha turadi va qancha vaqt oladi?", "Studiyadan o‘zingiz olib ketsangiz, bepul. Shahar bo‘ylab kuryer bosmadan keyin 1–2 kun oladi, Qozog‘iston bo‘ylab CDEK yoki Kazpochta orqali — 3–7 kun. Yetkazib berish narxini menejer alohida aytadi."],
         ["Bosma kitob ulgurmasa, kitobni bayram kuni sovg‘a qilish mumkinmi?", "Ha. Elektron nusxa to‘lovdan keyin darhol tayyor bo‘ladi, uni kerakli kuni sovg‘a qilib, bosmasini keyinroq topshirish mumkin."],
       ],
-      cta: { title: "Kitobni bugun boshlang", text: "Yozish bepul va o‘z tezligingizda: savollarga telefondan yoki ovoz bilan javob bering. Kitob tayyor bo‘lganda buyurtma bering." },
+      cta: { title: "Kitobni bugun boshlang", text: "O‘z tezligingizda yozing: savollarga telefondan yoki ovoz bilan javob bering. Kitob tayyor bo‘lganda buyurtma bering." },
     },
     en: {
       label: "In time for the holiday",
@@ -132,7 +132,7 @@ export const uspetKDate: ToolDef = {
         ["How much does delivery cost and how long does it take?", "Pick-up from our studio in Almaty is free. A courier within the city takes 1–2 days after printing, and delivery across Kazakhstan via CDEK or Kazpost takes 3–7 days. The manager quotes the delivery cost individually."],
         ["Can I still give the book on the day of the holiday if the printed one won’t be ready?", "Yes. The digital copy is ready right after payment, so you can give it on the right day and hand over the printed one later."],
       ],
-      cta: { title: "Start the book today", text: "Writing is free and at your own pace: answer the questions from your phone or by voice. Order when the book is ready." },
+      cta: { title: "Start the book today", text: "Write at your own pace: answer the questions from your phone or by voice. Order when the book is ready." },
     },
   },
 };

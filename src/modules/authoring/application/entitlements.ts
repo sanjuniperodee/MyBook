@@ -43,7 +43,7 @@ export class EntitlementsService {
       const need = Math.max(0, Math.max(1, input.booksCount) - existing.length);
       const issued: Entitlement[] = [];
       for (let i = 0; i < need; i++) {
-        const e = await this.entitlements.issue({ userId: input.userId, plan: input.plan, source: "invoice", dealId: input.dealId, invoiceId: input.invoiceId, invoiceIndex: input.invoiceId ? existing.length + i : null, issuedBy: null, note: input.invoiceId ? "" : "оплата по сделке" });
+        const e = await this.entitlements.issue({ userId: input.userId, plan: input.plan, source: input.invoiceId ? "invoice" : "payment", dealId: input.dealId, invoiceId: input.invoiceId, invoiceIndex: input.invoiceId ? existing.length + i : null, issuedBy: null, note: "" });
         if (e) issued.push(e);
       }
       const attached = await this.attachToDrafts(input.userId, issued);

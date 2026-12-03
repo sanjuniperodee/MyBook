@@ -38,7 +38,7 @@ export const secondary: typeof ru = {
       result: "Natija",
       photoEmpty: "Bu yerda har bir surat bo‘yicha tekshiruv paydo bo‘ladi: santimetrga nechta nuqta to‘g‘ri kelishi va u qanday o‘lchamgacha aniq bosilishi.",
       makeBook: "Shundan kitob yasash",
-      makeBookNote: "Savollarni biz aytib turamiz, surat va muqovani o‘zingiz tanlaysiz. Kitob yozish bepul.",
+      makeBookNote: "Savollarni biz aytib turamiz, surat va muqovani o‘zingiz tanlaysiz. Oldindan to‘lov bilan boshlash mumkin.",
     },
     page: {
       onPage: "Shu sahifada",

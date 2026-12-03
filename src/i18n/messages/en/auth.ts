@@ -28,9 +28,9 @@ export const auth: typeof ru = {
   },
   register: {
     meta: "Sign up",
-    metaDescription: "Create an account and start your book for free: ready-made questions, photos and a cover to your taste. You pay when the book is ready to print.",
+    metaDescription: "Create an account: a manager will help you choose a plan, and after the prepayment the book appears in your account — ready-made questions, photos and a cover to your taste.",
     title: "Let’s start your book",
-    text: "Writing is free. You pay only when the book is ready to print.",
+    text: "A book is started after the prepayment for its plan — a manager will help you choose.",
     consentStart: "I accept the",
     consentOffer: "terms of the offer",
     consentAnd: "and the",

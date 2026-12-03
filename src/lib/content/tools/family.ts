@@ -40,7 +40,7 @@ export const mushelZhas: ToolDef = {
         ["Как узнать свой год животного?", "Введите дату рождения в калькулятор: он покажет животное вашего года, например, тышқан, барыс или ұлу, и все мүшел жас."],
         ["Что подарить на мүшел жас?", "Подарок с памятью: книга с воспоминаниями и фотографиями, семейный альбом, поездка. Если мүшел у мамы или папы, подойдёт книга от всей семьи с письмами детей и внуков."],
       ],
-      cta: { title: "Подарок на мүшел, который сохранится", text: "Книга о юбиляре: воспоминания, фото и слова родных в твёрдой обложке. Писать можно бесплатно." },
+      cta: { title: "Подарок на мүшел, который сохранится", text: "Книга о юбиляре: воспоминания, фото и слова родных в твёрдой обложке. Начать можно с предоплаты." },
     },
     kk: {
       label: "Мүшел жас: калькулятор",
@@ -76,7 +76,7 @@ export const mushelZhas: ToolDef = {
         ["Өз жыл жануарымды қалай білуге болады?", "Туған күнді калькуляторға енгізіңіз: ол жылыңыздың жануарын, мысалы, тышқан, барыс немесе ұлу, және барлық мүшел жасты көрсетеді."],
         ["Мүшел жасқа не сыйлау керек?", "Есте қалатын сыйлық: естеліктері мен суреттері бар кітап, отбасылық альбом, сапар. Мүшел анада немесе әкеде болса, балалары мен немерелерінің хаттары бар бүкіл отбасынан кітап лайық."],
       ],
-      cta: { title: "Сақталатын мүшел сыйлығы", text: "Мерейтой иесі туралы кітап: естеліктер, суреттер және туыстардың сөздері қатты мұқабада. Жазу тегін." },
+      cta: { title: "Сақталатын мүшел сыйлығы", text: "Мерейтой иесі туралы кітап: естеліктер, суреттер және туыстардың сөздері қатты мұқабада. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       label: "Muchal yoshi: kalkulyator",
@@ -112,7 +112,7 @@ export const mushelZhas: ToolDef = {
         ["Yil hayvonimni qanday bilsam bo‘ladi?", "Tug‘ilgan sanani kalkulyatorga kiriting: u yilingiz hayvonini, masalan, sichqon, yo‘lbars yoki nahangni va barcha muchal yoshlarini ko‘rsatadi."],
         ["Muchal yoshiga nima sovg‘a qilish kerak?", "Esda qoladigan sovg‘a: xotiralar va suratlar jamlangan kitob, oilaviy albom, sayohat. Muchal onangiz yoki otangizda bo‘lsa, farzandlari va nevaralarining xatlari bilan butun oiladan kitob mos keladi."],
       ],
-      cta: { title: "Saqlanib qoladigan muchal sovg‘asi", text: "Yubilyar haqida kitob: xotiralar, suratlar va yaqinlarining so‘zlari qattiq muqovada. Yozish bepul." },
+      cta: { title: "Saqlanib qoladigan muchal sovg‘asi", text: "Yubilyar haqida kitob: xotiralar, suratlar va yaqinlarining so‘zlari qattiq muqovada. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       label: "Muchal age: calculator",
@@ -148,7 +148,7 @@ export const mushelZhas: ToolDef = {
         ["How do I find out my animal year?", "Enter your date of birth in the calculator: it shows the animal of your year, for example the rat, tiger or dragon, and all your muchal ages."],
         ["What should I give for a muchal age?", "A gift that holds memories: a book of recollections and photos, a family album, a trip. If the muchal is your mum’s or dad’s, a book from the whole family with letters from children and grandchildren is a perfect choice."],
       ],
-      cta: { title: "A muchal gift that will last", text: "A book about the person being celebrated: memories, photos and words from loved ones in a hardcover. Writing is free." },
+      cta: { title: "A muchal gift that will last", text: "A book about the person being celebrated: memories, photos and words from loved ones in a hardcover. You can start with a prepayment." },
     },
   },
 };
@@ -192,7 +192,7 @@ export const semejnyjKalendar: ToolDef = {
         ["За сколько дней лучше напоминать о дне рождения?", "За две недели: хватает времени выбрать и заказать подарок. Если хотите подарить книгу, ставьте напоминание за месяц."],
         ["Как считается мүшел жас?", "Это возраст, когда снова наступает год вашего животного: 13, 25, 37, 49, 61 год по традиционному счёту. Калькулятор показывает ближайший для каждого человека."],
       ],
-      cta: { title: "Подарок, к которому успеете подготовиться", text: "Книга о близком человеке — ответы на вопросы, фото и письма родных. Писать можно бесплатно, а календарь напомнит, когда начинать." },
+      cta: { title: "Подарок, к которому успеете подготовиться", text: "Книга о близком человеке — ответы на вопросы, фото и письма родных. Календарь напомнит, когда начинать, а тариф поможет выбрать менеджер." },
     },
     kk: {
       label: "Отбасылық туған күндер күнтізбесі",
@@ -225,7 +225,7 @@ export const semejnyjKalendar: ToolDef = {
         ["Туған күн туралы неше күн бұрын ескерту жақсы?", "Екі апта бұрын: сыйлықты таңдап, тапсырыс беруге уақыт жетеді. Кітап сыйлағыңыз келсе, бір ай бұрынға қойыңыз."],
         ["Мүшел жас қалай есептеледі?", "Бұл жыл жануарыңыз қайта келетін жас: дәстүрлі есеппен 13, 25, 37, 49, 61 жас. Калькулятор әр адам үшін ең жақынын көрсетеді."],
       ],
-      cta: { title: "Дайындалып үлгеретін сыйлық", text: "Жақын адам туралы кітап — сұрақтарға жауаптар, суреттер және туыстардың хаттары. Жазу тегін, ал күнтізбе қашан бастау керегін ескертеді." },
+      cta: { title: "Дайындалып үлгеретін сыйлық", text: "Жақын адам туралы кітап — сұрақтарға жауаптар, суреттер және туыстардың хаттары. Күнтізбе қашан бастау керегін ескертеді, ал тарифті таңдауға менеджер көмектеседі." },
     },
     uz: {
       label: "Oilaviy tug‘ilgan kunlar kalendari",
@@ -260,7 +260,7 @@ export const semejnyjKalendar: ToolDef = {
         ["Tug‘ilgan kun haqida necha kun oldin eslatgan yaxshi?", "Ikki hafta oldin: sovg‘a tanlash va buyurtma berishga vaqt yetadi. Kitob sovg‘a qilmoqchi bo‘lsangiz, bir oy oldinga qo‘ying."],
         ["Muchal yoshi qanday hisoblanadi?", "Bu yil hayvoningiz yana keladigan yosh: an’anaviy hisobda 13, 25, 37, 49, 61 yosh. Kalkulyator har bir inson uchun eng yaqinini ko‘rsatadi."],
       ],
-      cta: { title: "Tayyorlanishga ulguradigan sovg‘a", text: "Yaqin inson haqida kitob — savollarga javoblar, suratlar va yaqinlarining xatlari. Yozish bepul, kalendar esa qachon boshlashni eslatadi." },
+      cta: { title: "Tayyorlanishga ulguradigan sovg‘a", text: "Yaqin inson haqida kitob — savollarga javoblar, suratlar va yaqinlarining xatlari. Kalendar qachon boshlashni eslatadi, tarifni tanlashga esa menejer yordam beradi." },
     },
     en: {
       label: "Family birthday calendar",
@@ -295,7 +295,7 @@ export const semejnyjKalendar: ToolDef = {
         ["How far ahead should I be reminded about a birthday?", "Two weeks: enough time to choose and order a gift. If you want to give a book, set the reminder a month ahead."],
         ["How is muchal age counted?", "It is the age at which the year of your animal comes round again: 13, 25, 37, 49, 61 in the traditional count. The calculator shows the next one for each person."],
       ],
-      cta: { title: "A gift you will have time to prepare", text: "A book about someone close: answers to questions, photos and letters from relatives. Writing is free, and the calendar will remind you when to start." },
+      cta: { title: "A gift you will have time to prepare", text: "A book about someone close: answers to questions, photos and letters from relatives. The calendar will remind you when to start, and a manager will help you choose a plan." },
     },
   },
 };
@@ -338,9 +338,9 @@ export const anketaIntervyu: ToolDef = {
         ["Какие вопросы задать бабушке или дедушке?", "Начните с детства: где росли, какой был дом, во что играли. Затем — о семье, работе, традициях, самых ярких событиях. Выберите «С бабушкой, дедушкой» и отметьте вопросы."],
         ["Можно ли распечатать анкету?", "Да. Отметьте вопросы и нажмите «Распечатать анкету»: откроется окно печати с листами A4, где у каждого вопроса есть место для ответа."],
         ["Сколько вопросов выбрать для одной беседы?", "Для одной встречи достаточно 5–10 вопросов: человек не устанет, а ответы будут развёрнутыми. Остальные задайте в следующий раз."],
-        ["Как превратить записи в книгу?", "Перенесите ответы в редактор книги: он подскажет вопросы, расставит фото и сверстает страницы. Писать можно бесплатно."],
+        ["Как превратить записи в книгу?", "Перенесите ответы в редактор книги: он подскажет вопросы, расставит фото и сверстает страницы. Начать можно с предоплаты."],
       ],
-      cta: { title: "Соберите записанные истории в книгу", text: "Ответы, старые фотографии и письма родных — в твёрдой обложке. Писать можно бесплатно и в своём темпе." },
+      cta: { title: "Соберите записанные истории в книгу", text: "Ответы, старые фотографии и письма родных — в твёрдой обложке. Пишите в своём темпе." },
     },
     kk: {
       label: "Жақындармен сұхбатқа анкета",
@@ -374,9 +374,9 @@ export const anketaIntervyu: ToolDef = {
         ["Әжеден немесе атадан қандай сұрақтар сұрау керек?", "Балалықтан бастаңыз: қайда өсті, үй қандай болды, нені ойнады. Содан кейін — отбасы, жұмыс, дәстүрлер, ең жарқын оқиғалар туралы. «Әжемен, атамен» таңдап, сұрақтарды белгілеңіз."],
         ["Анкетаны басып шығаруға бола ма?", "Иә. Сұрақтарды белгілеп, «Анкетаны басып шығару» батырмасын басыңыз: әр сұраққа жауап орны бар A4 парақтары бар басып шығару терезесі ашылады."],
         ["Бір әңгімеге қанша сұрақ таңдау керек?", "Бір кездесуге 5–10 сұрақ жеткілікті: адам шаршамайды, ал жауаптар толық болады. Қалғанын келесі жолы қойыңыз."],
-        ["Жазбаларды кітапқа қалай айналдыруға болады?", "Жауаптарды кітап редакторына көшіріңіз: ол сұрақтарды көрсетіп, суреттерді орналастырып, беттерді беттейді. Жазу тегін."],
+        ["Жазбаларды кітапқа қалай айналдыруға болады?", "Жауаптарды кітап редакторына көшіріңіз: ол сұрақтарды көрсетіп, суреттерді орналастырып, беттерді беттейді. Алдын ала төлеммен бастауға болады."],
       ],
-      cta: { title: "Жазылған әңгімелерді кітапқа жинаңыз", text: "Жауаптар, ескі суреттер және туыстардың хаттары — қатты мұқабада. Жазу тегін және өз қарқыныңызбен." },
+      cta: { title: "Жазылған әңгімелерді кітапқа жинаңыз", text: "Жауаптар, ескі суреттер және туыстардың хаттары — қатты мұқабада. Өз қарқыныңызбен жазыңыз." },
     },
     uz: {
       label: "Yaqinlar bilan suhbat uchun anketa",
@@ -410,9 +410,9 @@ export const anketaIntervyu: ToolDef = {
         ["Buvi yoki bobodan qanday savollar so‘rash kerak?", "Bolalikdan boshlang: qayerda o‘sgan, uyi qanday bo‘lgan, nima o‘ynagan. Keyin — oila, ish, an’analar, eng yorqin voqealar haqida. «Buvi, bobo bilan»ni tanlab, savollarni belgilang."],
         ["Anketani chop etish mumkinmi?", "Ha. Savollarni belgilab, «Anketani chop etish» tugmasini bosing: har bir savolga javob uchun joyi bor A4 varaqlari bilan chop etish oynasi ochiladi."],
         ["Bir suhbat uchun nechta savol tanlash kerak?", "Bir uchrashuv uchun 5–10 ta savol yetarli: odam charchamaydi, javoblar esa batafsil bo‘ladi. Qolganini keyingi safar bering."],
-        ["Yozuvlarni kitobga qanday aylantirish mumkin?", "Javoblarni kitob muharririga ko‘chiring: u savollarni taklif qiladi, suratlarni joylashtiradi va sahifalarni maketlaydi. Yozish bepul."],
+        ["Yozuvlarni kitobga qanday aylantirish mumkin?", "Javoblarni kitob muharririga ko‘chiring: u savollarni taklif qiladi, suratlarni joylashtiradi va sahifalarni maketlaydi. Oldindan to‘lov bilan boshlash mumkin."],
       ],
-      cta: { title: "Yozib olingan hikoyalarni kitobga jamlang", text: "Javoblar, eski suratlar va yaqinlarning xatlari — qattiq muqovada. Yozish bepul va o‘zingizga qulay sur’atda." },
+      cta: { title: "Yozib olingan hikoyalarni kitobga jamlang", text: "Javoblar, eski suratlar va yaqinlarning xatlari — qattiq muqovada. O‘zingizga qulay sur’atda yozing." },
     },
     en: {
       label: "Interview questionnaire for loved ones",
@@ -446,9 +446,9 @@ export const anketaIntervyu: ToolDef = {
         ["What questions should I ask grandma or grandpa?", "Start with childhood: where they grew up, what the house was like, what they played. Then move on to family, work, traditions and the most memorable events. Choose “With grandma or grandpa” and tick the questions."],
         ["Can I print the questionnaire?", "Yes. Tick the questions and press “Print questionnaire”: a print window opens with A4 sheets where every question has space for the answer."],
         ["How many questions should I choose for one conversation?", "5–10 questions are enough for one visit: the person will not get tired and the answers will be fuller. Ask the rest next time."],
-        ["How do I turn the notes into a book?", "Copy the answers into the book editor: it suggests questions, places photos and lays out the pages. Writing is free."],
+        ["How do I turn the notes into a book?", "Copy the answers into the book editor: it suggests questions, places photos and lays out the pages. You can start with a prepayment."],
       ],
-      cta: { title: "Turn the stories you wrote down into a book", text: "Answers, old photos and letters from relatives in a hardcover. Writing is free, at your own pace." },
+      cta: { title: "Turn the stories you wrote down into a book", text: "Answers, old photos and letters from relatives in a hardcover. Write at your own pace." },
     },
   },
 };

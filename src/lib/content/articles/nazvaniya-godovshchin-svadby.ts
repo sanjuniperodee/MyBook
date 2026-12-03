@@ -90,7 +90,7 @@ export const nazvaniyaGodovshchinSvadby: Article = {
           heading: "Подарок, который подходит к любой дате",
           paragraphs: [
             "Если не хочется искать подарок под материал, подарите историю: книгу о вашей паре, где вы по вопросам вспоминаете знакомство, первые годы и всё важное. Такой подарок хорош на любую годовщину, от первой до золотой.",
-            "Книгу можно написать бесплатно. Готовую мы печатаем в твёрдом переплёте и доставляем по Казахстану; электронная версия доступна сразу после оплаты.",
+            "Тариф выбираете с менеджером, начать можно с предоплаты. Готовую мы печатаем в твёрдом переплёте и доставляем по Казахстану; электронная версия доступна сразу после оплаты.",
           ],
         },
       ],
@@ -99,7 +99,7 @@ export const nazvaniyaGodovshchinSvadby: Article = {
         ["Какие годовщины считаются главными?", "Чаще всего особенно отмечают пять лет (деревянная), десять (розовая или оловянная), пятнадцать (хрустальная), двадцать пять (серебряная), тридцать (жемчужная), сорок (рубиновая) и пятьдесят (золотая)."],
         ["Обязательно ли дарить подарок по названию годовщины?", "Нет, название — только подсказка. Если подарок вам и близкому человеку приятен, он подходит, даже если не связан с материалом."],
       ],
-      cta: { title: "Книга к годовщине — своими словами", text: "Отвечайте на вопросы о вашей паре, добавляйте фотографии — мы сверстаем и напечатаем книгу. Писать можно бесплатно." },
+      cta: { title: "Книга к годовщине — своими словами", text: "Отвечайте на вопросы о вашей паре, добавляйте фотографии — мы сверстаем и напечатаем книгу. Начать можно с предоплаты." },
     },
     kk: {
       title: "Үйлену тойы мерейтойларының атаулары: бөз тойынан алтын тойға дейін",
@@ -183,7 +183,7 @@ export const nazvaniyaGodovshchinSvadby: Article = {
           heading: "Кез келген датаға жарайтын сыйлық",
           paragraphs: [
             "Материалға сай сыйлық іздегіңіз келмесе, тарих сыйлаңыз: екеуіңіз туралы кітап. Сұрақтар арқылы танысуды, алғашқы жылдарды және маңызды сәттерді еске аласыз. Мұндай сыйлық бірінші жылдықтан алтын тойға дейін кез келгеніне жарасады.",
-            "Кітапты тегін жазуға болады. Дайын кітапты қатты мұқабада басып, Қазақстан бойынша жеткіземіз; электрондық нұсқасы төлемнен кейін бірден қолжетімді.",
+            "Тарифті менеджермен таңдайсыз, алдын ала төлеммен бастауға болады. Дайын кітапты қатты мұқабада басып, Қазақстан бойынша жеткіземіз; электрондық нұсқасы төлемнен кейін бірден қолжетімді.",
           ],
         },
       ],
@@ -192,7 +192,7 @@ export const nazvaniyaGodovshchinSvadby: Article = {
         ["Қай жылдықтар ең маңызды болып саналады?", "Көбінесе бес жыл (ағаш), он жыл (қалайы), он бес жыл (хрусталь), жиырма бес жыл (күміс), отыз жыл (інжу), қырық жыл (лағыл) және елу жыл (алтын) ерекше аталып өтеді."],
         ["Жылдықтың атына сай сыйлық жасау міндетті ме?", "Жоқ, атау тек ишара. Сыйлық сізге де, жақыныңызға да ұнаса, материалмен байланысты болмаса да жарайды."],
       ],
-      cta: { title: "Жылдыққа кітап — өз сөзіңізбен", text: "Жұбыңыз туралы сұрақтарға жауап беріп, суреттер қосыңыз — біз кітапты беттеп, басып шығарамыз. Жазу тегін." },
+      cta: { title: "Жылдыққа кітап — өз сөзіңізбен", text: "Жұбыңыз туралы сұрақтарға жауап беріп, суреттер қосыңыз — біз кітапты беттеп, басып шығарамыз. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       title: "To‘y yilligi nomlari yillar bo‘yicha: chit to‘ydan oltin to‘ygacha",
@@ -276,7 +276,7 @@ export const nazvaniyaGodovshchinSvadby: Article = {
           heading: "Har qanday sanaga mos keladigan sovg‘a",
           paragraphs: [
             "Materialga mos sovg‘a izlagingiz kelmasa, hikoya sovg‘a qiling: juftligingiz haqidagi kitob, unda savollar orqali tanishuvni, dastlabki yillarni va barcha muhim voqealarni eslaysiz. Bunday sovg‘a har qanday yillikda, birinchisidan oltin to‘ygacha yaxshi.",
-            "Kitobni bepul yozish mumkin. Tayyorini biz qattiq muqovada chop etamiz va Qozog‘iston bo‘ylab yetkazib beramiz; elektron nusxa to‘lovdan keyin darhol mavjud.",
+            "Tarifni menejer bilan tanlaysiz, oldindan to‘lov bilan boshlash mumkin. Tayyorini biz qattiq muqovada chop etamiz va Qozog‘iston bo‘ylab yetkazib beramiz; elektron nusxa to‘lovdan keyin darhol mavjud.",
           ],
         },
       ],
@@ -285,7 +285,7 @@ export const nazvaniyaGodovshchinSvadby: Article = {
         ["Qaysi yilliklar asosiy hisoblanadi?", "Ko‘pincha beshinchi (yog‘och), o‘ninchi (atirgul yoki qalay), o‘n beshinchi (billur), yigirma beshinchi (kumush), o‘ttizinchi (marvarid), qirqinchi (yoqut) va ellikinchi (oltin) yilliklar alohida nishonlanadi."],
         ["Yillik nomiga qarab sovg‘a qilish shartmi?", "Yo‘q, nom faqat maslahat. Sovg‘a sizga va yaqin insoningizga yoqsa, materialga bog‘liq bo‘lmasa ham mos keladi."],
       ],
-      cta: { title: "Yillikka kitob: o‘z so‘zlaringiz bilan", text: "Juftligingiz haqidagi savollarga javob bering, suratlar qo‘shing: kitobni biz maketlab, chop etamiz. Yozish bepul." },
+      cta: { title: "Yillikka kitob: o‘z so‘zlaringiz bilan", text: "Juftligingiz haqidagi savollarga javob bering, suratlar qo‘shing: kitobni biz maketlab, chop etamiz. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       title: "Wedding anniversary names by year: from cotton to golden",
@@ -369,7 +369,7 @@ export const nazvaniyaGodovshchinSvadby: Article = {
           heading: "A gift that suits any date",
           paragraphs: [
             "If you don’t want to hunt for a gift to match a material, give a story: a book about the two of you, where you answer questions to recall how you met, your first years and everything that matters. Such a gift is good for any anniversary, from the first to the golden.",
-            "You can write the book for free. We print the finished book in hardcover and deliver it across Kazakhstan; the digital copy is available right after payment.",
+            "You choose a plan with a manager and can start with a prepayment. We print the finished book in hardcover and deliver it across Kazakhstan; the digital copy is available right after payment.",
           ],
         },
       ],
@@ -378,7 +378,7 @@ export const nazvaniyaGodovshchinSvadby: Article = {
         ["Which anniversaries are considered the main ones?", "Most often people celebrate five years (wooden), ten (rose or tin), fifteen (crystal), twenty-five (silver), thirty (pearl), forty (ruby) and fifty (golden) especially."],
         ["Do I have to give a gift that matches the anniversary name?", "No, the name is only a hint. If the gift pleases you and your loved one, it is right, even if it has nothing to do with the material."],
       ],
-      cta: { title: "An anniversary book in your own words", text: "Answer questions about the two of you, add photos — we will lay out and print the book. Writing is free." },
+      cta: { title: "An anniversary book in your own words", text: "Answer questions about the two of you, add photos — we will lay out and print the book. You can start with a prepayment." },
     },
   },
 };

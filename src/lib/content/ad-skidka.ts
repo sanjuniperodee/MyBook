@@ -166,7 +166,7 @@ const uz: AdSkidkaCopy = {
   ],
   bookNote: "bu yerda sizning tarixingiz bo‘ladi",
   finalTitle: "Sovg‘a kimga ekanini ayting",
-  finalText: "Kitobni yozish bepul — u chop etishga tayyor bo‘lganda to‘laysiz.",
+  finalText: "O‘zingiz yozasiz yoki muharrir siz uchun yozadi. Oldindan to‘lov, Kaspi Red yoki 0-0-12 bo‘lib to‘lash bilan boshlash mumkin.",
   sticky: "Sovg‘a kitob",
 };
 

@@ -944,7 +944,7 @@ const usefulRu = {
     addMore: (n) => `Ещё ${ruLen(n, "ответ", "ответа", "ответов")} — и книга станет полноценной (от 40 страниц).`,
     minNote: (n) => `Минимальный печатный объём — ${n} страниц, дальше — кратно четырём. Недостающие страницы печатаются пустыми.`,
     note: "Это оценка по тому же расчёту, что в редакторе. Реальный объём зависит от текста и расстановки фото. Цена книги от числа страниц не зависит.",
-    cta: "Начать книгу бесплатно",
+    cta: "Начать книгу",
   } satisfies PagesUi,
   plan: {
     dateLabel: "Когда нужно вручить книгу",
@@ -1334,7 +1334,7 @@ const usefulEn = {
     addMore: (n) => `${enCount(n, "more answer", "more answers")} and the book will be complete (from 40 pages).`,
     minNote: (n) => `The minimum printed length is ${n} pages, and after that it grows in multiples of four. Missing pages are printed blank.`,
     note: "This is an estimate using the same calculation as the editor. The real length depends on the text and how the photos are placed. The price of the book does not depend on the number of pages.",
-    cta: "Start your book for free",
+    cta: "Start your book",
   } satisfies PagesUi,
   plan: {
     dateLabel: "When the book is needed",

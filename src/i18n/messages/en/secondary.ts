@@ -38,7 +38,7 @@ export const secondary: typeof ru = {
       result: "Result",
       photoEmpty: "A check of every picture will appear here: how many dots per centimetre it has and up to what size it will print sharply.",
       makeBook: "Turn this into a book",
-      makeBookNote: "We will suggest the questions, and you will choose the photos and the cover. Writing a book is free.",
+      makeBookNote: "We will suggest the questions, and you will choose the photos and the cover. You can start with a prepayment.",
     },
     page: {
       onPage: "On this page",

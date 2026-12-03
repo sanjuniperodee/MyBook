@@ -35,7 +35,7 @@ export const generatorPozdravlenij: ToolDef = {
         ["Чем отличается короткое поздравление от полного?", "Короткое — одно пожелание, подходит для сообщения в мессенджере. Полное состоит из обращения, поздравления, нескольких пожеланий и тёплой концовки: его можно написать в открытке или произнести как тост."],
         ["Нужно ли указывать имя?", "Необязательно. Если имя указано, оно подставится в обращение — для жены, мужа, подруги, друга и учителей это звучит теплее."],
       ],
-      cta: { title: "Скажите больше, чем в открытке", text: "Книга о близком человеке — это десятки вопросов, фотографии и ваши воспоминания в одном подарке. Писать можно бесплатно." },
+      cta: { title: "Скажите больше, чем в открытке", text: "Книга о близком человеке — это десятки вопросов, фотографии и ваши воспоминания в одном подарке. Начать можно с предоплаты." },
     },
     kk: {
       label: "Құттықтау генераторы",
@@ -66,7 +66,7 @@ export const generatorPozdravlenij: ToolDef = {
         ["Қысқа құттықтау толықтан несімен ерекшеленеді?", "Қысқасы — бір тілек, мессенджердегі хабарламаға лайық. Толығы — үндеу, құттықтау, бірнеше тілек және жылы қорытындыдан тұрады: оны ашықхатқа жазуға немесе тост ретінде айтуға болады."],
         ["Атын көрсету керек пе?", "Міндетті емес. Аты көрсетілсе, ол үндеуге қойылады — жарға, құрбыға, досқа және ұстаздарға бұл жылырақ естіледі."],
       ],
-      cta: { title: "Ашықхатқа сыйғаннан көбірек айтыңыз", text: "Жақын адам туралы кітап — ондаған сұрақ, суреттер және сіздің естеліктеріңіз бір сыйлықта. Жазу тегін." },
+      cta: { title: "Ашықхатқа сыйғаннан көбірек айтыңыз", text: "Жақын адам туралы кітап — ондаған сұрақ, суреттер және сіздің естеліктеріңіз бір сыйлықта. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       label: "Tabrik generatori",
@@ -97,7 +97,7 @@ export const generatorPozdravlenij: ToolDef = {
         ["Qisqa tabrik to‘liqidan nimasi bilan farq qiladi?", "Qisqasi — bitta tilak, messenjerdagi xabarga mos. To‘liqi murojaat, tabrik, bir nechta tilak va iliq yakundan iborat: uni tabrik kartasiga yozish yoki tost sifatida aytish mumkin."],
         ["Ismni ko‘rsatish shartmi?", "Shart emas. Ism ko‘rsatilsa, u murojaatga qo‘yiladi — turmush o‘rtog‘i, do‘st va ustozlar uchun bu iliqroq eshitiladi."],
       ],
-      cta: { title: "Tabrik kartasidagidan ko‘proq ayting", text: "Yaqin odam haqidagi kitob — o‘nlab savollar, suratlar va xotiralaringiz bitta sovg‘ada. Yozish bepul." },
+      cta: { title: "Tabrik kartasidagidan ko‘proq ayting", text: "Yaqin odam haqidagi kitob — o‘nlab savollar, suratlar va xotiralaringiz bitta sovg‘ada. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       label: "Greeting generator",
@@ -128,7 +128,7 @@ export const generatorPozdravlenij: ToolDef = {
         ["What is the difference between a short greeting and a full one?", "The short one is a single wish and suits a message in a messenger app. The full one consists of an address, a greeting, several wishes and a warm ending: you can write it in a card or say it as a toast."],
         ["Do I need to enter a name?", "No, it is optional. If you enter one, it is placed in the address — for a wife, husband, friend or teacher this sounds warmer."],
       ],
-      cta: { title: "Say more than a card can hold", text: "A book about a loved one is dozens of questions, photos and your memories in a single gift. Writing is free." },
+      cta: { title: "Say more than a card can hold", text: "A book about a loved one is dozens of questions, photos and your memories in a single gift. You can start with a prepayment." },
     },
   },
 };

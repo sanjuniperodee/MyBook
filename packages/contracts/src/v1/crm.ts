@@ -96,7 +96,7 @@ export const DealBooks = z
         id: z.string(),
         plan: z.string(),
         planName: z.string(),
-        source: z.enum(["invoice", "manager", "gift", "legacy"]),
+        source: z.enum(["invoice", "payment", "manager", "gift", "legacy"]),
         note: z.string(),
         createdAt: z.string(),
         usedAt: z.string().nullable(),

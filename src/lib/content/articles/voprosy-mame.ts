@@ -43,7 +43,7 @@ export const voprosyMame: Article = {
         ["С чего начать разговор, если мама не любит рассказывать о себе?", "Начните с фотографий: попросите рассказать, где и когда сделан снимок. Истории вокруг снимков обычно идут легче, чем прямые вопросы."],
         ["Что делать, если мама не хочет вспоминать некоторые периоды?", "Пропускайте такие темы. Из банка вопросов можно выбрать только те, на которые ей приятно отвечать, — в книгу попадают только заполненные ответы."],
       ],
-      cta: { title: "Превратите ответы в книгу", text: "Записывайте ответы на вопросы по главам, добавляйте фото и выбирайте обложку — мы напечатаем настоящую книгу. Писать можно бесплатно." },
+      cta: { title: "Превратите ответы в книгу", text: "Записывайте ответы на вопросы по главам, добавляйте фото и выбирайте обложку — мы напечатаем настоящую книгу. Начать можно с предоплаты." },
     },
     kk: {
       title: "Анаға қоятын сұрақтар: өмірі, балалық шағы және отбасы туралы не сұрау керек",
@@ -80,7 +80,7 @@ export const voprosyMame: Article = {
         ["Ана өзі туралы айтқанды ұнатпаса, әңгімені неден бастау керек?", "Суреттерден бастаңыз: суреттің қашан, қайда түсірілгенін айтып беруін сұраңыз. Суреттер төңірегіндегі әңгіме әдетте тікелей сұраққа қарағанда жеңілірек жүреді."],
         ["Ана өмірінің кейбір кезеңдерін еске алғысы келмесе ше?", "Ондай тақырыптарды өткізіп жіберіңіз. Сұрақ банкінен оған жағымды сұрақтарды ғана таңдауға болады — кітапқа тек толтырылған жауаптар кіреді."],
       ],
-      cta: { title: "Жауаптарды кітапқа айналдырыңыз", text: "Тараулар бойынша сұрақтарға жауап жазып, сурет қосып, мұқаба таңдаңыз — біз нағыз кітап басып шығарамыз. Жазу тегін." },
+      cta: { title: "Жауаптарды кітапқа айналдырыңыз", text: "Тараулар бойынша сұрақтарға жауап жазып, сурет қосып, мұқаба таңдаңыз — біз нағыз кітап басып шығарамыз. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       title: "Onaga hayot, bolalik va oila haqida savollar: imkon bor ekan, nima so‘rash kerak",
@@ -117,7 +117,7 @@ export const voprosyMame: Article = {
         ["Ona o‘zi haqida gapirishni yoqtirmasa, suhbatni nimadan boshlash kerak?", "Suratlardan boshlang: suratning qayerda va qachon olinganini aytib berishini so‘rang. Surat atrofidagi hikoyalar odatda to‘g‘ridan-to‘g‘ri savollarga qaraganda osonroq keladi."],
         ["Ona ba’zi davrlarni eslashni xohlamasa, nima qilish kerak?", "Bunday mavzularni o‘tkazib yuboring. Savollar bankidan faqat javob berish unga yoqadiganlarini tanlash mumkin: kitobga faqat to‘ldirilgan javoblar kiradi."],
       ],
-      cta: { title: "Javoblarni kitobga aylantiring", text: "Bob bo‘yicha savollarga javoblarni yozing, suratlar qo‘shing va muqovani tanlang: biz haqiqiy kitob chop etamiz. Yozish bepul." },
+      cta: { title: "Javoblarni kitobga aylantiring", text: "Bob bo‘yicha savollarga javoblarni yozing, suratlar qo‘shing va muqovani tanlang: biz haqiqiy kitob chop etamiz. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       title: "Questions for Mum about life, childhood and family: what to ask while you can",
@@ -154,7 +154,7 @@ export const voprosyMame: Article = {
         ["How do I start if Mum doesn’t like talking about herself?", "Start with photos: ask her to tell you where and when a picture was taken. Stories around photos usually come more easily than direct questions."],
         ["What if Mum doesn’t want to remember certain periods?", "Skip those topics. From the question bank you can choose only the ones she enjoys answering — only completed answers go into the book."],
       ],
-      cta: { title: "Turn the answers into a book", text: "Write answers to the questions chapter by chapter, add photos and choose a cover — we will print a real book. Writing is free." },
+      cta: { title: "Turn the answers into a book", text: "Write answers to the questions chapter by chapter, add photos and choose a cover — we will print a real book. You can start with a prepayment." },
     },
   },
 };

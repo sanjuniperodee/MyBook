@@ -42,7 +42,7 @@ export const dniVmeste: ToolDef = {
         ["Как называется годовщина свадьбы по годам?", "1 год — ситцевая, 2 — бумажная, 3 — кожаная, 5 — деревянная, 10 — оловянная (розовая), 15 — хрустальная, 25 — серебряная, 50 — золотая. Все названия — в таблице ниже."],
         ["Что подарить на годовщину?", "Подарок, в котором есть ваша история. Например, книга: вы отвечаете на вопросы о знакомстве, первых свиданиях и мечтах, добавляете фотографии — получается вещь, которую можно перечитывать."],
       ],
-      cta: { title: "Подарите книгу о вашей истории", text: "Ваша дата — уже готовая глава. Ответьте на вопросы о знакомстве и первых годах вместе, добавьте фото — мы сверстаем и напечатаем книгу. Писать можно бесплатно." },
+      cta: { title: "Подарите книгу о вашей истории", text: "Ваша дата — уже готовая глава. Ответьте на вопросы о знакомстве и первых годах вместе, добавьте фото — мы сверстаем и напечатаем книгу. Начать можно с предоплаты." },
     },
     kk: {
       label: "Бірге қанша күн",
@@ -80,7 +80,7 @@ export const dniVmeste: ToolDef = {
         ["Неке жылдығы жылдар бойынша қалай аталады?", "1 жыл — бөз, 2 — қағаз, 3 — былғары, 5 — ағаш, 10 — қалайы, 15 — биллур, 25 — күміс, 50 — алтын той. Барлық атаулар төмендегі кестеде."],
         ["Мерейлі жылдыққа не сыйлау керек?", "Ішінде сіздердің тарихыңыз бар сыйлық. Мысалы, кітап: танысу, алғашқы кездесулер мен армандар туралы сұрақтарға жауап беріп, суреттер қосасыз — қайта-қайта оқуға болатын зат шығады."],
       ],
-      cta: { title: "Сіздердің тарихыңыз туралы кітап сыйлаңыз", text: "Сіздің күніңіз — дайын тарау. Танысу мен бірге өткен алғашқы жылдар туралы сұрақтарға жауап беріп, сурет қосыңыз — біз кітапты беттеп, басып шығарамыз. Жазу тегін." },
+      cta: { title: "Сіздердің тарихыңыз туралы кітап сыйлаңыз", text: "Сіздің күніңіз — дайын тарау. Танысу мен бірге өткен алғашқы жылдар туралы сұрақтарға жауап беріп, сурет қосыңыз — біз кітапты беттеп, басып шығарамыз. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       label: "Biz qancha vaqt birgamiz",
@@ -118,7 +118,7 @@ export const dniVmeste: ToolDef = {
         ["To‘y yubileyi yillar bo‘yicha qanday ataladi?", "1 yil — chit to‘y, 2 — qog‘oz, 3 — teri, 5 — yog‘och, 10 — qalay (pushti), 15 — billur, 25 — kumush, 50 — oltin. Barcha nomlar quyidagi jadvalda."],
         ["Yubileyga nima sovg‘a qilish kerak?", "Ichida sizning hikoyangiz bor sovg‘a. Masalan, kitob: tanishuv, birinchi uchrashuvlar va orzular haqidagi savollarga javob berasiz, suratlar qo‘shasiz — qayta o‘qish mumkin bo‘lgan buyum hosil bo‘ladi."],
       ],
-      cta: { title: "Hikoyangiz haqida kitob sovg‘a qiling", text: "Sizning sanangiz — tayyor bob. Tanishuv va birga o‘tgan dastlabki yillar haqidagi savollarga javob bering, surat qo‘shing — kitobni biz maketlab, bosamiz. Yozish bepul." },
+      cta: { title: "Hikoyangiz haqida kitob sovg‘a qiling", text: "Sizning sanangiz — tayyor bob. Tanishuv va birga o‘tgan dastlabki yillar haqidagi savollarga javob bering, surat qo‘shing — kitobni biz maketlab, bosamiz. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       label: "How long we’ve been together",
@@ -156,7 +156,7 @@ export const dniVmeste: ToolDef = {
         ["What are the wedding anniversaries called, year by year?", "1 year — cotton, 2 — paper, 3 — leather, 5 — wooden, 10 — tin (pink), 15 — crystal, 25 — silver, 50 — golden. All the names are in the table below."],
         ["What should I give for an anniversary?", "A gift with your story in it. A book, for example: you answer questions about how you met, your first dates and your dreams, add photos, and get something you can read again and again."],
       ],
-      cta: { title: "Give a book about your story", text: "Your date is already a ready-made chapter. Answer questions about how you met and your first years together, add photos — we will lay out and print the book. Writing is free." },
+      cta: { title: "Give a book about your story", text: "Your date is already a ready-made chapter. Answer questions about how you met and your first years together, add photos — we will lay out and print the book. You can start with a prepayment." },
     },
   },
 };

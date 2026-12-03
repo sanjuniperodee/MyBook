@@ -261,7 +261,7 @@ export const bookEntitlements = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     plan: text("plan").notNull(),
-    source: text("source", { enum: ["invoice", "manager", "gift", "legacy"] }).notNull(),
+    source: text("source", { enum: ["invoice", "payment", "manager", "gift", "legacy"] }).notNull(),
     dealId: uuid("deal_id").references(() => crmDeals.id, { onDelete: "set null" }),
     invoiceId: uuid("invoice_id").references(() => dealInvoices.id, { onDelete: "set null" }),
     /** Какая по счёту книга счёта (с нуля): одна оплата не выдаёт права дважды. */

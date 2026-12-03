@@ -67,7 +67,7 @@ export const chtoPodaritNaGodovshchinuOtnoshenij: Article = {
           heading: "Подарок со смыслом: книга о вас двоих",
           paragraphs: [
             "Книга об отношениях собирает то, что со временем стирается из памяти: как вы познакомились, что вам запомнилось, за что вы благодарны друг другу. Вы отвечаете на вопросы, добавляете фотографии, а человек потом может перечитывать это годами. Если хочется точно знать, сколько вы вместе, посчитайте дни и напишите цифру на первой странице.",
-            "Книгу можно написать бесплатно. Готовую мы печатаем в твёрдом переплёте и доставляем по Казахстану; электронная версия доступна сразу после оплаты.",
+            "Тариф выбираете с менеджером, начать можно с предоплаты. Готовую мы печатаем в твёрдом переплёте и доставляем по Казахстану; электронная версия доступна сразу после оплаты.",
           ],
         },
         {
@@ -86,7 +86,7 @@ export const chtoPodaritNaGodovshchinuOtnoshenij: Article = {
         ["Что подарить любимому на годовщину, если он говорит «ничего не надо»?", "Подарите время и впечатление: поездку, ужин или подарок, который связан с вашей историей. Книга о вас двоих тоже хороший вариант, она показывает, что вы помните общие моменты."],
         ["Как отметить годовщину, если нет бюджета?", "Письмо от руки, домашний ужин и прогулка по вашим местам почти ничего не стоят, но запоминаются. Можно сделать фотоколлаж или подборку снимков за год."],
       ],
-      cta: { title: "Книга о вашей паре", text: "Отвечайте на вопросы, добавляйте фотографии — мы сверстаем и напечатаем книгу. Писать можно бесплатно." },
+      cta: { title: "Книга о вашей паре", text: "Отвечайте на вопросы, добавляйте фотографии — мы сверстаем и напечатаем книгу. Начать можно с предоплаты." },
     },
     kk: {
       title: "Қарым-қатынас жылдығына не сыйлау керек: жылдар мен бюджет бойынша идеялар",
@@ -147,7 +147,7 @@ export const chtoPodaritNaGodovshchinuOtnoshenij: Article = {
           heading: "Мағыналы сыйлық: екеуіңіз туралы кітап",
           paragraphs: [
             "Қарым-қатынас туралы кітап уақыт өте жадыдан өшетінді жинайды: қалай танысқандарыңызды, нені есте сақтағаныңызды, бір-біріңізге не үшін алғыс айтатыныңызды. Сіз сұрақтарға жауап беріп, суреттер қосасыз, ал адам оны жылдар бойы қайта оқи алады. Бірге қанша болғаныңызды дәл білгіңіз келсе, күндерді санап, санды бірінші бетке жазыңыз.",
-            "Кітапты тегін жазуға болады. Дайын кітапты қатты мұқабада басып, Қазақстан бойынша жеткіземіз; электрондық нұсқасы төлемнен кейін бірден қолжетімді.",
+            "Тарифті менеджермен таңдайсыз, алдын ала төлеммен бастауға болады. Дайын кітапты қатты мұқабада басып, Қазақстан бойынша жеткіземіз; электрондық нұсқасы төлемнен кейін бірден қолжетімді.",
           ],
         },
         {
@@ -166,7 +166,7 @@ export const chtoPodaritNaGodovshchinuOtnoshenij: Article = {
         ["Сүйіктім «ештеңе керек емес» десе, жылдыққа не сыйлау керек?", "Уақыт пен әсер сыйлаңыз: сапар, кешкі ас немесе тарихыңызбен байланысты сыйлық. Екеуіңіз туралы кітап та жақсы нұсқа, ол ортақ сәттерді есте сақтайтыныңызды көрсетеді."],
         ["Бюджет болмаса, жылдықты қалай атап өтуге болады?", "Қолмен жазылған хат, үйдегі кешкі ас және өздеріңіздің жерлеріңізбен серуен шамалы шығынмен жасалады, бірақ есте қалады. Жылдағы суреттерден коллаж не жинақ жасауға болады."],
       ],
-      cta: { title: "Жұбыңыз туралы кітап", text: "Сұрақтарға жауап беріп, суреттер қосыңыз — біз кітапты беттеп, басып шығарамыз. Жазу тегін." },
+      cta: { title: "Жұбыңыз туралы кітап", text: "Сұрақтарға жауап беріп, суреттер қосыңыз — біз кітапты беттеп, басып шығарамыз. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       title: "Munosabatlar yilligiga nima sovg‘a qilish kerak: yillar va byudjet bo‘yicha g‘oyalar",
@@ -227,7 +227,7 @@ export const chtoPodaritNaGodovshchinuOtnoshenij: Article = {
           heading: "Mazmunli sovg‘a: ikkovingiz haqidagi kitob",
           paragraphs: [
             "Munosabatlar haqidagi kitob vaqt o‘tishi bilan xotiradan o‘chadigan narsalarni jamlaydi: qanday tanishganingiz, nimalar yodda qolgani, bir-biringizdan nima uchun minnatdor ekaningiz. Siz savollarga javob berasiz, suratlar qo‘shasiz, inson esa uni yillar davomida qayta o‘qiy oladi. Birga qancha bo‘lganingizni aniq bilmoqchi bo‘lsangiz, kunlarni sanab, raqamni birinchi sahifaga yozing.",
-            "Kitobni bepul yozish mumkin. Tayyor kitobni qattiq muqovada bosib, Qozog‘iston bo‘ylab yetkazib beramiz; elektron nusxasi to‘lovdan keyin darhol mavjud.",
+            "Tarifni menejer bilan tanlaysiz, oldindan to‘lov bilan boshlash mumkin. Tayyor kitobni qattiq muqovada bosib, Qozog‘iston bo‘ylab yetkazib beramiz; elektron nusxasi to‘lovdan keyin darhol mavjud.",
           ],
         },
         {
@@ -246,7 +246,7 @@ export const chtoPodaritNaGodovshchinuOtnoshenij: Article = {
         ["Sevgan insonim «hech narsa kerak emas» desa, yilligiga nima sovg‘a qilish kerak?", "Vaqt va taassurot sovg‘a qiling: safar, kechki ovqat yoki tarixingiz bilan bog‘liq sovg‘a. Ikkovingiz haqidagi kitob ham yaxshi variant, u umumiy lahzalarni eslab yurganingizni ko‘rsatadi."],
         ["Byudjet bo‘lmasa, yillikni qanday nishonlash mumkin?", "Qo‘lda yozilgan xat, uyda kechki ovqat va o‘zingizning joylaringiz bo‘ylab sayr deyarli pulsiz, lekin yodda qoladi. Bir yillik suratlardan kollaj yoki to‘plam qilish mumkin."],
       ],
-      cta: { title: "Juftligingiz haqida kitob", text: "Savollarga javob bering, suratlar qo‘shing — kitobni biz maketlab, bosib chiqaramiz. Yozish bepul." },
+      cta: { title: "Juftligingiz haqida kitob", text: "Savollarga javob bering, suratlar qo‘shing — kitobni biz maketlab, bosib chiqaramiz. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       title: "What to give for a relationship anniversary: ideas by year and budget",
@@ -307,7 +307,7 @@ export const chtoPodaritNaGodovshchinuOtnoshenij: Article = {
           heading: "A gift with meaning: a book about the two of you",
           paragraphs: [
             "A book about your relationship gathers what fades from memory over time: how you met, what you remember, what you are grateful to each other for. You answer the questions and add photographs, and your partner can reread it for years. If you want to know exactly how long you have been together, count the days and write the number on the first page.",
-            "You can write the book for free. We print the finished book in a hardcover and deliver it across Kazakhstan; the digital copy is available right after payment.",
+            "You choose a plan with a manager and can start with a prepayment. We print the finished book in a hardcover and deliver it across Kazakhstan; the digital copy is available right after payment.",
           ],
         },
         {
@@ -326,7 +326,7 @@ export const chtoPodaritNaGodovshchinuOtnoshenij: Article = {
         ["What should I give my partner for our anniversary if he says “I don’t need anything”?", "Give time and an experience: a trip, a dinner or a gift linked to your story. A book about the two of you is also a good option; it shows that you remember your shared moments."],
         ["How can we celebrate an anniversary with no budget?", "A handwritten letter, a dinner at home and a walk around your favourite places cost almost nothing but are remembered. You can make a photo collage or a selection of pictures from the year."],
       ],
-      cta: { title: "A book about your couple", text: "Answer the questions and add photographs — we will lay out and print the book. Writing is free." },
+      cta: { title: "A book about your couple", text: "Answer the questions and add photographs — we will lay out and print the book. You can start with a prepayment." },
     },
   },
 };

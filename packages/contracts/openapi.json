@@ -32144,6 +32144,7 @@
                   "type": "string",
                   "enum": [
                     "invoice",
+                    "payment",
                     "manager",
                     "gift",
                     "legacy"

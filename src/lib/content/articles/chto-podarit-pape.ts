@@ -50,7 +50,7 @@ export const chtoPodaritPape: Article = {
           heading: "Подарок с душой: книга о папе",
           paragraphs: [
             "Многим папам трудно говорить о чувствах вслух, а читать тёплые слова от детей они готовы снова и снова. Книга о папе — это ваши воспоминания, его советы и истории, письма внуков и друзей. Такой подарок хранят годами.",
-            "Книгу можно написать бесплатно: вы отвечаете на вопросы и добавляете фотографии. Готовую мы печатаем в твёрдом переплёте и доставляем по Казахстану; электронная версия доступна сразу после оплаты.",
+            "В книге вы отвечаете на вопросы и добавляете фотографии, а начать можно с предоплаты. Готовую мы печатаем в твёрдом переплёте и доставляем по Казахстану; электронная версия доступна сразу после оплаты.",
           ],
         },
         {
@@ -69,7 +69,7 @@ export const chtoPodaritPape: Article = {
         ["Что подарить папе на 23 февраля?", "Если в вашей семье отмечают этот день, подойдут практичные вещи для его занятий, открытка с тёплыми словами или небольшое семейное застолье. Книга о папе тоже хорошо подойдёт к любой дате."],
         ["Что подарить папе на юбилей?", "Лучше всего что-то от всей семьи: общая поездка, праздничный ужин или книга, в которую войдут письма детей, внуков и друзей."],
       ],
-      cta: { title: "Книга о папе — своими руками", text: "Отвечайте на вопросы, добавляйте фото — мы сверстаем и напечатаем книгу. Писать можно бесплатно." },
+      cta: { title: "Книга о папе — своими руками", text: "Отвечайте на вопросы, добавляйте фото — мы сверстаем и напечатаем книгу. Начать можно с предоплаты." },
     },
     kk: {
       title: "Әкеге не сыйлау керек: туған күн, мерейтой және 23 ақпанға арналған идеялар",
@@ -113,7 +113,7 @@ export const chtoPodaritPape: Article = {
           heading: "Жүрекпен жасалған сыйлық: әке туралы кітап",
           paragraphs: [
             "Көп әкеге сезімді дауыстап айту қиын, ал балаларының жылы сөздерін қайта-қайта оқуға дайын. Әке туралы кітап — сіздің естеліктеріңіз, оның кеңестері мен әңгімелері, немерелері мен достарының хаттары. Мұндай сыйлықты жылдар бойы сақтайды.",
-            "Кітапты тегін жазуға болады: сұрақтарға жауап беріп, суреттер қосасыз. Дайын кітапты қатты мұқабада басып, Қазақстан бойынша жеткіземіз; электрондық нұсқасы төлемнен кейін бірден қолжетімді.",
+            "Кітапта сұрақтарға жауап беріп, суреттер қосасыз, ал бастауға алдын ала төлеммен болады. Дайын кітапты қатты мұқабада басып, Қазақстан бойынша жеткіземіз; электрондық нұсқасы төлемнен кейін бірден қолжетімді.",
           ],
         },
         {
@@ -132,7 +132,7 @@ export const chtoPodaritPape: Article = {
         ["Әкеге 23 ақпанға не сыйлау керек?", "Отбасыңызда бұл күнді атап өтсе, оның ісіне сай практикалық заттар, жылы сөзі бар ашықхат немесе шағын отбасылық дастарқан жарайды. Әке туралы кітап та кез келген датаға жақсы сәйкес келеді."],
         ["Әкеге мерейтойға не сыйлау керек?", "Ең жақсысы — бүкіл отбасынан бір нәрсе: ортақ сапар, мерекелік кешкі ас немесе балалары, немерелері мен достарының хаттары кіретін кітап."],
       ],
-      cta: { title: "Әке туралы кітап — өз қолыңызбен", text: "Сұрақтарға жауап беріп, сурет қосыңыз — біз кітапты беттеп, басып шығарамыз. Жазу тегін." },
+      cta: { title: "Әке туралы кітап — өз қолыңызбен", text: "Сұрақтарға жауап беріп, сурет қосыңыз — біз кітапты беттеп, басып шығарамыз. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       title: "Otaga nima sovg‘a qilish mumkin: tug‘ilgan kun, yubiley va 23-fevral uchun g‘oyalar",
@@ -176,7 +176,7 @@ export const chtoPodaritPape: Article = {
           heading: "Qalbdan sovg‘a: ota haqidagi kitob",
           paragraphs: [
             "Ko‘p otalarga his-tuyg‘ularini ovoz chiqarib aytish qiyin, farzandlarining iliq so‘zlarini esa qayta-qayta o‘qishga tayyor. Ota haqidagi kitob — sizning xotiralaringiz, uning maslahatlari va hikoyalari, nevaralari va do‘stlarining xatlari. Bunday sovg‘ani yillar davomida saqlashadi.",
-            "Kitobni bepul yozish mumkin: siz savollarga javob berasiz va suratlar qo‘shasiz. Tayyor kitobni qattiq muqovada bosib, Qozog‘iston bo‘ylab yetkazib beramiz; elektron nusxa to‘lovdan keyin darhol mavjud.",
+            "Kitobda siz savollarga javob berasiz va suratlar qo‘shasiz, boshlash esa oldindan to‘lov bilan. Tayyor kitobni qattiq muqovada bosib, Qozog‘iston bo‘ylab yetkazib beramiz; elektron nusxa to‘lovdan keyin darhol mavjud.",
           ],
         },
         {
@@ -195,7 +195,7 @@ export const chtoPodaritPape: Article = {
         ["Otaga 23-fevralga nima sovg‘a qilaman?", "Oilangizda bu kun nishonlansa, uning mashg‘ulotlari uchun foydali narsalar, iliq so‘zli tabriknoma yoki kichik oilaviy dasturxon mos keladi. Ota haqidagi kitob ham har qanday sana uchun yaxshi tanlov."],
         ["Otaga yubileyga nima sovg‘a qilaman?", "Eng yaxshisi — butun oiladan nimadir: birgalikdagi safar, bayram kechki ovqati yoki farzandlari, nevaralari va do‘stlarining xatlari kiradigan kitob."],
       ],
-      cta: { title: "Ota haqidagi kitob — o‘z qo‘lingiz bilan", text: "Savollarga javob bering, surat qo‘shing — kitobni biz sahifalab, bosib chiqaramiz. Yozish bepul." },
+      cta: { title: "Ota haqidagi kitob — o‘z qo‘lingiz bilan", text: "Savollarga javob bering, surat qo‘shing — kitobni biz sahifalab, bosib chiqaramiz. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       title: "What to give your dad: ideas for a birthday, an anniversary and 23 February",
@@ -239,7 +239,7 @@ export const chtoPodaritPape: Article = {
           heading: "A gift from the heart: a book about your dad",
           paragraphs: [
             "Many dads find it hard to talk about feelings out loud, yet they are happy to read warm words from their children again and again. A book about your dad holds your memories, his advice and stories, and letters from grandchildren and friends. A gift like this is kept for years.",
-            "You can write the book for free: you answer questions and add photos. We print the finished book as a hardcover and deliver it across Kazakhstan; the digital copy is available right after payment.",
+            "In the book you answer questions and add photos, and you can start with a prepayment. We print the finished book as a hardcover and deliver it across Kazakhstan; the digital copy is available right after payment.",
           ],
         },
         {
@@ -258,7 +258,7 @@ export const chtoPodaritPape: Article = {
         ["What should I give my dad for 23 February?", "If your family marks this day, practical things for his pastimes, a card with warm words or a small family feast will do nicely. A book about your dad also suits any date."],
         ["What should I give my dad for his anniversary?", "Best of all, something from the whole family: a trip together, a festive dinner or a book that includes letters from his children, grandchildren and friends."],
       ],
-      cta: { title: "A book about Dad — made by you", text: "Answer the questions, add photos — we will lay out and print the book. Writing is free." },
+      cta: { title: "A book about Dad — made by you", text: "Answer the questions, add photos — we will lay out and print the book. You can start with a prepayment." },
     },
   },
 };

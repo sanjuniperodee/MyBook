@@ -1,7 +1,7 @@
 import type { LegalBlock, LegalFacts, legal as ru } from "../ru/legal";
 
 export const legal: typeof ru = {
-  updated: "2026-yil 1-sentabr",
+  updated: "2026-yil 3-dekabr",
   offer: {
     meta: "Ommaviy oferta",
     metaDescription: "MyBooks’da shaxsiy kitobga buyurtma berish shartlari: rasmiylashtirish, to‘lov, tayyorlash va yetkazib berish muddatlari, qaytarish.",
@@ -18,7 +18,7 @@ export const legal: typeof ru = {
         h: "2. Kitob mazmuni",
         ul: [
           "Kitobning matnlari, suratlari va boshqa materiallarini Buyurtmachi taqdim etadi. Buyurtmachi ulardan foydalanish huquqiga ega ekanini kafolatlaydi.",
-          "Ijrochi matnlarni mazmunan tahrir qilmaydi va ularning mazmuni, imlosi hamda tinish belgilari uchun javobgar emas.",
+          "Ijrochi matnlarni mazmunan tahrir qilmaydi va ularning mazmuni, imlosi hamda tinish belgilari uchun javobgar emas — Kitob matnini Buyurtmachining hikoyasi asosida Ijrochi muharriri yozadigan tarif bundan mustasno; bunday matnni Buyurtmachi buyurtmagacha kelishadi.",
           "Ijrochi Qozog‘iston Respublikasi qonunchiligini buzuvchi materiallar mavjud Kitobni tayyorlashdan bosh tortishga haqli.",
         ],
       },
@@ -26,7 +26,10 @@ export const legal: typeof ru = {
         h: "3. Buyurtmani rasmiylashtirish va to‘lash",
         ul: [
           "Buyurtmani rasmiylashtirishdan oldin Buyurtmachi «Oldindan ko‘rish» bo‘limida Kitob maketi bilan tanishib chiqishi shart. Buyurtmani rasmiylashtirib, Buyurtmachi maketga rozilik bildiradi.",
-          "Narx buyurtma rasmiylashtirilgan paytda saytda e’lon qilingan tariflar bilan belgilanadi. To‘lov tengeda, saytda ko‘rsatilgan usullar bilan amalga oshiriladi.",
+          "Narx saytda e’lon qilingan tariflar bilan belgilanadi. Tarif Kitob ustida ish boshlanishidan oldin tanlanadi va tarif bo‘yicha oldindan to‘lov kiritilgandan keyin Kitobga biriktiriladi; amaldagi tariflar joriy etilgunga qadar menejer bilan kelishilgan shartlar bo‘yicha buyurtma o‘sha shartlarda rasmiylashtiriladi. To‘lov tengeda, saytda ko‘rsatilgan usullar bilan (jumladan Kaspi Red va Kaspi bo‘lib to‘lash) amalga oshiriladi.",
+          "Tarif Kitob hajmini (mazmunli betlar soni — titul, bag‘ishlov, mundarija va yakuniy betsiz — va suratlar soni) hamda xizmatlar tarkibini belgilaydi: shaxsiy menejer, matn bo‘yicha SI-yordamchi, musiqa yoki videoli QR-kodlar, matnni muharrir yozishi, sovg‘a sifatida qo‘shimcha nusxa. Barcha tariflarda — qattiq muqovali Kitob, sovg‘a qutisi va elektron nusxa. Har bir tarifning tarkibi va cheklovlari saytda e’lon qilingan.",
+          "Hajmi tarif cheklovlaridan oshgan Kitobga Buyurtmachi uni qisqartirmaguncha yoki boshqa tarifga o‘tmaguncha buyurtma berib bo‘lmaydi. Boshqa tarifga o‘tish menejer orqali narx farqini to‘lash bilan rasmiylashtiriladi.",
+          "Shu Kitobning qo‘shimcha nusxalari saytda e’lon qilingan narx bo‘yicha to‘lanadi.",
           "Tayyorlash to‘lov to‘liq hajmda kelib tushganidan keyin boshlanadi.",
         ],
       },
@@ -42,7 +45,7 @@ export const legal: typeof ru = {
         h: "5. Qaytarish va e’tirozlar",
         ul: [
           "Kitob individual buyurtma bo‘yicha tayyorlanadi, shuning uchun sifati lozim darajada bo‘lgan kitob qaytarib olinmaydi.",
-          "Ishlab chiqarish boshlanishidan oldin Buyurtmachi buyurtmani bekor qilib, to‘lovni to‘liq qaytarib olishi mumkin.",
+          "Tarif bo‘yicha oldindan to‘lov qaytarilmaydi. Ishlab chiqarish boshlanishidan oldin Buyurtmachi buyurtmani bekor qilishi mumkin; to‘lovning qolgan qismi to‘liq qaytariladi.",
           "Ishlab chiqarish nuqsoni (bosma, muqovalash nuqsonlari) bo‘lganda Ijrochi Kitobni bepul qayta tayyorlaydi. E’tirozlar olingan paytdan boshlab 14 kun ichida qabul qilinadi.",
         ],
       },

@@ -28,9 +28,9 @@ export const auth: typeof ru = {
   },
   register: {
     meta: "Ro‘yxatdan o‘tish",
-    metaDescription: "Akkaunt yarating va kitobingizni bepul boshlang: tayyor savollar, suratlar va didingizga mos muqova. Kitob bosmaga tayyor bo‘lganda to‘laysiz.",
+    metaDescription: "Akkaunt yarating: tarifni tanlashga menejer yordam beradi, oldindan to‘lovdan keyin kitob kabinetda paydo bo‘ladi — tayyor savollar, suratlar va didingizga mos muqova.",
     title: "Kitobingizni boshlaymiz",
-    text: "Yozish bepul. Faqat kitob bosmaga tayyor bo‘lgandagina to‘laysiz.",
+    text: "Kitob tarif bo‘yicha oldindan to‘lovdan keyin boshlanadi — menejer tanlashga yordam beradi.",
     consentStart: "Men",
     consentOffer: "oferta shartlarini",
     consentAnd: "va",

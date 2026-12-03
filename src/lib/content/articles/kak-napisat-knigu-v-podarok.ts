@@ -58,7 +58,7 @@ export const kakNapisatKniguVPodarok: Article = {
         ["Сколько времени занимает работа над книгой?", "Обычно от двух вечеров до пары недель. Ответы сохраняются автоматически, поэтому можно писать понемногу и с разных устройств."],
         ["Нужно ли отвечать на все вопросы?", "Нет. В книгу попадают только заполненные ответы, а вопросы можно пропускать, переписывать или добавлять свои."],
       ],
-      cta: { title: "Начните свою книгу", text: "Писать можно бесплатно — вы платите, когда книга готова." },
+      cta: { title: "Начните свою книгу", text: "Тариф выбираете с менеджером, начать можно с предоплаты, через Kaspi Red или в рассрочку 0-0-12." },
     },
     kk: {
       title: "Сыйлыққа кітап қалай жазу керек: қадамдық нұсқаулық",
@@ -111,7 +111,7 @@ export const kakNapisatKniguVPodarok: Article = {
         ["Кітап үстінде жұмыс қанша уақыт алады?", "Әдетте екі кештен бірнеше аптаға дейін. Жауаптар автоматты түрде сақталады, сондықтан аздан және әртүрлі құрылғылардан жазуға болады."],
         ["Барлық сұраққа жауап беру керек пе?", "Жоқ. Кітапқа тек толтырылған жауаптар кіреді, ал сұрақтарды өткізіп жіберуге, қайта жазуға немесе өзіңіздікін қосуға болады."],
       ],
-      cta: { title: "Кітабыңызды бастаңыз", text: "Жазу тегін — кітап дайын болғанда ғана төлейсіз." },
+      cta: { title: "Кітабыңызды бастаңыз", text: "Тарифті менеджермен таңдайсыз, алдын ала төлеммен, Kaspi Red арқылы немесе 0-0-12 бөліп төлеумен бастауға болады." },
     },
     uz: {
       title: "Sovg‘a uchun kitob qanday yoziladi: bosqichma-bosqich qo‘llanma",
@@ -164,7 +164,7 @@ export const kakNapisatKniguVPodarok: Article = {
         ["Kitob ustida ishlash qancha vaqt oladi?", "Odatda ikki oqshomdan bir-ikki haftagacha. Javoblar avtomatik saqlanadi, shuning uchun oz-ozdan va turli qurilmalardan yozish mumkin."],
         ["Hamma savollarga javob berish shartmi?", "Yo‘q. Kitobga faqat to‘ldirilgan javoblar kiradi, savollarni esa o‘tkazib yuborish, qayta yozish yoki o‘zingizniki bilan to‘ldirish mumkin."],
       ],
-      cta: { title: "Kitobingizni boshlang", text: "Yozish bepul — kitob tayyor bo‘lganda to‘laysiz." },
+      cta: { title: "Kitobingizni boshlang", text: "Tarifni menejer bilan tanlaysiz, oldindan to‘lov, Kaspi Red yoki 0-0-12 bo‘lib to‘lash bilan boshlash mumkin." },
     },
     en: {
       title: "How to write a gift book: a step-by-step guide",
@@ -217,7 +217,7 @@ export const kakNapisatKniguVPodarok: Article = {
         ["How long does it take to work on a book?", "Usually from two evenings to a couple of weeks. Answers are saved automatically, so you can write little by little and from different devices."],
         ["Do I have to answer all the questions?", "No. Only the answers you have filled in go into the book, and you can skip questions, rewrite them or add your own."],
       ],
-      cta: { title: "Start your book", text: "Writing is free — you pay when the book is ready." },
+      cta: { title: "Start your book", text: "You choose a plan with a manager and can start with a prepayment, Kaspi Red or 0-0-12 instalments." },
     },
   },
 };

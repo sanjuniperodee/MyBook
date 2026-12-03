@@ -63,7 +63,7 @@ export const chtoPodaritMame: Article = {
         ["Что подарить маме, если у неё всё есть?", "То, что нельзя купить в магазине: время и слова. Совместная поездка, семейный ужин или книга, в которой вы рассказываете о ней, — такие подарки запоминаются сильнее вещей."],
         ["Что подарить маме на юбилей?", "Лучше всего — подарок от всей семьи: общая поездка, праздничный ужин или книга, в которую войдут письма детей и внуков."],
       ],
-      cta: { title: "Книга о маме — своими руками", text: "Отвечайте на вопросы, добавляйте фото — мы сверстаем и напечатаем книгу. Писать можно бесплатно." },
+      cta: { title: "Книга о маме — своими руками", text: "Отвечайте на вопросы, добавляйте фото — мы сверстаем и напечатаем книгу. Начать можно с предоплаты." },
     },
     kk: {
       title: "Анаға не сыйлау керек: кез келген себеп пен бюджетке арналған идеялар",
@@ -121,7 +121,7 @@ export const chtoPodaritMame: Article = {
         ["Анада бәрі бар болса, не сыйлау керек?", "Дүкеннен табылмайтынды: уақыт пен сөзді. Бірге сапар, отбасылық кешкі ас немесе сіз ол туралы жазған кітап — мұндай сыйлықтар заттардан күштірек есте қалады."],
         ["Анаға мерейтойға не сыйлау керек?", "Ең жақсысы — бүкіл отбасынан сыйлық: ортақ сапар, мерекелік кешкі ас немесе балалары мен немерелерінің хаттары кіретін кітап."],
       ],
-      cta: { title: "Ана туралы кітап — өз қолыңызбен", text: "Сұрақтарға жауап беріп, сурет қосыңыз — біз кітапты беттеп, басып шығарамыз. Жазу тегін." },
+      cta: { title: "Ана туралы кітап — өз қолыңызбен", text: "Сұрақтарға жауап беріп, сурет қосыңыз — біз кітапты беттеп, басып шығарамыз. Алдын ала төлеммен бастауға болады." },
     },
     uz: {
       title: "Onaga nima sovg‘a qilish mumkin: har qanday munosabat va byudjet uchun g‘oyalar",
@@ -179,7 +179,7 @@ export const chtoPodaritMame: Article = {
         ["Onamda hamma narsa bor bo‘lsa, nima sovg‘a qilaman?", "Do‘konda sotilmaydigan narsani: vaqt va so‘zni. Birgalikdagi safar, oilaviy kechki ovqat yoki siz u haqida yozgan kitob — bunday sovg‘alar narsalardan kuchliroq esda qoladi."],
         ["Onaga yubileyga nima sovg‘a qilaman?", "Eng yaxshisi — butun oiladan sovg‘a: birgalikdagi safar, bayram kechki ovqati yoki farzandlari va nevaralarining xatlari kiradigan kitob."],
       ],
-      cta: { title: "Ona haqidagi kitob — o‘z qo‘lingiz bilan", text: "Savollarga javob bering, surat qo‘shing — kitobni biz sahifalab, bosib chiqaramiz. Yozish bepul." },
+      cta: { title: "Ona haqidagi kitob — o‘z qo‘lingiz bilan", text: "Savollarga javob bering, surat qo‘shing — kitobni biz sahifalab, bosib chiqaramiz. Oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       title: "What to give your mum: gift ideas for any occasion and budget",
@@ -237,7 +237,7 @@ export const chtoPodaritMame: Article = {
         ["What should I give my mum if she already has everything?", "What you can’t buy in a shop: time and words. A trip together, a family dinner or a book in which you tell her about herself — gifts like these are remembered longer than things."],
         ["What should I give my mum for her anniversary?", "Best of all, a gift from the whole family: a trip together, a festive dinner or a book that includes letters from her children and grandchildren."],
       ],
-      cta: { title: "A book about Mum — made by you", text: "Answer the questions, add photos — we will lay out and print the book. Writing is free." },
+      cta: { title: "A book about Mum — made by you", text: "Answer the questions, add photos — we will lay out and print the book. You can start with a prepayment." },
     },
   },
 };

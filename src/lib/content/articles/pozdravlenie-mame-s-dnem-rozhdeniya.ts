@@ -64,7 +64,7 @@ export const pozdravlenieMameSDnemRozhdeniya: Article = {
         ["Как написать поздравление маме, если трудно говорить о чувствах?", "Начните с простого факта: что мама делала для вас и как вы это запомнили. Подробности вроде «ты всегда оставляла свет в коридоре» трогают сильнее признаний, а чувства понятны без громких слов."],
         ["Можно ли отправить поздравление в мессенджере?", "Да, но лучше добавить голосовое сообщение или короткое видео. Если вы рядом, скажите поздравление вслух: слова, произнесённые лично, запоминаются дольше."],
       ],
-      cta: { title: "Книга о маме — слова, которые остаются", text: "Если поздравления на один день мало, соберите всё, что хотите ей сказать, в книгу. Отвечайте на вопросы, добавляйте фото — писать можно бесплатно." },
+      cta: { title: "Книга о маме — слова, которые остаются", text: "Если поздравления на один день мало, соберите всё, что хотите ей сказать, в книгу. Отвечайте на вопросы, добавляйте фото — начать можно с предоплаты." },
     },
     kk: {
       title: "Анаңызды туған күнімен өз сөзіңізбен құттықтау: 5 қадам және мысалдар",
@@ -122,7 +122,7 @@ export const pozdravlenieMameSDnemRozhdeniya: Article = {
         ["Сезім туралы айту қиын болса, анаға құттықтауды қалай жазуға болады?", "Қарапайым фактіден бастаңыз: ана сіз үшін не істегенін және оны қалай есте сақтағаныңызды жазыңыз. «Дәлізде әрқашан жарық қалдыратынсың» сияқты бөлшектер мойындаудан көбірек әсер етеді."],
         ["Құттықтауды мессенджермен жіберуге бола ма?", "Болады, бірақ дауыстық хабарлама немесе қысқа бейне қосқан жөн. Жақын болсаңыз, құттықтауды дауыстап айтыңыз: өзіңіз айтқан сөз ұзағырақ есте қалады."],
       ],
-      cta: { title: "Ана туралы кітап — қалатын сөздер", text: "Бір күндік құттықтау аздық етсе, айтқыңыз келгеннің бәрін кітапқа жинаңыз. Сұрақтарға жауап беріп, сурет қосыңыз — жазу тегін." },
+      cta: { title: "Ана туралы кітап — қалатын сөздер", text: "Бір күндік құттықтау аздық етсе, айтқыңыз келгеннің бәрін кітапқа жинаңыз. Сұрақтарға жауап беріп, сурет қосыңыз — алдын ала төлеммен бастауға болады." },
     },
     uz: {
       title: "Onangizni tug‘ilgan kuni bilan o‘z so‘zlaringiz bilan tabriklash: 5 qadam va namunalar",
@@ -180,7 +180,7 @@ export const pozdravlenieMameSDnemRozhdeniya: Article = {
         ["Hissiyotlar haqida gapirish qiyin bo‘lsa, onaga tabrik qanday yoziladi?", "Oddiy faktdan boshlang: ona siz uchun nima qilgani va buni qanday eslab qolganingiz. «Doim yo‘lakda chiroqni yoqib qo‘yardingiz» kabi tafsilotlar e’tirofdan ko‘ra kuchliroq ta’sir qiladi, his-tuyg‘ular esa baland so‘zlarsiz ham tushunarli."],
         ["Tabrikni messenjerda yuborsa bo‘ladimi?", "Bo‘ladi, ammo ovozli xabar yoki qisqa video qo‘shgan yaxshi. Agar yaqin bo‘lsangiz, tabrikni ovoz chiqarib ayting: yuzma-yuz aytilgan so‘zlar uzoqroq yodda qoladi."],
       ],
-      cta: { title: "Ona haqidagi kitob — qoladigan so‘zlar", text: "Bir kunlik tabrik kamlik qilsa, aytmoqchi bo‘lgan hamma gapingizni kitobga jamlang. Savollarga javob bering, suratlar qo‘shing — yozish bepul." },
+      cta: { title: "Ona haqidagi kitob — qoladigan so‘zlar", text: "Bir kunlik tabrik kamlik qilsa, aytmoqchi bo‘lgan hamma gapingizni kitobga jamlang. Savollarga javob bering, suratlar qo‘shing — oldindan to‘lov bilan boshlash mumkin." },
     },
     en: {
       title: "How to wish your mum a happy birthday in your own words: 5 steps and examples",
@@ -238,7 +238,7 @@ export const pozdravlenieMameSDnemRozhdeniya: Article = {
         ["How do I write a birthday message to my mum if it is hard to talk about feelings?", "Start with a simple fact: what your mum did for you and how you remember it. Details like “you always left the hall light on” touch people more than declarations, and the feelings come through without big words."],
         ["Can I send a birthday message in a messenger?", "Yes, but it is better to add a voice message or a short video. If you are nearby, say the message out loud: words spoken in person are remembered for longer."],
       ],
-      cta: { title: "A book about Mum: words that last", text: "If a one-day greeting is not enough, gather everything you want to say to her in a book. Answer the questions and add photos — writing is free." },
+      cta: { title: "A book about Mum: words that last", text: "If a one-day greeting is not enough, gather everything you want to say to her in a book. Answer the questions and add photos — you can start with a prepayment." },
     },
   },
 };

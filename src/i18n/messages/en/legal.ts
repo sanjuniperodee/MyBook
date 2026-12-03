@@ -1,7 +1,7 @@
 import type { LegalBlock, LegalFacts, legal as ru } from "../ru/legal";
 
 export const legal: typeof ru = {
-  updated: "1 September 2026",
+  updated: "3 December 2026",
   offer: {
     meta: "Public offer",
     metaDescription: "Terms for ordering a personal book on MyBooks: placing an order, payment, production and delivery times, returns.",
@@ -18,7 +18,7 @@ export const legal: typeof ru = {
         h: "2. Content of the Book",
         ul: [
           "The texts, photographs and other materials of the Book are provided by the Customer. The Customer warrants that they hold the rights to use them.",
-          "The Contractor does not edit the texts in substance and is not responsible for their content, spelling or punctuation.",
+          "The Contractor does not edit the texts in substance and is not responsible for their content, spelling or punctuation — except under the plan in which the Contractor’s editor writes the text of the Book from the Customer’s story; the Customer approves such text before ordering.",
           "The Contractor may refuse to produce a Book that contains materials violating the legislation of the Republic of Kazakhstan.",
         ],
       },
@@ -26,7 +26,10 @@ export const legal: typeof ru = {
         h: "3. Placing and paying for an order",
         ul: [
           "Before placing an order, the Customer must review the Book’s layout in the “Preview” section. By placing an order, the Customer confirms that they agree with the layout.",
-          "The price is determined by the plans published on the website at the time the order is placed. Payment is made in tenge by the methods indicated on the website.",
+          "The price is determined by the plans published on the website. The plan is chosen before work on the Book begins and is assigned to the Book once the prepayment for the plan has been made; orders on terms agreed with a manager before the current plans were introduced are placed on those terms. Payment is made in tenge by the methods indicated on the website (including Kaspi Red and Kaspi instalments).",
+          "The plan determines the size of the Book (the number of content pages — excluding the title page, dedication, contents and closing page — and the number of photographs) and the services included: a personal manager, the AI writing assistant, QR codes with music or video, the text written by an editor, an extra copy as a gift. Every plan includes a hardcover Book, a gift box and the digital version. The contents and limits of each plan are published on the website.",
+          "A Book that exceeds the limits of its plan cannot be ordered until the Customer shortens it or switches to another plan. Switching plans is arranged through a manager with payment of the price difference.",
+          "Extra copies of the same Book are paid at the price published on the website.",
           "Production begins once payment has been received in full.",
         ],
       },
@@ -42,7 +45,7 @@ export const legal: typeof ru = {
         h: "5. Returns and claims",
         ul: [
           "The Book is made to individual order, so a Book of proper quality cannot be returned.",
-          "Before production begins, the Customer may cancel the order and receive a full refund of the payment.",
+          "The prepayment for the plan is non-refundable. Before production begins, the Customer may cancel the order; the rest of the payment is refunded in full.",
           "In the event of a manufacturing defect (printing or binding defects), the Contractor will produce the Book again free of charge. Claims are accepted within 14 days of receipt.",
         ],
       },
