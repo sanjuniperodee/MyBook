@@ -113,7 +113,7 @@ describe("ошибки Authoring: у каждого кода — текст api 
   const codes = {
     bookNotFound: 1, bookLocked: 1, bookHasOrders: 1, questionNotFound: 1, questionsLimit: 1, onlyOwnQuestions: 1, photoNotFound: 1, photosPick: 1, photosLimit: 1, photosOutdated: 1, photoEditInvalid: 1,
     unknownCover: 1, unknownInterior: 1, unknownBackLayout: 1, unknownFormat: 1, unknownOccasion: 1, unknownTocMode: 1, unknownLanguage: 1, letterNotFound: 1, letterInvalid: 1, letterClosed: 1, letterPrinted: 1, letterLimit: 1,
-    unknownTheme: 1, noEntitlement: 1, kindNotInPlan: 1, notInPlan: 1, photosPlanLimit: 1, outlineNotAllowed: 1, outlineOutdated: 1, chaptersLimit: 1, chapterNotFound: 1,
+    unknownTheme: 1, recipientRequired: 1, noEntitlement: 1, kindNotInPlan: 1, notInPlan: 1, photosPlanLimit: 1, outlineNotAllowed: 1, outlineOutdated: 1, chaptersLimit: 1, chapterNotFound: 1,
     fileType: 1, fileTooBig: 1, fileBusy: 1, fileLimit: 1, fileTooLong: 1, fileQuota: 1, fileChunk: 1,
   } satisfies Record<AuthoringErrorCode, 1>;
 

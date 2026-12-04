@@ -51,6 +51,7 @@ export const api: typeof ru = {
   unknownTocMode: "Mundarijaning noma’lum turi",
   unknownLanguage: "Noma’lum til",
   unknownTheme: "Kitobning noma’lum turi",
+  recipientRequired: "Bu mavzu uchun oluvchining ismi kerak",
   noEntitlement: "Yangi kitobni menejer boshlaydi: tarifni tanlash uchun unga yozing",
   kindNotInPlan: "Bunday kitob tarifingizga kirmaydi — paketni kengaytirish uchun menejerga murojaat qiling",
   notInPlan: "Bu kitob tarifiga kirmaydi — paketni kengaytirish uchun menejerga murojaat qiling",

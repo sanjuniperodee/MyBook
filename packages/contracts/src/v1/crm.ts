@@ -103,12 +103,14 @@ export const DealBooks = z
         revokedAt: z.string().nullable(),
         limits: EntitlementLimits,
         /** Книга, начатая по праву: страницы с содержанием и фото — против лимитов. */
-        book: z.object({ id: z.string(), title: z.string(), status: z.string(), pages: z.number().int(), photos: z.number().int() }).nullable(),
+        book: z.object({ id: z.string(), title: z.string(), status: z.string(), theme: z.string(), pages: z.number().int(), photos: z.number().int() }).nullable(),
       }),
     ),
     /** Черновики клиента без тарифа — к ним можно привязать свободное право. */
     drafts: z.array(z.object({ id: z.string(), title: z.string() })),
     plans: z.array(z.object({ id: z.string(), name: z.string(), legacy: z.boolean(), hidden: z.boolean() })),
+    /** Темы, на которые сотрудник переводит книгу, начатую не по той теме (своя книга — если она в тарифе). */
+    themes: z.array(z.object({ id: z.string(), name: z.string(), kind: z.string(), recipient: z.enum(["required", "optional", "none"]) })),
   })
   .register(schemas, { id: "DealBooks" });
 export const DealBooksIssueBody = z.object({ plan: z.string().max(40), count: z.number().int().min(1).max(20).default(1), note: z.string().max(500).default("") }).strict().register(schemas, { id: "DealBooksIssueBody" });

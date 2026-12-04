@@ -87,6 +87,18 @@ export interface QuestionRepository {
   wordsInBook(bookId: string): Promise<number>;
   /** Заменить тексты стандартных вопросов (смена языка книги). */
   replaceTemplates(bookId: string, byKey: ReadonlyMap<string, { prompt: string; title: string; hint: string | null }>): Promise<void>;
+  /**
+   * Смена темы: вопросы новой темы по её порядку; написанное не теряется — вопросы с ответом, своими файлами или фото
+   * остаются (в своей главе, если она есть в новой теме, иначе в конце последней); пустые прежние удаляются. Фото,
+   * отнесённые к главе, которой в новой теме нет, становятся общими.
+   */
+  switchTheme(bookId: string, templates: readonly QuestionTemplate[]): Promise<{ kept: number; added: number; removed: number }>;
+  /**
+   * Книга с банком → своя книга: пустые вопросы удаляются, написанные становятся разделами (заголовок — заголовок или
+   * текст вопроса) в главах с прежними названиями (book_chapters, ключ — newKey); ничего не написано — одна глава
+   * firstChapterTitle с пустым разделом. Фото глав переходят к новым ключам.
+   */
+  switchToBlank(bookId: string, chapterTitles: Readonly<Record<string, string>>, firstChapterTitle: string, newKey: () => string): Promise<{ kept: number; added: number; removed: number }>;
 }
 
 /** Главы своей книги (тема blank) — book_chapters. */

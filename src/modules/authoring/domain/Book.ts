@@ -145,6 +145,8 @@ export interface ThemeOnLanguage {
   /** Оформление страниц новой книги; неизвестное — классика. */
   defaultInterior: string;
   questions: QuestionTemplate[];
+  /** Названия глав банка по ключу — при переводе книги в свою книгу главы получают эти названия. */
+  chapterTitles?: Record<string, string>;
 }
 
 /** Данные мастера новой книги. */
@@ -477,6 +479,28 @@ export class Book extends AggregateRoot<BookProps> {
     return new Map(to.questions.map((q) => [q.key, { prompt: q.prompt, title: q.title, hint: q.hint }]));
   }
 
+  /**
+   * Смена темы (сотрудник поправляет книгу, начатую не по той теме), в том числе в свою книгу и обратно. Название, обложка и оформление по умолчанию прежней темы
+   * становятся умолчаниями новой, свои — остаются; получатель и «записано со слов» — по правилам новой темы
+   * (обязательный получатель без имени — recipientRequired). Вопросы переставляет сервис (QuestionRepository.switchTheme).
+   */
+  changeTheme(from: ThemeOnLanguage, to: ThemeOnLanguage, recipient?: { name?: string; gender?: Gender }) {
+    this.assertEditable();
+    if (to.id === this.props.theme) return;
+    const p = this.props;
+    const suggestion = from.titleSuggestions.indexOf(p.title.trim());
+    if (suggestion >= 0 || !p.title.trim()) p.title = to.titleSuggestions[Math.max(0, suggestion)] ?? to.titleSuggestions[0] ?? p.title;
+    if (p.coverTemplate === from.defaultCover) p.coverTemplate = to.defaultCover;
+    if (p.interior === from.defaultInterior && isInteriorId(to.defaultInterior)) p.interior = to.defaultInterior;
+    if (to.kind !== "autobiography") p.recordedBy = "";
+    const name = recipient?.name?.trim();
+    if (to.recipient === "none") p.recipientName = "";
+    else if (name) p.recipientName = name;
+    if (to.recipient === "required" && !p.recipientName.trim()) throw new AuthoringError("recipientRequired");
+    p.recipientGender = to.recipientGender ?? (to.recipient === "required" ? (recipient?.gender ?? p.recipientGender) : "m");
+    p.theme = to.id;
+  }
+
   /** Приём писем от близких по публичной ссылке. */
   setLetterInvite(enabled: boolean, regenerate: boolean, newToken: () => string): string | null {
     this.assertEditable();
@@ -489,4 +513,45 @@ export class Book extends AggregateRoot<BookProps> {
     if (!this.props.inviteToken) throw new AuthoringError("letterClosed");
     if (!this.isEditable) throw new AuthoringError("letterPrinted");
   }
+}
+
+/** Вопрос книги для смены темы: что в нём написано. */
+export interface ThemeSwitchRow {
+  id: string;
+  key: string | null;
+  chapter: string;
+  position: number;
+  /** Ответ, свои файлы или привязанные фото — такой вопрос при смене темы не удаляется. */
+  written: boolean;
+}
+
+/**
+ * Порядок вопросов после смены темы: вопросы новой темы по банку; написанный прежний с тем же ключом занимает место
+ * шаблона (текст вопроса — новой темы), остальные написанные — в конец своей главы, если она есть в новой теме, иначе в
+ * конец последней. id null — новый вопрос из шаблона t; remove — пустые прежние.
+ */
+export function themeSwitchPlan(rows: readonly ThemeSwitchRow[], templates: readonly QuestionTemplate[]) {
+  const kept = [...rows].filter((r) => r.written).sort((a, b) => a.position - b.position);
+  const remove = rows.filter((r) => !r.written).map((r) => r.id);
+  const chapters = [...new Set(templates.map((t) => t.chapter))];
+  const byKey = new Map<string, ThemeSwitchRow>();
+  for (const r of kept) if (r.key && r.key !== CUSTOM_QUESTION && !byKey.has(r.key)) byKey.set(r.key, r);
+  const used = new Set<string>();
+  const order: { id: string | null; chapter: string; t?: QuestionTemplate }[] = [];
+  const take = (r: ThemeSwitchRow, chapter: string, t?: QuestionTemplate) => {
+    used.add(r.id);
+    order.push({ id: r.id, chapter, t });
+  };
+  for (const ch of chapters) {
+    for (const t of templates) {
+      if (t.chapter !== ch) continue;
+      const r = byKey.get(t.key);
+      if (r && !used.has(r.id)) take(r, ch, t);
+      else order.push({ id: null, chapter: ch, t });
+    }
+    for (const r of kept) if (!used.has(r.id) && r.chapter === ch) take(r, ch);
+  }
+  const last = chapters.at(-1) ?? kept[0]?.chapter ?? "main";
+  for (const r of kept) if (!used.has(r.id)) take(r, last);
+  return { order, remove, chapters, kept: kept.length };
 }

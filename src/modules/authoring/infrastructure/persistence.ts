@@ -3,6 +3,9 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { bookChapters, bookLetters, bookQuestions, books, photoEdits, photos } from "@/shared/infrastructure/db/schema";
 import { wordsSql } from "@/shared/infrastructure/db/bookProgress";
+import { PHOTO_OFF_KEY } from "@/lib/book/layout";
+import { GALLERY_KEY } from "@/lib/book/toc";
+import { CHAPTER_TITLE_MAX, SECTION_TITLE_MAX } from "@/lib/content/kinds";
 import { executor } from "@/shared/infrastructure/database";
 import {
   Book,
@@ -10,6 +13,7 @@ import {
   Letter,
   Photo,
   Question,
+  themeSwitchPlan,
   type BookRepository,
   type ChapterRepository,
   type ChapterSeed,
@@ -201,6 +205,78 @@ export class DrizzleQuestionRepository implements QuestionRepository {
       const t = q.key ? byKey.get(q.key) : undefined;
       if (t) await executor().update(bookQuestions).set(t).where(eq(bookQuestions.id, q.id));
     }
+  }
+  async switchTheme(bookId: string, templates: readonly QuestionTemplate[]) {
+    const db = executor();
+    const rows = await db
+      .select({ id: bookQuestions.id, key: bookQuestions.questionKey, chapter: bookQuestions.chapter, position: bookQuestions.position, answer: bookQuestions.answer, media: bookQuestions.media })
+      .from(bookQuestions)
+      .where(eq(bookQuestions.bookId, bookId));
+    const withPhotos = new Set(
+      (await db.select({ q: photos.questionId }).from(photos).where(and(eq(photos.bookId, bookId), sql`${photos.questionId} is not null`))).map((r) => r.q),
+    );
+    const plan = themeSwitchPlan(
+      rows.map((r) => ({ id: r.id, key: r.key, chapter: r.chapter, position: r.position, written: !!r.answer.trim() || (r.media?.length ?? 0) > 0 || withPhotos.has(r.id) })),
+      templates,
+    );
+    const { order, remove: removed, chapters } = plan;
+    if (removed.length) await db.delete(bookQuestions).where(and(eq(bookQuestions.bookId, bookId), inArray(bookQuestions.id, removed)));
+    let added = 0;
+    for (const [position, o] of order.entries()) {
+      if (o.id) {
+        await db
+          .update(bookQuestions)
+          .set({ position, chapter: o.chapter, ...(o.t ? { prompt: o.t.prompt, title: o.t.title, hint: o.t.hint } : {}), updatedAt: new Date() })
+          .where(eq(bookQuestions.id, o.id));
+      } else if (o.t) {
+        added++;
+        await db.insert(bookQuestions).values({ bookId, position, chapter: o.chapter, questionKey: o.t.key, prompt: o.t.prompt, title: o.t.title, hint: o.t.hint });
+      }
+    }
+    // Фото глав, которых в новой теме нет, — в общие (снимок начала такой главы тоже снимается).
+    await db
+      .update(photos)
+      .set({ chapter: null, opener: false })
+      .where(and(eq(photos.bookId, bookId), sql`${photos.chapter} is not null`, sql`${photos.chapter} not in (${GALLERY_KEY}, ${PHOTO_OFF_KEY})`, chapters.length ? sql`not (${inArray(photos.chapter, chapters)})` : sql`true`));
+    return { kept: plan.kept, added, removed: removed.length };
+  }
+  async switchToBlank(bookId: string, chapterTitles: Readonly<Record<string, string>>, firstChapterTitle: string, newKey: () => string) {
+    const db = executor();
+    const rows = await db
+      .select({ id: bookQuestions.id, chapter: bookQuestions.chapter, position: bookQuestions.position, prompt: bookQuestions.prompt, title: bookQuestions.title, answer: bookQuestions.answer, media: bookQuestions.media })
+      .from(bookQuestions)
+      .where(eq(bookQuestions.bookId, bookId))
+      .orderBy(asc(bookQuestions.position));
+    const withPhotos = new Set(
+      (await db.select({ q: photos.questionId }).from(photos).where(and(eq(photos.bookId, bookId), sql`${photos.questionId} is not null`))).map((r) => r.q),
+    );
+    const kept = rows.filter((r) => !!r.answer.trim() || (r.media?.length ?? 0) > 0 || withPhotos.has(r.id));
+    const removed = rows.filter((r) => !kept.includes(r)).map((r) => r.id);
+    if (removed.length) await db.delete(bookQuestions).where(and(eq(bookQuestions.bookId, bookId), inArray(bookQuestions.id, removed)));
+    await db.delete(bookChapters).where(eq(bookChapters.bookId, bookId));
+    const keys = new Map<string, string>();
+    for (const r of kept) if (!keys.has(r.chapter)) keys.set(r.chapter, newKey());
+    let added = 0;
+    if (!keys.size) {
+      const key = newKey();
+      await db.insert(bookChapters).values({ bookId, key, position: 0, title: firstChapterTitle.slice(0, CHAPTER_TITLE_MAX), epigraph: "" });
+      await db.insert(bookQuestions).values({ bookId, position: 0, chapter: key, questionKey: CUSTOM_QUESTION, prompt: "", title: "" });
+      added = 1;
+    } else {
+      await db.insert(bookChapters).values([...keys].map(([old, key], position) => ({ bookId, key, position, title: (chapterTitles[old] || firstChapterTitle).slice(0, CHAPTER_TITLE_MAX), epigraph: "" })));
+      for (const [position, r] of kept.entries())
+        await db
+          .update(bookQuestions)
+          .set({ chapter: keys.get(r.chapter)!, position, questionKey: CUSTOM_QUESTION, title: (r.title.trim() || r.prompt).slice(0, SECTION_TITLE_MAX), hint: null, updatedAt: new Date() })
+          .where(eq(bookQuestions.id, r.id));
+      for (const [old, key] of keys) await db.update(photos).set({ chapter: key }).where(and(eq(photos.bookId, bookId), eq(photos.chapter, old)));
+    }
+    // Фото глав, которых больше нет, — в общие.
+    await db
+      .update(photos)
+      .set({ chapter: null, opener: false })
+      .where(and(eq(photos.bookId, bookId), sql`${photos.chapter} is not null`, sql`${photos.chapter} not in (${GALLERY_KEY}, ${PHOTO_OFF_KEY})`, keys.size ? sql`not (${inArray(photos.chapter, [...keys.values()])})` : sql`true`));
+    return { kept: kept.length, added, removed: removed.length };
   }
 }
 

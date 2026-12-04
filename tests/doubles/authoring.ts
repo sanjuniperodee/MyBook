@@ -22,6 +22,7 @@ import {
   type QuestionTemplate,
   type SectionOrder,
   type ThemeOnLanguage,
+  themeSwitchPlan,
 } from "@/modules/authoring/domain";
 import type { FileStore, IdGenerator, ImageProcessor, ThemeCatalog } from "@/modules/authoring/application/ports";
 
@@ -180,6 +181,8 @@ export const noQuestions: QuestionRepository = {
   idsInChapter: async () => [],
   wordsInBook: async () => 0,
   replaceTemplates: async () => {},
+  switchTheme: async () => ({ kept: 0, added: 0, removed: 0 }),
+  switchToBlank: async () => ({ kept: 0, added: 0, removed: 0 }),
 };
 
 /** Главы, которых нет (книги с банком). */
@@ -266,6 +269,9 @@ export class MemOutline implements QuestionRepository, ChapterRepository {
     return this.questions.filter((q) => q.bookId === bookId).sort((a, b) => a.position - b.position);
   }
 
+  /** Вопросы с привязанными фото (для switchTheme: такие не удаляются). */
+  questionsWithPhotos = new Set<string>();
+
   // ─── QuestionRepository ──────────────────────────────────────────────────
   findInBook = async (bookId: string, id: string) => {
     const r = this.questions.find((q) => q.id === id && q.bookId === bookId);
@@ -332,6 +338,44 @@ export class MemOutline implements QuestionRepository, ChapterRepository {
   wordsInBook = async (bookId: string) => this.questions.filter((q) => q.bookId === bookId).reduce((s, q) => s + countWords(q.answer), 0);
   replaceTemplates = async (bookId: string, byKey: ReadonlyMap<string, { prompt: string; title: string; hint: string | null }>) => {
     for (const q of this.questions) if (q.bookId === bookId && q.key && byKey.has(q.key)) Object.assign(q, byKey.get(q.key));
+  };
+  switchTheme = async (bookId: string, templates: readonly QuestionTemplate[]) => {
+    const photoQ = this.questionsWithPhotos;
+    const plan = themeSwitchPlan(
+      this.questions.filter((q) => q.bookId === bookId).map((q) => ({ id: q.id, key: q.key, chapter: q.chapter, position: q.position, written: !!q.answer.trim() || (q.media?.length ?? 0) > 0 || photoQ.has(q.id) })),
+      templates,
+    );
+    this.questions = this.questions.filter((q) => !plan.remove.includes(q.id));
+    let added = 0;
+    plan.order.forEach((o, position) => {
+      if (o.id) {
+        const q = this.questions.find((x) => x.id === o.id)!;
+        Object.assign(q, { position, chapter: o.chapter }, o.t ? { prompt: o.t.prompt, title: o.t.title, hint: o.t.hint } : {});
+      } else if (o.t) {
+        added++;
+        this.insert(bookId, o.chapter, position, { title: o.t.title, prompt: o.t.prompt });
+        Object.assign(this.questions.at(-1)!, { key: o.t.key, hint: o.t.hint });
+      }
+    });
+    return { kept: plan.kept, added, removed: plan.remove.length };
+  };
+  switchToBlank = async (bookId: string, chapterTitles: Readonly<Record<string, string>>, firstChapterTitle: string, newKey: () => string) => {
+    const rows = this.of(bookId);
+    const kept = rows.filter((q) => !!q.answer.trim() || (q.media?.length ?? 0) > 0 || this.questionsWithPhotos.has(q.id));
+    const removed = rows.length - kept.length;
+    this.questions = this.questions.filter((q) => q.bookId !== bookId || kept.includes(q));
+    this.chapterRows = this.chapterRows.filter((c) => c.bookId !== bookId);
+    const keys = new Map<string, string>();
+    for (const q of kept) if (!keys.has(q.chapter)) keys.set(q.chapter, newKey());
+    if (!keys.size) {
+      const key = newKey();
+      this.chapterRows.push({ bookId, key, title: firstChapterTitle, epigraph: "", position: 0, seq: this.seq++ });
+      this.insert(bookId, key, 0, { title: "", prompt: "" });
+      return { kept: 0, added: 1, removed };
+    }
+    [...keys].forEach(([old, key], position) => this.chapterRows.push({ bookId, key, title: chapterTitles[old] || firstChapterTitle, epigraph: "", position, seq: this.seq++ }));
+    kept.forEach((q, position) => Object.assign(q, { chapter: keys.get(q.chapter)!, position, key: CUSTOM_QUESTION, title: q.title.trim() || q.prompt, hint: null }));
+    return { kept: kept.length, added: 0, removed };
   };
 
   // ─── ChapterRepository ───────────────────────────────────────────────────

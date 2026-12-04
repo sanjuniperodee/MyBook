@@ -23,6 +23,7 @@ export const contentThemes: ThemeCatalog = {
       firstChapterTitle: t.firstChapterTitle ?? "",
       defaultCover: t.defaultCover,
       defaultInterior: t.defaultInterior,
+      chapterTitles: Object.fromEntries(t.chapters.map((ch) => [ch.key, ch.title])),
       questions: t.chapters.flatMap((ch) => ch.questions.map(([prompt, title, hint], i) => ({ chapter: ch.key, key: `${t.id}.${ch.key}.${i + 1}`, prompt, title, hint: hint ?? null }))),
     };
   },

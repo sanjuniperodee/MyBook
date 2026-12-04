@@ -21,6 +21,8 @@ import { notify, staffNotifier } from "@/modules/workspace";
 import { staffLabel } from "@/shared/domain/staff";
 import { normalizePhone } from "@/shared/domain/phone";
 import { getPlan } from "@/config/site";
+import { getTheme, getThemes } from "@/lib/content/themes";
+import { AuthoringError } from "@/modules/authoring/domain";
 import { STAGE_MILESTONES } from "@/shared/domain/stageMilestones";
 import { dealSources } from "@/shared/domain/dealSources";
 import { DEAL_NOTE_MAX, dealPrice, MAX_PAYMENT, normalizeDealNote, SalesError } from "@/modules/sales/domain";
@@ -771,7 +773,7 @@ export async function dealBooksAction(dealId: string) {
       const book = await c.authoring.queries.book(e.bookId);
       if (!book) return null;
       const stats = await c.authoring.queries.stats(book);
-      return { id: book.id, title: book.title, status: book.status, pages: stats.contentPages, photos: stats.photos };
+      return { id: book.id, title: book.title, status: book.status, theme: book.theme, pages: stats.contentPages, photos: stats.photos };
     }),
   );
   const drafts = deal.clientId ? await c.authoring.entitlements.draftsWithoutPlan(deal.clientId) : [];
@@ -785,6 +787,8 @@ export async function dealBooksAction(dealId: string) {
     }),
     drafts: titles,
     plans: getPlans().map((p) => ({ id: p.id, name: entitlementPlanName(p.id), legacy: !!p.legacy, hidden: !!p.hidden })),
+    /** Темы, на которые сотрудник может перевести книгу (своя книга — если она в тарифе книги). */
+    themes: getThemes("ru").map((t) => ({ id: t.id, name: t.name, kind: t.kind, recipient: t.recipient })),
   };
 }
 
@@ -825,6 +829,36 @@ export async function changeEntitlementPlanAction(id: string, plan: string): Pro
   }
   await audit(staff, "entitlement.plan", "book_entitlement", e.id, { from: r.from, to: r.to, bookId: e.bookId });
   return { ok: true };
+}
+
+const themeSwitchInput = z.object({ theme: z.string().min(1).max(40), recipientName: z.string().max(200).optional(), recipientGender: z.enum(["m", "f"]).optional() }).strict();
+
+/**
+ * Сменить тему книги, начатой по праву сделки (клиент выбрал не ту), в том числе в свою книгу и обратно: написанное и
+ * фото остаются, пустые вопросы прежней темы заменяются вопросами новой. Только черновик.
+ */
+export async function changeBookThemeAction(entitlementId: string, raw: { theme: string; recipientName?: string; recipientGender?: "m" | "f" }): Promise<EntitlementActionResult> {
+  const staff = await assertStaff("deals.edit");
+  const input = themeSwitchInput.parse(raw);
+  const e = await loadEntitlement(staff, entitlementId);
+  if (!e.bookId) return { ok: false, message: "Клиент ещё не начал книгу по этому праву" };
+  const c = container();
+  const before = await c.authoring.queries.book(e.bookId);
+  if (!before) return { ok: false, message: "Книга не найдена" };
+  try {
+    const r = await c.authoring.books.changeTheme(e.bookId, { userId: staff.user.id, isStaff: true, staffEdits: true }, input.theme, { name: input.recipientName, gender: input.recipientGender });
+    const name = (id: string) => getTheme(id, "ru").name;
+    if (before.theme !== input.theme && e.dealId) {
+      const deal = await c.sales.deals.findById(e.dealId);
+      if (deal) await c.sales.deals.note(deal, `Тема книги «${before.title || "Без названия"}»: «${name(before.theme)}» → «${name(input.theme)}». Написанное сохранено (${r.kept}), новых вопросов: ${r.added}`, staff.user.id, "system");
+    }
+    await audit(staff, "book.theme", "book", e.bookId, { from: before.theme, to: input.theme, kept: r.kept, added: r.added, removed: r.removed });
+    return { ok: true };
+  } catch (err) {
+    const message = staffActionError(err, AuthoringError);
+    if (message) return { ok: false, message };
+    throw err;
+  }
 }
 
 export async function assignEntitlementAction(id: string, bookId: string): Promise<EntitlementActionResult> {

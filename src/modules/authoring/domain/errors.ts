@@ -26,6 +26,8 @@ export type AuthoringErrorCode =
   | "letterPrinted"
   | "letterLimit"
   | "unknownTheme"
+  // Смена темы сотрудником: у подарка нужен получатель.
+  | "recipientRequired"
   // Тарифы v2: книга только по праву, вид книги — по тарифу, функции — по тарифу книги (HTTP 403 — src/i18n/api-errors.ts).
   | "noEntitlement"
   | "kindNotInPlan"

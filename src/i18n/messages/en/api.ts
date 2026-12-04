@@ -51,6 +51,7 @@ export const api: typeof ru = {
   unknownTocMode: "Unknown contents style",
   unknownLanguage: "Unknown language",
   unknownTheme: "Unknown book type",
+  recipientRequired: "This theme needs the recipient’s name",
   noEntitlement: "A new book is started by your manager: message them to choose a plan",
   kindNotInPlan: "This kind of book is not in your plan — contact your manager to upgrade",
   notInPlan: "This is not included in the book’s plan — contact your manager to upgrade",

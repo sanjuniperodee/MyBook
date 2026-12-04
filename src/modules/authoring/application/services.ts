@@ -1,5 +1,5 @@
 import type { Clock, UnitOfWork } from "@/shared/application";
-import { bookEntitlements } from "@/shared/domain/entitlements";
+import { bookEntitlements, kindAllowed } from "@/shared/domain/entitlements";
 import type { Locale } from "@/i18n/config";
 import { CHAPTER_EPIGRAPH_MAX, CHAPTER_TITLE_MAX, hasOutline, MAX_CHAPTERS, progressChanged, SECTION_PROMPT_MAX, SECTION_TITLE_MAX } from "@/lib/content/kinds";
 import { LAYOUT_REV_2, type ChapterSide } from "@/lib/book/layout";
@@ -152,6 +152,33 @@ export class BooksService {
       book.applySettings(settings);
       await this.books.save(book);
       return book;
+    });
+  }
+
+  /**
+   * Сотрудник меняет тему книги (клиент начал не ту), в том числе в свою книгу и обратно: черновик, вид новой темы — в
+   * тарифе книги (kindNotInPlan). Написанное остаётся (QuestionRepository.switchTheme / switchToBlank), пустые вопросы
+   * прежней темы заменяются вопросами новой.
+   */
+  async changeTheme(bookId: string, viewer: BookViewer, theme: string, recipient?: { name?: string; gender?: "m" | "f" }) {
+    if (!this.themes.isTheme(theme)) throw new AuthoringError("unknownTheme");
+    return this.uow.run(async () => {
+      const book = await loadBook(this.books, bookId, viewer, { editable: true, lock: true });
+      if (book.theme === theme) return { book, kept: 0, added: 0, removed: 0 };
+      const from = this.themes.get(book.theme, book.language);
+      const to = this.themes.get(theme, book.language);
+      if (!kindAllowed(bookEntitlements(book.plan), to.kind)) throw new AuthoringError("kindNotInPlan");
+      book.changeTheme(from, to, recipient);
+      let moved: { kept: number; added: number; removed: number };
+      if (to.kind === "blank") {
+        moved = from.kind === "blank" ? { kept: 0, added: 0, removed: 0 } : await this.questions.switchToBlank(book.id, from.chapterTitles ?? {}, to.firstChapterTitle, () => this.ids.uuid());
+      } else {
+        moved = await this.questions.switchTheme(book.id, to.questions);
+        // Из своей книги: главы автора больше не нужны — написанное уже стоит в главах новой темы.
+        if (from.kind === "blank") for (const c of await this.chapters.list(book.id)) await this.chapters.delete(book.id, c.key);
+      }
+      await this.books.save(book);
+      return { book, ...moved };
     });
   }
 

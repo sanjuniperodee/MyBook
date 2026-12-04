@@ -32209,6 +32209,9 @@
                         "status": {
                           "type": "string"
                         },
+                        "theme": {
+                          "type": "string"
+                        },
                         "pages": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -32224,6 +32227,7 @@
                         "id",
                         "title",
                         "status",
+                        "theme",
                         "pages",
                         "photos"
                       ],
@@ -32295,13 +32299,46 @@
               ],
               "additionalProperties": false
             }
+          },
+          "themes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "recipient": {
+                  "type": "string",
+                  "enum": [
+                    "required",
+                    "optional",
+                    "none"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "kind",
+                "recipient"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
           "clientId",
           "entitlements",
           "drafts",
-          "plans"
+          "plans",
+          "themes"
         ],
         "additionalProperties": false
       },

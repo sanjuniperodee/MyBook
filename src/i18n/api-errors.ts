@@ -66,6 +66,7 @@ const STATUS_BY_CODE = new Map<string, number>([
   ["kindNotInPlan", 403],
   ["notInPlan", 403],
   ["photosPlanLimit", 403],
+  ["recipientRequired", 400],
 ]);
 
 export function domainStatus(code: string): number {
