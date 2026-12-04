@@ -33,6 +33,17 @@ export function dealListPrice(plan: string | null, source: Source, copies = 1): 
   return top > 0 ? { listPrice: top, planless: true } : null;
 }
 
+/**
+ * Цена сделки после смены тарифа книги (апсейл или понижение): прайс сдвигается на разницу тарифов, договорённая скидка в
+ * тенге остаётся. Бюджета не было — цена нового тарифа. Тираж (copies) — по прайсу тиража. Не ниже нуля.
+ */
+export function repricedForPlan(amount: number, from: string | null, to: string, copies = 1): number {
+  const toList = copiesListPrice(to, copies);
+  const fromList = from && getPlan(from) ? copiesListPrice(from, copies) : null;
+  if (!(amount > 0) || fromList === null) return toList;
+  return Math.max(0, amount + toList - fromList);
+}
+
 /** Цена сделки против прайса без проверки лимита; null — сумма не цена продажи или пуста. */
 export function dealPrice(plan: string | null, source: Source, price: number, copies = 1): DealPrice | null {
   const list = price > 0 ? dealListPrice(plan, source, copies) : null;

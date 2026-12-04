@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { AggregateRoot, DomainEvent } from "@/shared/domain";
 import type { UnitOfWork } from "@/shared/application";
-import { Deal, Funnel, mergeRefusal, orderMilestones, type DealRepository, type FunnelRepository, type Stage } from "@/modules/sales/domain";
+import { getPlan } from "@/config/site";
+import { Deal, Funnel, mergeRefusal, orderMilestones, repricedForPlan, type DealRepository, type FunnelRepository, type Stage } from "@/modules/sales/domain";
 import { DealsService, LeadRoutingService, SiteFunnelService, type AgreedPlans, type ClientDirectory, type DealInvoicesPort, type DealMoney, type OrderOrigin } from "@/modules/sales/application";
 
 const now = new Date("2026-10-01T10:00:00Z");
@@ -986,5 +987,24 @@ describe("Форма оплаты сделки по принятому плат�
     await t.service.notePayForm(d.id, "Kaspi Gold");
     await t.service.notePayForm(d.id, "Kaspi Red");
     expect(await form()).toBe("Kaspi Рассрочка");
+  });
+});
+
+describe("апсейл: тариф книги меняет тариф договорённости и цену сделки", () => {
+  it("цена сдвигается на разницу прайсов (скидка в тенге остаётся); без бюджета — прайс нового тарифа; с заказом — не трогаем", async () => {
+    expect(repricedForPlan(30_000, "basic", "premium")).toBe(30_000 + getPlan("premium")!.price - getPlan("basic")!.price);
+    expect(repricedForPlan(0, "basic", "premium")).toBe(getPlan("premium")!.price);
+    expect(repricedForPlan(1_000, "premium", "standard")).toBe(0);
+
+    const t = setup();
+    const deal = await t.service.create({ title: "Книга", source: "manual", clientId: "c1", amount: 30_000 });
+    t.plans.set(deal.id, "basic");
+    const r = await t.service.changePlanWithPrice(deal.id, "basic", "premium", "m1");
+    expect(r).toEqual({ before: 30_000, after: 30_000 + getPlan("premium")!.price - getPlan("basic")!.price });
+    expect(t.plans.get(deal.id)).toBe("premium");
+    expect(t.deals.rows.get(deal.id)!.amount).toBe(r!.after);
+
+    t.deals.rows.set(deal.id, { ...t.deals.rows.get(deal.id)!, orderId: "o1" });
+    expect(await t.service.changePlanWithPrice(deal.id, "premium", "basic", "m1")).toBeNull();
   });
 });

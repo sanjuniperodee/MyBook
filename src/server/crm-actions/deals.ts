@@ -749,7 +749,8 @@ export async function saveStaffChatNamesAction(names: Record<string, string>): P
  * после оплаты разницы обычным счётом), привязать право к черновику клиента (docs/features/tariffs-v2.md §5, §7).
  * Каждое действие — заметка в сделке и журнал действий.
  */
-type EntitlementActionResult = { ok: true } | { ok: false; message: string };
+/** amount — новая цена сделки после смены тарифа книги (апсейл), если изменилась. */
+type EntitlementActionResult = { ok: true; amount?: number } | { ok: false; message: string };
 
 const entitlementPlanName = (id: string) => planLabel(id) ?? id;
 
@@ -823,12 +824,17 @@ export async function changeEntitlementPlanAction(id: string, plan: string): Pro
   if (!getPlan(plan)) return { ok: false, message: "Выберите тариф из списка" };
   const r = await container().authoring.tariffs.changePlan(e.id, plan);
   if (!r.ok) return r;
+  let price: { before: number; after: number } | null = null;
   if (r.from !== r.to && e.dealId) {
     const deal = await container().sales.deals.findById(e.dealId);
-    if (deal) await container().sales.deals.note(deal, `Тариф книги: «${entitlementPlanName(r.from)}» → «${entitlementPlanName(r.to)}»`, staff.user.id, "system");
+    if (deal) {
+      await container().sales.deals.note(deal, `Тариф книги: «${entitlementPlanName(r.from)}» → «${entitlementPlanName(r.to)}»`, staff.user.id, "system");
+      // Апсейл: тариф договорённости и цена сделки — вслед за тарифом книги (пока по сделке нет заказа).
+      price = await container().sales.deals.changePlanWithPrice(deal.id, r.from, r.to, staff.user.id);
+    }
   }
-  await audit(staff, "entitlement.plan", "book_entitlement", e.id, { from: r.from, to: r.to, bookId: e.bookId });
-  return { ok: true };
+  await audit(staff, "entitlement.plan", "book_entitlement", e.id, { from: r.from, to: r.to, bookId: e.bookId, ...(price ? { amountFrom: price.before, amountTo: price.after } : {}) });
+  return { ok: true, ...(price && price.after !== price.before ? { amount: price.after } : {}) };
 }
 
 const themeSwitchInput = z.object({ theme: z.string().min(1).max(40), recipientName: z.string().max(200).optional(), recipientGender: z.enum(["m", "f"]).optional() }).strict();

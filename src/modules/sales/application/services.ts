@@ -3,7 +3,7 @@ import type { CustomFieldValues } from "@/shared/domain/customFields";
 import { BOOK_STALLED_DAYS, type StageMilestone } from "@/shared/domain/stageMilestones";
 import { PAY_FORM_KEY } from "@/shared/domain/expenses";
 import { bookKind, progressOf } from "@/lib/content/kinds";
-import { checkDealPrice, Deal, Funnel, orderMilestones, SalesError, type AiMove, type DealPrice, type DealRepository, type FunnelRepository, type NoteKind, type RejectionKind } from "../domain";
+import { checkDealPrice, repricedForPlan, Deal, Funnel, orderMilestones, SalesError, type AiMove, type DealPrice, type DealRepository, type FunnelRepository, type NoteKind, type RejectionKind } from "../domain";
 import type { DealSource } from "@/shared/domain/dealSources";
 import { heldMoney, noAgreedPlans, noDealInvoices, type AgreedPlans, type BookProgress, type ClientDirectory, type DealInvoicesPort, type DealMoney, type OrderOrigin, type PaidFunnelPort, type SalesSettings, type StaffRouter, noPaidFunnel } from "./ports";
 
@@ -284,6 +284,25 @@ export class DealsService {
     await this.invoices.purgeClosed(dealId);
     await this.deals.delete(dealId);
     return null;
+  }
+
+  /**
+   * Тариф книги клиента сменили в CRM (апсейл): тариф договорённости — новый, цена сделки сдвигается на разницу прайсов
+   * (repricedForPlan), в ленте — запись. По сделке уже заказ — ничего не меняем (null): тариф заказа правят в его условиях.
+   */
+  async changePlanWithPrice(dealId: string, from: string | null, to: string, actorId: string | null): Promise<{ before: number; after: number } | null> {
+    const deal = await this.load(dealId);
+    const s = deal.snapshot();
+    if (s.orderId) return null;
+    const agreed = (await this.agreedPlans.get(deal.id)) ?? from;
+    const after = repricedForPlan(s.amount, agreed, to, await this.copiesOf(deal.id));
+    await this.agreedPlans.set(deal.id, to);
+    if (after !== s.amount) {
+      deal.setAmount(after);
+      deal.note(`Тариф ${agreed ?? "не указан"} → ${to}: цена сделки ${s.amount.toLocaleString("ru-RU")} → ${after.toLocaleString("ru-RU")} ₸`, actorId);
+      await this.deals.save(deal);
+    }
+    return { before: s.amount, after };
   }
 
   /** Договорённость по счёту из чата: цена книги — в сумму сделки (с записью в ленте, если изменилась). */
