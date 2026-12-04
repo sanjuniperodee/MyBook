@@ -156,8 +156,10 @@ export function contentFor(bundle: BookBundle): BookContent {
  * 7 — длинное слово названия на титуле и начальной полосе не выходит за полосу (fitWordSize, 0fb31cdf): версию тогда
  *     не подняли, и у книг без новых правок экран показывал старую сборку с обрезанным названием (122e948e, 13.11.2026).
  * 8 — длинное посвящение поднимается и уменьшается и больше не теряет последние строки (dedication-fit, обращение №62).
+ * 9 — глава без начальной полосы, которая начинается с фото на всю страницу, открывается им, без пустой полосы перед ним
+ *     (обращение №105).
  */
-const LAYOUT_VERSION = 8;
+const LAYOUT_VERSION = 9;
 
 /** Отпечаток содержимого: меняется вместе с текстом, фото и их раскладкой — ключ кэша предпросмотра. */
 export function contentFingerprint(bundle: BookBundle): string {
@@ -316,10 +318,11 @@ export async function renderInterior(bundle: BookBundle, mode: RenderMode, repor
   const pages = readPages(final);
   if (pages.length !== contentPages) throw new Error(`PDF: layout has ${pages.length} pages, file has ${contentPages}`);
   // Переход к главе (3D-книга, превью) идёт по chapterPages: каждая глава должна указывать на свою начальную полосу
-  // (без начальных полос — на первую полосу своего текста; альбом свою полосу сохраняет).
+  // (без начальных полос — на первую полосу своего текста или на фото на всю страницу, которым она открывается;
+  // альбом свою полосу сохраняет).
   for (const [key, n] of Object.entries(chapters)) {
-    const kind = content.chapterStart && key !== GALLERY_KEY ? "text" : "opener";
-    if (pages[n - 1]?.kind !== kind || pages[n - 1].chapterKey !== key) throw new Error(`PDF: chapter ${key} starts on page ${n}, which is not its ${kind}`);
+    const kinds = content.chapterStart && key !== GALLERY_KEY ? ["text", "photo"] : ["opener"];
+    if (!kinds.includes(pages[n - 1]?.kind ?? "") || pages[n - 1].chapterKey !== key) throw new Error(`PDF: chapter ${key} starts on page ${n}, which is not its ${kinds.join("/")}`);
   }
   // Начальная полоса слева (content.openersLeft) не сошлась за все проходы — книга всё равно собирается, но это видно в логе.
   if (side) for (const [key, n] of Object.entries(chapters)) if (blankBeforeOpener(side, n) && openers.includes(key)) console.warn(`PDF: opener of ${key} is not on the ${side} page ${n}`);

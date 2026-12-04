@@ -79,10 +79,13 @@ export function interiorGroups(content: BookContent, options: InteriorOptions, s
     // Текст главы — кусками: между ними фото на всю страницу из историй (под обрез, без колонтитула).
     const runs = chapterRuns(ch.items);
     const lastText = runs.findLastIndex((r) => r.items.length);
+    // Глава без начальной полосы, которая начинается с фото на всю страницу, открывается этим фото (на нём метка
+    // главы для оглавления), а номер и название (inline) и капитель — над первым куском с текстом: без пустой полосы.
+    const leadPhoto = noOpener && !!runs[0]?.photo && !runs[0].items.length;
+    const firstText = runs.findIndex((r) => r.items.length);
     runs.forEach((run, i) => {
-      // Первый кусок без начальной полосы несёт заголовок главы — даже пустой (глава начинается с фото на всю страницу).
-      if (run.items.length || (noOpener && i === 0)) {
-        const props = { kit, chapter: ch, items: run.items, first: i === 0, tail: i === lastText };
+      if (run.items.length) {
+        const props = { kit, chapter: ch, items: run.items, first: i === firstText, marked: !leadPhoto, tail: i === lastText };
         // Куски между разрывами (решение доводки или «с новой страницы»): ответ с разрывом начинает полосу.
         // Итоговая сборка (split = false) — кусок целиком, одной полосой Page, как всегда.
         const starts = [0, ...(split ? run.items.flatMap((it, k) => (k > 0 && (kit.flow.breakBefore.has(it.id) || it.pageBreak) ? [k] : [])) : [])];
@@ -100,7 +103,7 @@ export function interiorGroups(content: BookContent, options: InteriorOptions, s
           });
         });
       }
-      if (run.photo) groups.push({ key: `ch:${ch.key}:p${i}`, pages: [<PhotoPage key={`pp-${ch.key}-${i}`} kit={kit} group={[run.photo]} chapterKey={ch.key} />] });
+      if (run.photo) groups.push({ key: `ch:${ch.key}:p${i}`, pages: [<PhotoPage key={`pp-${ch.key}-${i}`} kit={kit} group={[run.photo]} chapterKey={ch.key} startsChapter={leadPhoto && i === 0} />] });
     });
     const photos = photoPages(ch.photos).map((group, i) => <PhotoPage key={`ph-${ch.key}-${i}`} kit={kit} group={group} chapterKey={ch.key} />);
     if (photos.length) groups.push({ key: `ch:${ch.key}:photos`, pages: photos });

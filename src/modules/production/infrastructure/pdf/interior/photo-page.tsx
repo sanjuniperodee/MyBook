@@ -10,6 +10,7 @@ import { photoCaptionFace } from "@/lib/book/typesetting";
 import { face } from "@/modules/production/infrastructure/pdf/fonts";
 import { PdfPageLayer } from "@/modules/production/infrastructure/pdf/art";
 import { labelStyle, noHyphens, pageMark, zone, type PdfKit } from "./kit";
+import { ChapterPageMark } from "./opener";
 
 /** Подпись под снимком: ручная, служебная или курсив — по дизайну (photoCaptionFace). */
 function captionStyle(kit: PdfKit, size: number): Style {
@@ -21,11 +22,13 @@ function captionStyle(kit: PdfKit, size: number): Style {
 
 /**
  * Фотостраница: места, рамки и подписи — из photo-pages (та же раскладка у превью и у подготовки снимков).
- * chapterKey — глава, к которой относятся фото; без неё — галерея в конце книги.
+ * chapterKey — глава, к которой относятся фото; без неё — галерея в конце книги. startsChapter — этим фото открывается
+ * глава без начальной полосы: на нём метка главы (номера оглавления, переход к главе).
  */
-export function PhotoPage({ kit, group, chapterKey }: { kit: PdfKit; group: PhotoItem[]; chapterKey?: string }) {
+export function PhotoPage({ kit, group, chapterKey, startsChapter }: { kit: PdfKit; group: PhotoItem[]; chapterKey?: string; startsChapter?: boolean }) {
   const { design, format, bleed: B, box, sizes: S, options, pageSize } = kit;
   const kind = chapterKey === undefined ? pageMark("gallery") : pageMark("photo", chapterKey);
+  const start = startsChapter && chapterKey !== undefined ? <ChapterPageMark kit={kit} chapterKey={chapterKey} /> : null;
   if (group.length === 1 && group[0].layout === "bleed") {
     const img = options.images.get(group[0].id);
     // fixed — снимок во весь лист не участвует в разбиении на страницы. Иначе react-pdf сравнивает его высоту
@@ -39,6 +42,7 @@ export function PhotoPage({ kit, group, chapterKey }: { kit: PdfKit; group: Phot
       : { width: pageSize.width, height: pageSize.height, left: 0, top: 0 };
     return (
       <Page {...kind} size={pageSize} style={{ backgroundColor: PAPER }}>
+        {start}
         {img ? <Image {...zone(`p|${group[0].id}`)} fixed src={{ data: img.data, format: "jpg" }} style={{ position: "absolute", ...box }} /> : null}
       </Page>
     );
@@ -46,6 +50,7 @@ export function PhotoPage({ kit, group, chapterKey }: { kit: PdfKit; group: Phot
   const plan = photoPagePlan(group, photoArea(format), design, S);
   return (
     <Page {...kind} size={pageSize} style={{ backgroundColor: design.photos.paper ?? kit.paper }}>
+      {start}
       <PdfPageLayer shapes={plan.under} box={box} />
       {plan.cells.map((c) => {
         const img = options.images.get(c.id);

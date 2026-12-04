@@ -21,7 +21,8 @@ function ChapterTail({ kit, chapterKey }: { kit: PdfKit; chapterKey: string }) {
 
 /**
  * Текст главы: ответы подряд на полосах с колонтитулом и колонцифрой; react-pdf сам переносит их с полосы на полосу.
- * items — кусок главы между фото на всю страницу (chapterRuns); first — первый кусок (капитель), tail — последний с текстом.
+ * items — кусок главы между фото на всю страницу (chapterRuns); first — первый кусок с текстом (капитель, заголовок inline),
+ * tail — последний с текстом; marked = false — полосу главы сообщает не он, а фото на всю страницу, которым она открылась.
  * from, to — только ответы [from, to) (черновой проход: часть куска между разрывами, ответ from начинает полосу);
  * begin — ответ from начинается с этого блока (он в верху полосы), end — документ кончается этим блоком ответа end.item.
  */
@@ -30,6 +31,7 @@ export function ChapterBody({
   chapter,
   items = chapter.items,
   first = true,
+  marked = true,
   tail = true,
   from = 0,
   to = items.length,
@@ -40,6 +42,7 @@ export function ChapterBody({
   chapter: ContentChapter;
   items?: ContentItem[];
   first?: boolean;
+  marked?: boolean;
   tail?: boolean;
   from?: number;
   to?: number;
@@ -52,8 +55,8 @@ export function ChapterBody({
       <RunningHead kit={kit} chapterTitle={chapter.title} />
       <Folio kit={kit} />
       {/* Глава без начальной полосы (inline): номер и название — над её текстом; чистый лист (none) — без них. */}
-      {first && from === 0 && !begin && kit.content.chapterStart === "inline" ? <ChapterHead kit={kit} chapterKey={chapter.key} number={chapter.number} title={chapter.title} epigraph={chapter.epigraph} /> : null}
-      {first && from === 0 && !begin && kit.content.chapterStart === "none" ? <ChapterPageMark kit={kit} chapterKey={chapter.key} /> : null}
+      {first && from === 0 && !begin && kit.content.chapterStart === "inline" ? <ChapterHead kit={kit} chapterKey={chapter.key} number={chapter.number} title={chapter.title} epigraph={chapter.epigraph} marked={marked} /> : null}
+      {first && marked && from === 0 && !begin && kit.content.chapterStart === "none" ? <ChapterPageMark kit={kit} chapterKey={chapter.key} /> : null}
       {items.slice(from, Math.min(to, stop)).map((item, i) => (
         <Entry
           key={item.id}

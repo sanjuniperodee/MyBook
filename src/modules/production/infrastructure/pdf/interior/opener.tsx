@@ -108,16 +108,17 @@ export function Opener({ kit, chapterKey, number, title, epigraph, photo }: { ki
 
 /**
  * Заголовок главы над текстом — у книги с началом главы inline (BookContent.chapterStart): номер, название, виньетка и эпиграф
- * вверху первой полосы текста, мельче, чем на начальной полосе (lib/book/chapter-head.ts). Сообщает полосу главы.
+ * вверху первой полосы текста, мельче, чем на начальной полосе (lib/book/chapter-head.ts). Сообщает полосу главы
+ * (marked = false — нет: глава открылась фото на всю страницу, полоса главы — оно).
  */
-export function ChapterHead({ kit, chapterKey, number, title, epigraph }: { kit: PdfKit; chapterKey: string; number: number | null; title: string; epigraph?: string }) {
+export function ChapterHead({ kit, chapterKey, number, title, epigraph, marked = true }: { kit: PdfKit; chapterKey: string; number: number | null; title: string; epigraph?: string; marked?: boolean }) {
   const { design, sizes: S, italicBody } = kit;
   const { align } = design.opener;
   const colors = design.palette;
   const H = chapterHeadSizes(S);
   return (
     <View {...zone(`c|${chapterKey}`)} wrap={false} style={{ alignItems: align === "left" ? "flex-start" : "center", marginBottom: H.after }}>
-      <ChapterPageMark kit={kit} chapterKey={chapterKey} />
+      {marked ? <ChapterPageMark kit={kit} chapterKey={chapterKey} /> : null}
       <ChapterMark kit={kit} colors={colors} number={number} numeralSize={H.numeral} />
       <Text hyphenationCallback={noHyphens} style={{ ...textFace(design.display, H.title), lineHeight: OPENER.title.lineHeight, textAlign: align, color: colors.ink, maxWidth: OPENER.title.maxWidth }}>{title}</Text>
       {design.opener.vignette === false ? <View style={{ height: S.vignetteGap }} /> : <Vignette kit={kit} rule={VIGNETTE_RULE.opener} colors={colors} align={align} />}

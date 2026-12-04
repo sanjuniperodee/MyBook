@@ -222,10 +222,17 @@ type Start = BookContent["chapterStart"];
 /** inline — номер и название главы над текстом первого куска: их высота, pt. */
 const headLead = (ch: HeadChapter, m: TextMetrics, start: Start) => (start === "inline" ? chapterHeadHeight(m.design, m.sizes, { title: ch.title ?? "", epigraph: ch.epigraph, number: ch.number ?? null }, m.width) : 0);
 
+/**
+ * Кусок, над которым номер и название главы (inline): первый с текстом — глава, начинающаяся с фото на всю страницу,
+ * открывается фото, заголовок над текстом после него (как в PDF). Текста нет — над первым куском.
+ */
+const leadRun = (runs: ReturnType<typeof chapterRuns>) => Math.max(0, runs.findIndex((r) => r.items.length));
+
 export function estimateChapterPages(ch: Pick<ContentChapter, "items" | "photos"> & HeadChapter, m: TextMetrics, start?: Start): number {
   const runs = chapterRuns(ch.items);
   const lead = headLead(ch, m, start);
-  const text = runs.reduce((sum, r, i) => sum + runHeight(r.items, m, i === 0 ? lead : 0).pages + (r.photo ? 1 : 0), 0);
+  const first = leadRun(runs);
+  const text = runs.reduce((sum, r, i) => sum + runHeight(r.items, m, i === first ? lead : 0).pages + (r.photo ? 1 : 0), 0);
   return (start ? 0 : 1) /* начальная полоса */ + text + photoPages(ch.photos).length;
 }
 
@@ -269,8 +276,10 @@ export function sectionPageOffsets(ch: Pick<ContentChapter, "items"> & HeadChapt
   const offsets = new Map<ContentItem, number>();
   let base = start ? 0 : 1; // начальная полоса главы
   const lead = headLead(ch, m, start);
-  for (const [i, run] of chapterRuns(ch.items).entries()) {
-    const r = runHeight(run.items, m, i === 0 ? lead : 0);
+  const runs = chapterRuns(ch.items);
+  const first = leadRun(runs);
+  for (const [i, run] of runs.entries()) {
+    const r = runHeight(run.items, m, i === first ? lead : 0);
     run.items.forEach((it, i) => offsets.set(it, base + Math.floor(r.starts[i] / page)));
     base += r.pages + (run.photo ? 1 : 0);
   }

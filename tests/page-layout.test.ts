@@ -150,3 +150,28 @@ describe.skipIf(textless)("PDF: фото на всю страницу «цели
     expect(white.length, JSON.stringify(white)).toBeGreaterThanOrEqual(2);
   }, 120_000);
 });
+
+// Обращение №105: глава без начальной полосы («Начало главы» — над текстом или без названия), у которой первая история
+// начинается с фото на всю страницу (готовый макет клиента), открывалась пустой полосой с одной меткой главы. Теперь
+// глава открывается самим фото, а номер и название (inline) — над текстом после него.
+describe("PDF: глава без начальной полосы начинается с фото на всю страницу", () => {
+  for (const chapterStart of ["none", "inline"] as const) {
+    it(`${chapterStart}: первая полоса главы — фото, перед ним нет пустой полосы; оценка идёт за PDF`, async () => {
+      const fb = fixtureBook("classic", "a5", "ru");
+      const q0 = fb.bundle.questions[0].id; // у фото «a» место — перед текстом
+      const photos = fb.bundle.photos.map((p) => (p.questionId === q0 && p.inline ? { ...p, inline: { ...p.inline, page: true } } : p));
+      const bundle = { ...fb.bundle, book: { ...fb.bundle.book, chapterStart }, photos };
+      const content = contentOf({ ...fb, bundle });
+      const key = content.chapters.find((ch) => ch.items.some((it) => it.id === q0))!.key;
+      expect(chapterRuns(content.chapters.find((ch) => ch.key === key)!.items)[0].items).toEqual([]);
+
+      const res = await render.renderInterior(bundle, "preview");
+      const n = res.chapterPages[key];
+      expect(res.pages[n - 1]).toMatchObject({ kind: "photo", chapterKey: key });
+      expect(res.pages[n]).toMatchObject({ kind: "text", chapterKey: key });
+      // До фото — ни одной полосы этой главы (раньше — пустая полоса текста с меткой главы).
+      expect(res.pages.slice(0, n - 1).filter((p) => p.chapterKey === key)).toEqual([]);
+      expect(Math.abs(estimatePages(content) - res.contentPages)).toBeLessThanOrEqual(2);
+    });
+  }
+});
