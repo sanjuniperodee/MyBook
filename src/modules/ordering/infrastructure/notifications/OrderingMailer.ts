@@ -126,14 +126,13 @@ export class OrderingMailer {
     // Письмо покупателю — на языке сайта, где он оформлял (язык сертификата может быть другим).
     const buyer = messagesFor(gift.buyerLocale);
     const t = buyer.gift.checkoutMail;
-    const planKey = gift.plan as keyof typeof buyer.common.plans;
     await this.mail.send(
       gift.buyerEmail,
       t.subject(gift.number),
       emailLayout({
         locale: gift.buyerLocale,
         title: t.title,
-        paragraphs: [t.text(buyer.common.plans[planKey]?.name ?? gift.plan, escapeHtml(gift.recipientName)), t.amount(formatPrice(gift.amount))],
+        paragraphs: [t.text(planName(gift.plan, gift.buyerLocale), escapeHtml(gift.recipientName)), t.amount(formatPrice(gift.amount))],
         button: { label: t.button, url: giftUrl(gift.token, gift.buyerLocale) },
       }),
     );

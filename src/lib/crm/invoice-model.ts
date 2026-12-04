@@ -1,5 +1,5 @@
 import { type Locale } from "@/i18n/config";
-import { formatPrice, giftsForPlan, type PlanId } from "@/config/site";
+import { formatPrice, getPlan, giftsForPlan, type PlanId } from "@/config/site";
 import { pay as ruPay } from "@/i18n/messages/ru/pay";
 import { pay as kkPay } from "@/i18n/messages/kk/pay";
 import { pay as uzPay } from "@/i18n/messages/uz/pay";
@@ -162,7 +162,7 @@ export function invoicePreview(i: { locale: Locale; clientName: string; plan: st
   return t.message({
     name: i.clientName.trim().split(" ")[0] ?? "",
     label: "P…",
-    plan: planNames[i.locale][i.plan as PlanId]?.name ?? i.plan,
+    plan: getPlan(i.plan)?.texts?.[i.locale]?.name || (planNames[i.locale] as Record<string, { name: string } | undefined>)[i.plan]?.name || getPlan(i.plan)?.texts?.ru?.name || i.plan,
     books: i.books,
     copies: i.copies,
     purpose: t.purpose[i.purpose],

@@ -3,7 +3,7 @@ import type { FastifyRequest } from "fastify";
 import type { Output, Parsed } from "@mybook/contracts";
 import { getPlans } from "@/config/site";
 import type { Locale } from "@/i18n/config";
-import { planLabels } from "@/modules/ordering/ui/labels";
+import { planLabel } from "@/modules/ordering/ui/labels";
 import {
   buildDealClientCreateForm,
   buildDealUpdateForm,
@@ -79,7 +79,7 @@ export class CrmDealsController {
       plan: plan ?? null,
       plans: getPlans()
         .filter((p) => !p.hidden || p.id === plan)
-        .map((p) => ({ id: p.id, label: planLabels[p.id], price: p.price })),
+        .map((p) => ({ id: p.id, label: planLabel(p.id), price: p.price })),
       gifts: [...gifts],
       giftOptions: giftChoices(plan ?? null),
       agreementLocked: !!deal.orderId,

@@ -4,7 +4,7 @@ import type { Output, Parsed } from "@mybook/contracts";
 import { getVisiblePlans } from "@/config/site";
 import type { Locale } from "@/i18n/config";
 import { staffOptions } from "@/modules/access/ui";
-import { planLabels } from "@/modules/ordering/ui/labels";
+import { planLabel } from "@/modules/ordering/ui/labels";
 import { buildNewClientForm, CRM_LOCALES, fieldsOut, fieldsToForm, refusedResponse } from "@/modules/sales/ui/crm-forms";
 import { channelOf, channels, isManualChannel, manualChannels, toAttribution } from "@/shared/domain/channels";
 import type { StaffMember } from "../../core/auth/staff";
@@ -151,7 +151,7 @@ export class CrmClientsController {
     return {
       channels: manualChannels.map((id) => ({ id, label: channels[id] })),
       locales: [...CRM_LOCALES],
-      plans: getVisiblePlans().map((p) => ({ id: p.id, label: planLabels[p.id], price: p.price })),
+      plans: getVisiblePlans().map((p) => ({ id: p.id, label: planLabel(p.id), price: p.price })),
       payForms,
       stages: open.map((s) => ({
         id: s.id,

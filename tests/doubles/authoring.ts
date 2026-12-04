@@ -160,6 +160,7 @@ export class MemEntitlements implements EntitlementRepository {
   paid: { dealId: string; userId: string; plan: string | null }[] = [];
   paidDealsWithoutRights = async (limit: number) => this.paid.filter((d) => !this.rows.some((e) => e.dealId === d.dealId)).slice(0, limit);
   lockDeal = async () => {};
+  planUsage = async (planId: string) => this.rows.filter((e) => e.plan === planId).length;
   /** Черновики без тарифа — задаёт тест. */
   drafts: { id: string; theme: string; userId: string }[] = [];
   draftsWithoutPlan = async (userId: string) => this.drafts.filter((d) => d.userId === userId && !this.rows.some((e) => e.bookId === d.id)).map(({ id, theme }) => ({ id, theme }));

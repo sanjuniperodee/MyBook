@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { applyCatalog, applySiteFlags, getAiPack, getAiPacks, getFreeMediaMinutes, getMediaPack, getMediaPacks, giftNoteEnabled, getSiteFlags, registrationOpen, availableAddons, getAddons, getCatalogOverrides, getDeliveryOptions, getPlan, getPlans, getVisiblePlans, sanitizeOverrides } from "@/config/site";
 import { calculatePrice } from "@/modules/ordering/domain/Pricing";
-import { addonLabels, deliveryLabels, planLabels } from "@/modules/ordering/ui/labels";
+import { addonLabels, deliveryLabels, planLabel } from "@/modules/ordering/ui/labels";
 
 afterEach(() => {
   applyCatalog(null);
@@ -30,7 +30,7 @@ describe("цены из админки", () => {
   it("переопределения меняют цены, допы, доставку и видимость; расчёт заказа идёт по ним", () => {
     applyCatalog({ plans: { hardcover: { price: 28000, extraCopyPrice: 15000 }, premium: { hidden: false } }, addons: { giftwrap: { price: 4000 } }, delivery: { courier: { price: 2500, fixed: true } } });
     expect(getPlan("hardcover")).toMatchObject({ price: 28000, extraCopyPrice: 15000 });
-    expect(getVisiblePlans().map((p) => p.id)).toEqual(["digital", "hardcover", "premium"]);
+    expect(getVisiblePlans().map((p) => p.id)).toEqual(["premium", "digital", "hardcover"]);
     const p = calculatePrice("hardcover", 2, "courier", null, ["giftwrap"]);
     expect(p).toMatchObject({ itemsAmount: 28000 + 15000, deliveryAmount: 2500, addonsAmount: 4000, amount: 43000 + 2500 + 4000 });
     // скрытый тариф остаётся доступным по id: старые заказы и сертификаты читаются как раньше
@@ -74,10 +74,9 @@ describe("цены из админки", () => {
 
 describe("подписи каталога в CRM", () => {
   it("одна подпись на каждый тариф, доп и способ доставки; порядок доставки — как в списках выбора", () => {
-    expect(planLabels).toEqual({ standard: "Стандарт", basic: "Базовый", premium: "Премиум", hardcover: "Твёрдая обложка", digital: "Электронная версия" });
+    expect(getPlans().map((p) => planLabel(p.id))).toEqual(["Стандарт", "Базовый", "Премиум", "Электронная версия", "Твёрдая обложка"]);
     expect(addonLabels).toEqual({ express: "Экспресс-печать", giftwrap: "Подарочная упаковка" });
     expect(Object.entries(deliveryLabels)).toEqual([["courier", "Курьер по городу"], ["post", "Доставка по Казахстану"], ["pickup", "Самовывоз"], ["abroad", "В другую страну (стоимость считает менеджер)"]]);
-    expect(Object.keys(planLabels).sort()).toEqual(getPlans().map((p) => p.id).sort());
     expect(Object.keys(addonLabels).sort()).toEqual(getAddons().map((a) => a.id).sort());
     expect(Object.keys(deliveryLabels).sort()).toEqual(getDeliveryOptions().map((d) => d.id).sort());
   });

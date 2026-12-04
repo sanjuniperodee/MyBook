@@ -10,7 +10,8 @@ import { WebAgreementBook, WebDealAgreement, WebLocale } from "./web-cabinet";
 const OrderStatusSchema = z.enum(["pending_payment", "paid", "in_production", "shipped", "delivered", "cancelled"]);
 const OrderStatusToneSchema = z.enum(["warning", "success", "info", "accent", "neutral", "danger"]);
 const AgreementGiftSchema = z.enum(["giftwrap", "delivery"]);
-const PlanIdSchema = z.enum(["standard", "basic", "premium", "hardcover", "digital"]);
+/** Код тарифа: заводской или созданный в «Ценах и тарифах» (latin, до 40 знаков). */
+const PlanIdSchema = z.string().min(1).max(40);
 const DealInvoicePurposeSchema = z.enum(["prepayment", "remainder", "full", "custom"]);
 const AccessStatusSchema = z.enum(["none", "due", "sent", "delivered", "failed", "needs_manager", "skipped"]);
 

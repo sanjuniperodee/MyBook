@@ -9,7 +9,7 @@ import { formatPhone, normalizePhone, phoneTail } from "@/shared/domain/phone";
 import type { Clock, Logger, StaffNotification } from "@/shared/application";
 import { maskEmail, maskPhone } from "@/modules/access/domain";
 import { IdentityError, isPhoneEmail } from "@/modules/identity/domain";
-import { planLabels } from "@/modules/ordering/ui/labels";
+import { planLabel } from "@/modules/ordering/ui/labels";
 import { agreementLabels } from "@/i18n/crm-agreement";
 import type { AccessStatus, DealInvoice, DealInvoiceClaimed, DealInvoiceExtraMoney, DealInvoicePaid, DealInvoiceViewed } from "@/modules/ordering";
 import type { Container } from "./container";
@@ -353,7 +353,7 @@ export class InvoiceAccess {
     const login = isPhoneEmail(account.email) ? `вход по телефону ${phoneTail(account.phone ?? s.phone)}` : `вход по почте ${maskEmail(account.email)}`;
     const terms = [
       `Счёт ${label(s.number)} оплачен (${methodLabel(s.paidMethod ?? "manual")}): ${formatPrice(s.amount)}.`,
-      `Условия: тариф «${planLabels[s.plan as PlanId] ?? s.plan}», договорённость ${formatPrice(perBook)} ${(s.copies ?? 1) > 1 ? agreementLabels.noteCopies(s.copies) : "за книгу"}${books > 1 ? ` × ${books} кн. = ${formatPrice(agreed)}` : ""}, оплачено всего ${formatPrice(paid)}${left > 0 ? `, остаток ${formatPrice(left)}` : " — договорённость оплачена полностью"}.`,
+      `Условия: тариф «${planLabel(s.plan) ?? s.plan}», договорённость ${formatPrice(perBook)} ${(s.copies ?? 1) > 1 ? agreementLabels.noteCopies(s.copies) : "за книгу"}${books > 1 ? ` × ${books} кн. = ${formatPrice(agreed)}` : ""}, оплачено всего ${formatPrice(paid)}${left > 0 ? `, остаток ${formatPrice(left)}` : " — договорённость оплачена полностью"}.`,
       `Клиент на сайте: ${account.name || "без имени"}, ${login}, язык кабинета — ${s.locale === "kk" ? "казахский" : "русский"}.`,
     ].join("\n");
     await this.p.crm.noteOnce({ dealId: deal.id, clientId: account.id, text: terms });
@@ -362,7 +362,7 @@ export class InvoiceAccess {
     if (rights.issued.length) {
       const free = rights.issued.length - rights.attached.length;
       const parts = [rights.attached.length ? `привязано к начатым книгам клиента: ${rights.attached.length}` : null, free ? `свободных (клиент начнёт книгу в кабинете): ${free}` : null].filter(Boolean);
-      await this.p.crm.noteOnce({ dealId: deal.id, clientId: account.id, text: `Счёт ${label(s.number)}: выдано прав на книгу — ${rights.issued.length}, тариф «${planLabels[s.plan as PlanId] ?? s.plan}» (${parts.join("; ")}).` });
+      await this.p.crm.noteOnce({ dealId: deal.id, clientId: account.id, text: `Счёт ${label(s.number)}: выдано прав на книгу — ${rights.issued.length}, тариф «${planLabel(s.plan) ?? s.plan}» (${parts.join("; ")}).` });
     }
     const remainderTitle = left > 0 ? `${REMAINDER_TASK}${formatPrice(left)} по договорённости (сделка Д${deal.number}, оплачен счёт ${label(s.number)})` : null;
     // Прежние «получить остаток» устарели: остаток оплачен или стал меньше — закрываем, ставим одну актуальную.

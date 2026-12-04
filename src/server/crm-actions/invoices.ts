@@ -7,7 +7,7 @@ import { assertStaff, assertVisible, assertWorkable, audit, can, canSeeAssigned,
 import { container } from "@/server/container";
 import { rateLimit } from "@/server/rateLimit";
 import { DEAL_INVOICE_TTL_MS, OrderingError, type DealInvoice } from "@/modules/ordering";
-import { planLabels } from "@/modules/ordering/ui/labels";
+import { planLabel } from "@/modules/ordering/ui/labels";
 import { maskPhone } from "@/modules/access";
 import { isPhoneEmail } from "@/modules/identity";
 import { payLink } from "@/server/invoice-views";
@@ -120,9 +120,9 @@ export async function invoiceFormInfoAction(raw: { dealId?: string; conversation
   // Имя диалога бывает номером телефона: менеджер со скрытыми номерами его не видит и здесь.
   const name = deal?.contactName || conv?.contactName || "";
   const giftwrapOf = (id: string) => availableAddons(id as Parameters<typeof availableAddons>[0]).some((a) => a.id === "giftwrap");
-  const plans = getVisiblePlans().map((p) => ({ id: p.id, label: planLabels[p.id], price: p.price, printed: p.printed, giftwrap: giftwrapOf(p.id) }));
+  const plans = getVisiblePlans().map((p) => ({ id: p.id, label: planLabel(p.id), price: p.price, printed: p.printed, giftwrap: giftwrapOf(p.id) }));
   const agreedPlan = plan ? getPlan(plan) : undefined;
-  if (agreedPlan && !plans.some((p) => p.id === agreedPlan.id)) plans.push({ id: agreedPlan.id, label: `${planLabels[agreedPlan.id]} (снят с продажи)`, price: agreedPlan.price, printed: agreedPlan.printed, giftwrap: giftwrapOf(agreedPlan.id) });
+  if (agreedPlan && !plans.some((p) => p.id === agreedPlan.id)) plans.push({ id: agreedPlan.id, label: `${planLabel(agreedPlan.id)} (снят с продажи)`, price: agreedPlan.price, printed: agreedPlan.printed, giftwrap: giftwrapOf(agreedPlan.id) });
   const gifts = deal ? await c.sales.agreedGifts.get(deal.id) : [];
   const paidDelivery = getDeliveryOptions().filter((d) => d.price > 0).map((d) => d.price);
   const until = new Date(Date.now() + DEAL_INVOICE_TTL_MS);

@@ -47504,13 +47504,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": [
-                  "standard",
-                  "basic",
-                  "premium",
-                  "hardcover",
-                  "digital"
-                ]
+                "minLength": 1,
+                "maxLength": 40
               },
               {
                 "type": "null"
@@ -47670,13 +47665,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": [
-                  "standard",
-                  "basic",
-                  "premium",
-                  "hardcover",
-                  "digital"
-                ]
+                "minLength": 1,
+                "maxLength": 40
               },
               {
                 "type": "null"
@@ -49227,13 +49217,8 @@
           },
           "plan": {
             "type": "string",
-            "enum": [
-              "standard",
-              "basic",
-              "premium",
-              "hardcover",
-              "digital"
-            ]
+            "minLength": 1,
+            "maxLength": 40
           },
           "amount": {
             "type": "integer",
@@ -49466,13 +49451,8 @@
         "properties": {
           "plan": {
             "type": "string",
-            "enum": [
-              "standard",
-              "basic",
-              "premium",
-              "hardcover",
-              "digital"
-            ]
+            "minLength": 1,
+            "maxLength": 40
           },
           "buyerName": {
             "type": "string",
@@ -49654,13 +49634,8 @@
                   },
                   "plan": {
                     "type": "string",
-                    "enum": [
-                      "standard",
-                      "basic",
-                      "premium",
-                      "hardcover",
-                      "digital"
-                    ]
+                    "minLength": 1,
+                    "maxLength": 40
                   },
                   "recipientName": {
                     "type": "string"

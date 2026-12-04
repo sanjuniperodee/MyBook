@@ -8,7 +8,7 @@ import { accessMessage, staffLogin } from "@/lib/crm/access-message";
 import { IdentityError } from "@/modules/identity/domain";
 import type { DealPart, OnboardingResult } from "@/modules/clients";
 import { isManualChannel, type ManualChannel } from "@/shared/domain/channels";
-import { planLabels } from "@/modules/ordering/ui/labels";
+import { planLabel } from "@/modules/ordering/ui/labels";
 import { MAX_PAYMENT } from "@/modules/sales/domain";
 import { normalizePhone } from "@/shared/domain/phone";
 import { assertStaff, audit, can, canAssignOthers } from "@/server/access";
@@ -114,7 +114,7 @@ export async function createClientAction(_: NewClientState, form: FormData): Pro
         channel,
         // Ответственный: сам менеджер (роль «только свои» видит лишь своих клиентов), руководитель может назначить другого.
         assigneeId: d.assigneeId && canAssignOthers(staff) ? d.assigneeId : staff.user.id,
-        deal: withDeal ? { agreed: d.agreed, count: d.count, copies: d.copies, prepaid: d.prepaid, payForm: payForm.form, deadline: d.deadline, stageId: d.stageId, comment: d.comment, plan: d.plan, planLabel: plan ? planLabels[plan.id].toLowerCase() : d.plan, gifts: giftsFromForm(values), maxDiscountPercent: limit } : null,
+        deal: withDeal ? { agreed: d.agreed, count: d.count, copies: d.copies, prepaid: d.prepaid, payForm: payForm.form, deadline: d.deadline, stageId: d.stageId, comment: d.comment, plan: d.plan, planLabel: plan ? planLabel(plan.id).toLowerCase() : d.plan, gifts: giftsFromForm(values), maxDiscountPercent: limit } : null,
       },
       { userId: staff.user.id, name: staff.user.name || staff.user.email, seesAll: staff.scope === "all", allTasks: can(staff, "tasks.all") },
     );
@@ -233,7 +233,7 @@ export async function createClientDealsAction(_: ClientDealsState, form: FormDat
         recipient: d.recipient,
         locale: "ru",
         assigneeId: d.assigneeId && canAssignOthers(staff) ? d.assigneeId : client.managerId ?? staff.user.id,
-        deal: { agreed: d.agreed, count: d.count, copies: d.copies, prepaid: d.prepaid, payForm: payForm.form, deadline: d.deadline, stageId: d.stageId, comment: d.comment, plan: d.plan, planLabel: plan ? planLabels[plan.id].toLowerCase() : d.plan, gifts: giftsFromForm(values), maxDiscountPercent: limit },
+        deal: { agreed: d.agreed, count: d.count, copies: d.copies, prepaid: d.prepaid, payForm: payForm.form, deadline: d.deadline, stageId: d.stageId, comment: d.comment, plan: d.plan, planLabel: plan ? planLabel(plan.id).toLowerCase() : d.plan, gifts: giftsFromForm(values), maxDiscountPercent: limit },
       },
       { userId: staff.user.id, name: staff.user.name || staff.user.email, seesAll: staff.scope === "all", allTasks: can(staff, "tasks.all") },
     );

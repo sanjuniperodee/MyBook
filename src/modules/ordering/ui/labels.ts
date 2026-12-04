@@ -1,4 +1,5 @@
-import type { AddonId, DeliveryId, PlanId } from "@/config/site";
+import { getPlan, type AddonId, type DeliveryId } from "@/config/site";
+import { plans as ruPlans } from "@/i18n/messages/ru/plans";
 import { formatDate } from "@/lib/dates";
 import type { LayoutApprovalState } from "../domain/layoutApproval";
 
@@ -6,7 +7,9 @@ import type { LayoutApprovalState } from "../domain/layoutApproval";
  * Подписи тарифов, допов и доставки в CRM — по-русски, без словарей (их берут и клиентские формы админки).
  * Клиенту, в письмах и PDF названия идут из словаря: planName(), deliveryName(), addonName() в i18n/labels.
  */
-export const planLabels: Record<PlanId, string> = { standard: "Стандарт", basic: "Базовый", premium: "Премиум", hardcover: "Твёрдая обложка", digital: "Электронная версия" };
+/** Название тарифа в CRM (по-русски): заводского — из словаря, созданного в «Ценах и тарифах» — из самого тарифа. */
+export const planLabel = (id: string): string =>
+  getPlan(id)?.texts?.ru?.name || (id === "digital" ? "Электронная версия" : (ruPlans as Record<string, { name: string } | undefined>)[id]?.name) || id;
 export const addonLabels: Record<AddonId, string> = { express: "Экспресс-печать", giftwrap: "Подарочная упаковка" };
 /** Порядок ключей — порядок в списках выбора. */
 export const deliveryLabels: Record<DeliveryId, string> = { courier: "Курьер по городу", post: "Доставка по Казахстану", pickup: "Самовывоз", abroad: "В другую страну (стоимость считает менеджер)" };

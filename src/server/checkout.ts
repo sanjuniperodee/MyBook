@@ -24,6 +24,7 @@ type Book = Awaited<ReturnType<typeof getAccessibleBook>>;
 import { checkoutSchema, type CheckoutInput } from "@/lib/book/checkout-schema";
 
 import { bookPlanLock, legacyBookPlans } from "@/shared/domain/entitlements";
+import { planFeatureLines, planName } from "@/i18n/plan-texts";
 
 export { checkoutSchema, type CheckoutInput };
 
@@ -102,8 +103,8 @@ export async function checkoutModel(book: Book, user: { id: string; name: string
     checkPreview: t.checkPreview,
     blocked: issues.some((i) => i.level === "error"),
     issues: issues.map((i) => ({ level: i.level, text: i.text, href: i.href ?? null })),
-    plans: plans.map((p) => ({ id: p.id, name: c.plans[p.id].name, features: c.plans[p.id].features.slice(0, 4), price: p.price, priceLabel: formatPrice(p.price), printed: !!p.printed, extraCopy: p.extraCopyPrice ? t.nextCopy(formatPrice(p.extraCopyPrice)) : null, addons: soldAddons(p.id).map((a) => ({ id: a.id, name: c.addons[a.id].name, description: c.addons[a.id].description, priceLabel: a.id === "giftwrap" && gifts.includes("giftwrap") ? t.agreement.giftFree : `+${formatPrice(a.price)}` })) })),
-    lockedPlan: bookPlan ? t.agreement.planOfBook(c.plans[bookPlan].name) : fixedPlan ? t.agreement.planLocked(c.plans[fixedPlan].name) : null,
+    plans: plans.map((p) => ({ id: p.id, name: planName(p.id, locale), features: planFeatureLines(p.id, locale).slice(0, 4), price: p.price, priceLabel: formatPrice(p.price), printed: !!p.printed, extraCopy: p.extraCopyPrice ? t.nextCopy(formatPrice(p.extraCopyPrice)) : null, addons: soldAddons(p.id).map((a) => ({ id: a.id, name: c.addons[a.id].name, description: c.addons[a.id].description, priceLabel: a.id === "giftwrap" && gifts.includes("giftwrap") ? t.agreement.giftFree : `+${formatPrice(a.price)}` })) })),
+    lockedPlan: bookPlan ? t.agreement.planOfBook(planName(bookPlan, locale)) : fixedPlan ? t.agreement.planLocked(planName(fixedPlan, locale)) : null,
     deliveries: getDeliveryOptions().map((d) => ({ id: d.id, name: c.delivery[d.id].name, description: c.delivery[d.id].description, priceLabel: isQuotedDelivery(d.id, gifts) ? t.quoted.price : !d.price ? c.free : gifts.includes("delivery") ? t.agreement.giftFree : formatPrice(d.price), quoted: isQuotedDelivery(d.id, gifts), abroad: isAbroadDelivery(d.id) })),
     quotedNote: t.quoted.note,
     giftNote: giftNoteEnabled(),
@@ -130,7 +131,7 @@ export async function checkoutModel(book: Book, user: { id: string; name: string
 }
 
 /** Расчёт итога для выбранного (тариф, количество, доставка, допы, промокод, режим договорённости): строки и «К оплате». */
-export async function checkoutQuote(book: Book, userId: string, input: { plan: string; quantity: number; delivery: string | null; addons: string[]; promoCode: string | null; mode: "agreed" | "advance" | null }, m: Messages) {
+export async function checkoutQuote(book: Book, userId: string, input: { plan: string; quantity: number; delivery: string | null; addons: string[]; promoCode: string | null; mode: "agreed" | "advance" | null }, m: Messages, locale: Locale = "ru") {
   const [{ container }, { ensureCatalog }] = await Promise.all([import("./container"), import("./catalog")]);
   await ensureCatalog();
   const t = m.checkout;
@@ -148,7 +149,7 @@ export async function checkoutQuote(book: Book, userId: string, input: { plan: s
   const gifted = p.gifted ?? [];
   const qPlan = getPlan(quote.plan)!;
   const deliveryQuoted = !!delivery && isQuotedDelivery(delivery, gifted);
-  const lines: { label: string; value: string; tone: "plain" | "success" | "muted" }[] = [{ label: `${c.plans[qPlan.id].name}${qPlan.printed && input.quantity > 1 ? ` × ${input.quantity}` : ""}`, value: formatPrice(p.itemsAmount), tone: "plain" }];
+  const lines: { label: string; value: string; tone: "plain" | "success" | "muted" }[] = [{ label: `${planName(qPlan.id, locale)}${qPlan.printed && input.quantity > 1 ? ` × ${input.quantity}` : ""}`, value: formatPrice(p.itemsAmount), tone: "plain" }];
   if (quote.promoDiscount && promo?.ok) lines.push({ label: `${promo.promo.code.startsWith("GIFT-") ? t.certificate : t.promoCode} ${promo.promo.code} (${promo.promo.label})`, value: `−${formatPrice(quote.promoDiscount)}`, tone: "success" });
   if (quote.agreedDiscount > 0) lines.push({ label: t.agreement.agreedLine, value: `−${formatPrice(quote.agreedDiscount)}`, tone: "success" });
   const prepaid = "prepaidAmount" in p ? (p.prepaidAmount as number) : 0;

@@ -18,7 +18,7 @@ import {
 import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/lib/dates";
 import { MAX_PHOTOS_CEILING } from "@/modules/authoring/domain/Photo";
-import { addonLabels, deliveryLabels, planLabels } from "@/modules/ordering/ui/labels";
+import { addonLabels, deliveryLabels, planLabel } from "@/modules/ordering/ui/labels";
 import { templateVars } from "@/shared/domain/templates";
 import type { StaffMember } from "../../core/auth/staff";
 import { CurrentStaff, Permissions } from "../../core/auth/staff.decorators";
@@ -138,12 +138,13 @@ export class CrmAdminController {
     const ai = getAiPacks();
     const media = getMediaPacks();
     const fac = JSON.stringify([
-      factoryCatalog.plans.map((p) => [p.price, p.extraCopyPrice, p.hidden]),
+      // По коду тарифа, а не по порядку: порядок на витрине тоже настраивается, а созданных тарифов в коде нет.
+      [...factoryCatalog.plans].sort((a, b) => a.id.localeCompare(b.id)).map((p) => [p.id, p.price, p.extraCopyPrice, p.hidden]),
       factoryCatalog.addons.map((a) => a.price),
       factoryCatalog.delivery.map((d) => d.price),
     ]);
     const cur = JSON.stringify([
-      plans.map((p) => [p.price, p.extraCopyPrice, p.hidden]),
+      [...plans].sort((a, b) => a.id.localeCompare(b.id)).map((p) => [p.id, p.price, p.extraCopyPrice, p.hidden]),
       addons.map((a) => a.price),
       delivery.map((d) => d.price),
     ]);
@@ -153,9 +154,9 @@ export class CrmAdminController {
         {
           title: "Тарифы",
           fields: plans.flatMap((p) => [
-            field(`plan_${p.id}_price`, `${planLabels[p.id]}: цена`, "money", p.price),
-            ...(p.printed ? [field(`plan_${p.id}_extra`, `${planLabels[p.id]}: ещё экземпляр`, "money", p.extraCopyPrice ?? 0)] : []),
-            field(`plan_${p.id}_visible`, `${planLabels[p.id]}: продаётся`, "switch", !p.hidden),
+            field(`plan_${p.id}_price`, `${planLabel(p.id)}: цена`, "money", p.price),
+            ...(p.printed ? [field(`plan_${p.id}_extra`, `${planLabel(p.id)}: ещё экземпляр`, "money", p.extraCopyPrice ?? 0)] : []),
+            field(`plan_${p.id}_visible`, `${planLabel(p.id)}: продаётся`, "switch", !p.hidden),
           ]),
         },
         {

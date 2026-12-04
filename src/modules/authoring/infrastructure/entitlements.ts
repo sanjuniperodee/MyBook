@@ -114,4 +114,13 @@ export class DrizzleEntitlementRepository implements EntitlementRepository {
   async lockDeal(dealId: string) {
     await executor().execute(sql`select 1 from crm_deals where id = ${dealId} for update`);
   }
+
+  async planUsage(planId: string) {
+    const { rows } = (await executor().execute(sql`
+      select (select count(*) from books where plan = ${planId}) + (select count(*) from orders where plan = ${planId})
+        + (select count(*) from book_entitlements where plan = ${planId}) + (select count(*) from crm_deals where agreed_plan = ${planId})
+        + (select count(*) from deal_invoices where plan = ${planId}) + (select count(*) from gift_cards where plan = ${planId}) as "n"
+    `)) as unknown as { rows: { n: string | number }[] };
+    return Number(rows[0]?.n ?? 0);
+  }
 }

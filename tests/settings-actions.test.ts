@@ -368,4 +368,16 @@ describe("Цены и тарифы", () => {
     full.set("plan_standard_photos", "0");
     expect((await actions.savePricingAction({}, full)).error?.replace(/\s/g, " ")).toBe("Стандарт: лимит фото: укажите целое число от 1 до 1 000");
   });
+
+  it("редактор тарифа: новый тариф — в customPlans со своим кодом; заводской — переопределение состава; ошибки — текстом", async () => {
+    const saved = () => JSON.parse(w.saved.at(-1)!.catalog as string);
+    const base = { price: 39900, hidden: true, features: { kinds: ["gift" as const], aiWriter: true, qr: false }, texts: { ru: { name: "Семейный" } } };
+    const created = await actions.savePlanAction({ id: null, copyFrom: "basic", ...base });
+    expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^t-[0-9a-f]{8}$/) });
+    expect(saved().customPlans).toEqual([expect.objectContaining({ id: created.ok ? created.id : "", price: 39900, hidden: true, custom: true, features: expect.objectContaining({ kinds: ["gift"], aiWriter: true, qr: false, personalManager: true }), limits: { pages: 120, photos: 60 } })]);
+    expect(await actions.savePlanAction({ id: null, ...base, texts: { ru: { name: " " } } })).toEqual({ ok: false, message: "Назовите тариф по-русски" });
+    expect(await actions.savePlanAction({ id: "standard", price: 30900, hidden: true, features: { kinds: [] } })).toEqual({ ok: false, message: "Отметьте хотя бы один вид книги, который можно начать на тарифе" });
+    expect(await actions.savePlanAction({ id: "standard", price: 30900, hidden: false, pages: 0, features: { kinds: ["gift", "blank"], ghostwriting: true } })).toMatchObject({ ok: true, id: "standard" });
+    expect(saved().plans.standard).toMatchObject({ price: 30900, hidden: false, pages: 0, features: { kinds: ["gift", "blank"], ghostwriting: true } });
+  });
 });

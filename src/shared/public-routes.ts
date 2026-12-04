@@ -1,3 +1,4 @@
+import { getPlan } from "@/config/site";
 import { z } from "zod";
 import type {
   WebAnswerFilePage,
@@ -64,11 +65,11 @@ export const siteChatPostSchema = z.object({
   page: z.string().max(200).optional(),
 });
 
-export type PublicPlanId = "standard" | "basic" | "premium" | "hardcover" | "digital";
-const PUBLIC_PLAN_IDS: readonly string[] = ["standard", "basic", "premium", "hardcover", "digital"] satisfies readonly PublicPlanId[];
+/** Код тарифа сертификата: заводской или созданный в «Ценах и тарифах». */
+export type PublicPlanId = string;
 
 function toPlanId(raw: string): PublicPlanId {
-  if (PUBLIC_PLAN_IDS.includes(raw)) return raw as PublicPlanId;
+  if (getPlan(raw)) return raw;
   throw new Error(`Unknown gift plan: ${raw}`);
 }
 

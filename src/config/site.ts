@@ -6,6 +6,7 @@
 import { AGREEMENT_GIFTS, readGifts, type AgreementGift } from "@/shared/domain/agreementGifts";
 import { formatPhone, normalizePhone } from "@/shared/domain/phone";
 import { DEFAULT_FREE_MINUTES, MAX_FREE_MINUTES, MAX_PACK_MINUTES } from "@/lib/book/answer-files";
+import { locales, type Locale } from "@/i18n/config";
 import type { BookKind } from "@/lib/content/kinds";
 import { MAX_PHOTOS, MAX_PHOTOS_CEILING } from "@/shared/domain/photos";
 
@@ -47,7 +48,10 @@ export const site = {
  * Тарифы v2 (docs/features/tariffs-v2.md): standard, basic, premium — уровни сервиса, тариф живёт у книги с её создания.
  * hardcover и digital — прежние тарифы-форматы (legacy): старые заказы, книги и договорённости читаются по ним как раньше.
  */
-export type PlanId = "standard" | "basic" | "premium" | "hardcover" | "digital";
+export type PlanId = string;
+/** Тарифы, заведённые в коде (заводские). Остальные владелец создаёт в «Ценах и тарифах» (customPlans). */
+export type BuiltinPlanId = "standard" | "basic" | "premium" | "hardcover" | "digital";
+export const BUILTIN_PLAN_IDS: readonly BuiltinPlanId[] = ["digital", "hardcover", "standard", "basic", "premium"];
 export type DeliveryId = "pickup" | "courier" | "post" | "abroad";
 export type AddonId = "express" | "giftwrap";
 
@@ -74,6 +78,23 @@ export interface Plan {
   /** Что даёт тариф книге: лимиты и функции (shared/domain/entitlements.ts). */
   limits: PlanLimits;
   features: PlanFeatures;
+  /** Порядок на витрине и в списках (меньше — раньше). */
+  position: number;
+  /** Название, значок, вступление и описание тарифа по языкам; нет — из словарей (у заводских) или id. */
+  texts?: Partial<Record<Locale, PlanTexts>>;
+  /** Тариф создан в «Ценах и тарифах», а не в коде. */
+  custom?: boolean;
+}
+
+/** Тексты тарифа на одном языке (витрина, оформление, CRM). Пусто — берётся из словаря заводского тарифа. */
+export interface PlanTexts {
+  name?: string;
+  /** Метка на карточке («Популярный», «Топ»). */
+  badge?: string;
+  /** Жирное начало описания на карточке («Расскажите — мы напишем.»). */
+  lead?: string;
+  /** Описание на карточке витрины: кому подходит. */
+  intro?: string;
 }
 
 /** Лимиты книги на тарифе. pages — страницы с содержанием (главы, ответы, фото), null — без лимита. */
@@ -82,7 +103,7 @@ export interface PlanLimits {
   photos: number;
 }
 
-/** Функции тарифа — состав продукта, в коде (цены и лимиты владелец меняет в «Ценах и тарифах»). */
+/** Функции тарифа — что в него входит. Владелец меняет каждую в «Ценах и тарифах» (заводские значения — ниже). */
 export interface PlanFeatures {
   /** Какие книги можно начать: по шаблонным вопросам (gift, autobiography) и своя книга (blank). */
   kinds: readonly BookKind[];
@@ -94,7 +115,18 @@ export interface PlanFeatures {
   qr: boolean;
   /** Редактор пишет книгу за клиента по его рассказу (голосовые). */
   ghostwriting: boolean;
+  /** Подарочная коробка входит в цену (доп «Подарочная упаковка» тогда не продаётся). */
+  giftBox: boolean;
+  /** Электронная версия (PDF) входит в тариф. */
+  digitalCopy: boolean;
+  /** К заказу можно добавить экспресс-печать (доп). */
+  express: boolean;
 }
+
+/** Ключи переключаемых функций тарифа (без видов книг) — для админки и проверок. */
+export const PLAN_FEATURE_FLAGS = ["aiWriter", "personalManager", "qr", "ghostwriting", "giftBox", "digitalCopy", "express"] as const satisfies readonly (keyof PlanFeatures)[];
+export type PlanFeatureFlag = (typeof PLAN_FEATURE_FLAGS)[number];
+export const PLAN_BOOK_KINDS: readonly BookKind[] = ["gift", "autobiography", "blank"];
 
 export interface DeliveryOption {
   id: DeliveryId;
@@ -108,7 +140,7 @@ export interface DeliveryOption {
   quoted?: boolean;
 }
 
-/** Дополнения к печатному заказу. hiddenFor — тарифы, где услуга уже включена. */
+/** Дополнения к печатному заказу. hiddenFor — тарифы, где доп не продаётся (вычисляется из состава тарифа: коробка входит, экспресса нет). */
 export interface Addon {
   id: AddonId;
   price: number;
@@ -126,7 +158,7 @@ const TEMPLATE_KINDS: readonly BookKind[] = ["gift", "autobiography"];
 const ALL_KINDS: readonly BookKind[] = ["gift", "autobiography", "blank"];
 /** Без ограничений — как было до тарифов v2: у legacy-тарифов и у книг без тарифа. */
 export const UNLIMITED_LIMITS: PlanLimits = { pages: null, photos: MAX_PHOTOS };
-export const LEGACY_FEATURES: PlanFeatures = { kinds: ALL_KINDS, aiWriter: true, personalManager: true, qr: true, ghostwriting: false };
+export const LEGACY_FEATURES: PlanFeatures = { kinds: ALL_KINDS, aiWriter: true, personalManager: true, qr: true, ghostwriting: false, giftBox: false, digitalCopy: true, express: true };
 
 /*
  * Новые тарифы заведены скрытыми: продажи по ним открывает владелец в «Ценах и тарифах» (галочка «Продаётся»), тогда же
@@ -141,7 +173,8 @@ const defaultPlans: readonly Plan[] = [
     prepayment: 0,
     includedCopies: 1,
     limits: UNLIMITED_LIMITS,
-    features: LEGACY_FEATURES,
+    features: { ...LEGACY_FEATURES, express: false },
+    position: 80,
   },
   {
     id: "hardcover",
@@ -154,6 +187,7 @@ const defaultPlans: readonly Plan[] = [
     includedCopies: 1,
     limits: UNLIMITED_LIMITS,
     features: LEGACY_FEATURES,
+    position: 90,
   },
   {
     id: "standard",
@@ -165,7 +199,8 @@ const defaultPlans: readonly Plan[] = [
     installmentMonthly: 3000,
     includedCopies: 1,
     limits: { pages: 40, photos: 20 },
-    features: { kinds: TEMPLATE_KINDS, aiWriter: false, personalManager: false, qr: false, ghostwriting: false },
+    features: { kinds: TEMPLATE_KINDS, aiWriter: false, personalManager: false, qr: false, ghostwriting: false, giftBox: true, digitalCopy: true, express: true },
+    position: 10,
   },
   {
     id: "basic",
@@ -178,7 +213,8 @@ const defaultPlans: readonly Plan[] = [
     installmentMonthly: 3420,
     includedCopies: 1,
     limits: { pages: 120, photos: 60 },
-    features: { kinds: TEMPLATE_KINDS, aiWriter: true, personalManager: true, qr: false, ghostwriting: false },
+    features: { kinds: TEMPLATE_KINDS, aiWriter: true, personalManager: true, qr: false, ghostwriting: false, giftBox: true, digitalCopy: true, express: true },
+    position: 20,
   },
   {
     id: "premium",
@@ -191,7 +227,8 @@ const defaultPlans: readonly Plan[] = [
     installmentMonthly: 4920,
     includedCopies: 2,
     limits: { pages: null, photos: MAX_PHOTOS },
-    features: { kinds: ALL_KINDS, aiWriter: true, personalManager: true, qr: true, ghostwriting: true },
+    features: { kinds: ALL_KINDS, aiWriter: true, personalManager: true, qr: true, ghostwriting: true, giftBox: true, digitalCopy: true, express: false },
+    position: 30,
   },
 ];
 
@@ -203,11 +240,17 @@ const defaultDelivery: readonly DeliveryOption[] = [
   { id: "abroad", price: 0, maxDays: 21, quoted: true },
 ];
 
+// hiddenFor заполняет build() по составу тарифов: «упаковка» — где коробка не входит, «экспресс» — где он разрешён.
 const defaultAddons: readonly Addon[] = [
-  { id: "express", price: 5000, hiddenFor: ["digital", "premium"] },
-  // Коробка входит во все новые тарифы — доп только у прежнего hardcover.
-  { id: "giftwrap", price: 5000, hiddenFor: ["digital", "standard", "basic", "premium"] },
+  { id: "express", price: 5000, hiddenFor: [] },
+  { id: "giftwrap", price: 5000, hiddenFor: [] },
 ];
+
+/** Продаётся ли доп на тарифе (по его составу): только к печатной книге; упаковка — если коробка не входит. */
+function addonAllowed(plan: Plan, addon: AddonId): boolean {
+  if (!plan.printed) return false;
+  return addon === "giftwrap" ? !plan.features.giftBox : plan.features.express;
+}
 
 /**
  * Пакеты запросов к ИИ-дизайнеру сверх 5 бесплатных на клиента. Купленные запросы не сгорают. Сетка: чем больше пакет, тем
@@ -254,6 +297,8 @@ export const isAbroadDelivery = (id: string | null | undefined): boolean => id =
 /** Что владелец поменял в админке: только цены и видимость тарифов, остальное (сроки, состав) — в коде и словарях. */
 export interface CatalogOverrides {
   plans?: Partial<Record<PlanId, PlanOverride>>;
+  /** Тарифы, созданные в «Ценах и тарифах», — целиком (не больше MAX_CUSTOM_PLANS). */
+  customPlans?: Plan[];
   addons?: Partial<Record<AddonId, { price?: number; hidden?: boolean }>>;
   /**
    * Цена доставки. У способов «по расчёту» (курьер, по Казахстану) цена действует только с fixed: true — её владелец
@@ -266,18 +311,35 @@ export interface CatalogOverrides {
   mediaFree?: { minutes?: number };
 }
 
-/** Что владелец меняет у тарифа: цены, предоплату, рассрочку, лимиты и продажу. compareAtPrice 0 — без зачёркнутой цены. */
+/**
+ * Что владелец меняет у заводского тарифа: цены, предоплату, рассрочку, лимиты, состав, тексты, порядок и продажу.
+ * compareAtPrice 0 — без зачёркнутой цены. У прежних тарифов (legacy) — только цены, продажа, тексты и порядок.
+ */
 export interface PlanOverride {
   price?: number;
   extraCopyPrice?: number;
   hidden?: boolean;
+  featured?: boolean;
   compareAtPrice?: number;
   prepayment?: number;
   installmentMonthly?: number;
+  includedCopies?: number;
   /** Лимит страниц с содержанием; 0 — без лимита. */
   pages?: number;
   photos?: number;
+  features?: Partial<PlanFeatures>;
+  texts?: Partial<Record<Locale, PlanTexts>>;
+  position?: number;
 }
+
+/** Больше тарифов, созданных в админке, не бывает. */
+export const MAX_CUSTOM_PLANS = 20;
+/** Больше экземпляров в цене тарифа не бывает. */
+export const MAX_INCLUDED_COPIES = 10;
+/** Длины текстов тарифа. */
+export const PLAN_TEXT_MAX = { name: 40, badge: 24, lead: 80, intro: 300 } as const;
+/** Код созданного тарифа: латиница, цифры, дефис (хранится в книгах, заказах и сделках). */
+export const CUSTOM_PLAN_ID = /^[a-z][a-z0-9-]{1,31}$/;
 
 export const MAX_PRICE = 10_000_000;
 /** Больше страниц с содержанием лимит не бывает (0 — без лимита). */
@@ -291,21 +353,17 @@ export function sanitizeOverrides(raw: unknown): CatalogOverrides {
   const out: CatalogOverrides = {};
   const o = raw && typeof raw === "object" ? (raw as Record<string, Record<string, Record<string, unknown>> | undefined>) : {};
   for (const d of defaultPlans) {
-    const r = o.plans?.[d.id];
-    if (!r || typeof r !== "object") continue;
-    const e: PlanOverride = {};
-    if (price(r.price) !== undefined) e.price = price(r.price);
-    if (d.printed && price(r.extraCopyPrice) !== undefined) e.extraCopyPrice = price(r.extraCopyPrice);
-    if (typeof r.hidden === "boolean") e.hidden = r.hidden;
-    // Предоплата, рассрочка, зачёркнутая цена и лимиты — только у новых тарифов: legacy остаются как были.
-    if (!d.legacy) {
-      if (price(r.compareAtPrice) !== undefined) e.compareAtPrice = price(r.compareAtPrice);
-      if (price(r.prepayment) !== undefined) e.prepayment = price(r.prepayment);
-      if (price(r.installmentMonthly) !== undefined) e.installmentMonthly = price(r.installmentMonthly);
-      if (intIn(r.pages, 0, MAX_PAGES_LIMIT)) e.pages = r.pages as number;
-      if (intIn(r.photos, 1, MAX_PHOTOS_CEILING)) e.photos = r.photos as number;
+    const e = sanitizePlanOverride(o.plans?.[d.id], d);
+    if (e && Object.keys(e).length) (out.plans ??= {})[d.id] = e;
+  }
+  const custom = Array.isArray((raw as { customPlans?: unknown } | null)?.customPlans) ? ((raw as { customPlans: unknown[] }).customPlans) : [];
+  const seen = new Set<string>(BUILTIN_PLAN_IDS);
+  for (const c of custom.slice(0, MAX_CUSTOM_PLANS)) {
+    const plan = sanitizeCustomPlan(c, seen);
+    if (plan) {
+      seen.add(plan.id);
+      (out.customPlans ??= []).push(plan);
     }
-    if (Object.keys(e).length) (out.plans ??= {})[d.id] = e;
   }
   for (const d of defaultAddons) {
     const r = o.addons?.[d.id];
@@ -343,19 +401,119 @@ export function sanitizeOverrides(raw: unknown): CatalogOverrides {
   const free = (o.mediaFree as Record<string, unknown> | undefined)?.minutes;
   if (typeof free === "number" && Number.isInteger(free) && free >= 0 && free <= MAX_FREE_MINUTES) out.mediaFree = { minutes: free };
   // Хотя бы один тариф должен продаваться: иначе оформить заказ нельзя.
-  if (defaultPlans.every((d) => (out.plans?.[d.id]?.hidden ?? d.hidden) === true)) delete out.plans;
+  if (defaultPlans.every((d) => (out.plans?.[d.id]?.hidden ?? d.hidden) === true) && !(out.customPlans ?? []).some((p) => !p.hidden)) delete out.plans;
   return out;
+}
+
+const str = (v: unknown, max: number): string | undefined => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : undefined);
+
+function sanitizeTexts(raw: unknown): Partial<Record<Locale, PlanTexts>> | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out: Partial<Record<Locale, PlanTexts>> = {};
+  for (const l of locales) {
+    const r = (raw as Record<string, Record<string, unknown> | undefined>)[l];
+    if (!r || typeof r !== "object") continue;
+    const t: PlanTexts = {};
+    for (const k of ["name", "badge", "lead", "intro"] as const) {
+      const v = str(r[k], PLAN_TEXT_MAX[k]);
+      if (v) t[k] = v;
+    }
+    if (Object.keys(t).length) out[l] = t;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+function sanitizeFeatures(raw: unknown): Partial<PlanFeatures> | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const out: Partial<PlanFeatures> = {};
+  for (const k of PLAN_FEATURE_FLAGS) if (typeof r[k] === "boolean") out[k] = r[k] as boolean;
+  if (Array.isArray(r.kinds)) {
+    const kinds = PLAN_BOOK_KINDS.filter((k) => (r.kinds as unknown[]).includes(k));
+    if (kinds.length) out.kinds = kinds;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Переопределение тарифа из настроек: лишнее и неверное отбрасывается; у прежних — только цены, продажа, тексты, порядок. */
+function sanitizePlanOverride(raw: unknown, d: Pick<Plan, "printed" | "legacy">): PlanOverride | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const e: PlanOverride = {};
+  if (price(r.price) !== undefined) e.price = price(r.price);
+  if (d.printed && price(r.extraCopyPrice) !== undefined) e.extraCopyPrice = price(r.extraCopyPrice);
+  if (typeof r.hidden === "boolean") e.hidden = r.hidden;
+  if (typeof r.featured === "boolean") e.featured = r.featured;
+  if (intIn(r.position, 0, 9999)) e.position = r.position as number;
+  const texts = sanitizeTexts(r.texts);
+  if (texts) e.texts = texts;
+  if (!d.legacy) {
+    if (price(r.compareAtPrice) !== undefined) e.compareAtPrice = price(r.compareAtPrice);
+    if (price(r.prepayment) !== undefined) e.prepayment = price(r.prepayment);
+    if (price(r.installmentMonthly) !== undefined) e.installmentMonthly = price(r.installmentMonthly);
+    if (intIn(r.pages, 0, MAX_PAGES_LIMIT)) e.pages = r.pages as number;
+    if (intIn(r.photos, 1, MAX_PHOTOS_CEILING)) e.photos = r.photos as number;
+    if (d.printed && intIn(r.includedCopies, 1, MAX_INCLUDED_COPIES)) e.includedCopies = r.includedCopies as number;
+    const features = sanitizeFeatures(r.features);
+    if (features) e.features = features;
+  }
+  return e;
+}
+
+/** Основа созданного тарифа: печатный, без ограничений по видам и функциям выключены — дальше переопределяется. */
+const CUSTOM_BASE: Omit<Plan, "id"> = {
+  price: 0,
+  extraCopyPrice: 0,
+  printed: true,
+  hidden: true,
+  prepayment: 0,
+  includedCopies: 1,
+  limits: { pages: null, photos: MAX_PHOTOS },
+  features: { kinds: TEMPLATE_KINDS, aiWriter: false, personalManager: false, qr: false, ghostwriting: false, giftBox: true, digitalCopy: true, express: true },
+  position: 50,
+  custom: true,
+};
+
+/** Созданный тариф из настроек: код, печатный ли и поля как у переопределения; без кода или названия — отбрасывается. */
+function sanitizeCustomPlan(raw: unknown, taken: ReadonlySet<string>): Plan | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const id = typeof r.id === "string" ? r.id : "";
+  if (!CUSTOM_PLAN_ID.test(id) || taken.has(id)) return null;
+  const printed = r.printed !== false;
+  const flat = { ...r, pages: r.limits && typeof r.limits === "object" ? ((r.limits as Record<string, unknown>).pages ?? 0) : r.pages, photos: r.limits && typeof r.limits === "object" ? (r.limits as Record<string, unknown>).photos : r.photos };
+  const o = sanitizePlanOverride(flat, { printed, legacy: false }) ?? {};
+  const plan = applyPlanOverride({ ...CUSTOM_BASE, id, printed, ...(printed ? {} : { extraCopyPrice: undefined, includedCopies: 1 }) }, o);
+  if (!planName(plan)) return null;
+  return plan;
+}
+
+/** Название тарифа без словарей (для проверок): из текстов на любом языке. */
+function planName(plan: Pick<Plan, "texts">): string {
+  return plan.texts?.ru?.name || plan.texts?.kk?.name || plan.texts?.en?.name || plan.texts?.uz?.name || "";
 }
 
 function applyPlanOverride(d: Plan, o: PlanOverride | undefined): Plan {
   if (!o) return { ...d };
-  const { pages, photos, compareAtPrice, ...rest } = o;
-  const plan: Plan = { ...d, ...rest, limits: { pages: pages === undefined ? d.limits.pages : pages || null, photos: photos ?? d.limits.photos } };
+  const { pages, photos, compareAtPrice, features, texts, ...rest } = o;
+  const plan: Plan = {
+    ...d,
+    ...rest,
+    limits: { pages: pages === undefined ? d.limits.pages : pages || null, photos: photos ?? d.limits.photos },
+    features: { ...d.features, ...features },
+    ...(texts || d.texts ? { texts: mergeTexts(d.texts, texts) } : {}),
+  };
   if (compareAtPrice !== undefined) {
     if (compareAtPrice > 0) plan.compareAtPrice = compareAtPrice;
     else delete plan.compareAtPrice;
   }
   return plan;
+}
+
+function mergeTexts(a: Plan["texts"], b: Plan["texts"]): Plan["texts"] {
+  const out: Partial<Record<Locale, PlanTexts>> = {};
+  for (const l of locales) if (a?.[l] || b?.[l]) out[l] = { ...a?.[l], ...b?.[l] };
+  return out;
 }
 
 interface Effective {
@@ -371,13 +529,14 @@ interface Effective {
 }
 
 function build(overrides: CatalogOverrides): Effective {
-  const plans = defaultPlans.map((d) => applyPlanOverride(d, overrides.plans?.[d.id]));
+  const plans = [...defaultPlans.map((d) => applyPlanOverride(d, overrides.plans?.[d.id])), ...(overrides.customPlans ?? []).map((p) => ({ ...p }))].sort((a, b) => a.position - b.position);
   return {
     json: JSON.stringify(overrides),
     overrides,
     plans,
     visible: plans.filter((p) => !p.hidden),
-    addons: defaultAddons.map((d) => ({ ...d, ...overrides.addons?.[d.id] })),
+    // Где доп не продаётся — по составу тарифов (коробка входит, экспресса нет, электронная книга).
+    addons: defaultAddons.map((d) => ({ ...d, ...overrides.addons?.[d.id], hiddenFor: plans.filter((p) => !addonAllowed(p, d.id)).map((p) => p.id) })),
     // Владелец вписал цену доставки «по расчёту» — она становится фиксированной.
     delivery: defaultDelivery.map((d) => {
       const o = overrides.delivery?.[d.id];
@@ -519,6 +678,7 @@ export const isQuotedDelivery = (id: string | null | undefined, gifts: readonly 
   !!id && current().delivery.some((d) => d.id === id && d.quoted) && !(!isAbroadDelivery(id) && gifts.includes("delivery"));
 
 export function availableAddons(plan: PlanId) {
+  if (!getPlan(plan)) return [];
   return getAddons().filter((a) => !a.hiddenFor.includes(plan));
 }
 

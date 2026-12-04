@@ -1,4 +1,4 @@
-import type { AddonId, DeliveryId, PlanId } from "@/config/site";
+import type { AddonId, DeliveryId } from "@/config/site";
 import type { FormatId } from "@/lib/book/formats";
 import type { InteriorId } from "@/lib/book/interiors";
 import type { Locale } from "./config";
@@ -9,9 +9,7 @@ import { coverLabel, getCoverTemplate } from "@/lib/book/covers";
  * Названия тарифов, доставки, допов, обложек и оформления на нужном языке — для писем, PDF и CRM (CRM — на русском).
  * Неизвестный id возвращается как есть, чтобы старые записи не ломали вывод.
  */
-export function planName(id: string, locale: Locale = "ru") {
-  return messagesFor(locale).common.plans[id as PlanId]?.name ?? id;
-}
+export { planName } from "./plan-texts";
 
 export function deliveryName(id: string | null | undefined, locale: Locale = "ru") {
   return id ? (messagesFor(locale).common.delivery[id as DeliveryId]?.name ?? id) : "—";

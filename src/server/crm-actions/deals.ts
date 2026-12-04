@@ -1,5 +1,5 @@
 import { getPlans } from "@/config/site";
-import { planLabels } from "@/modules/ordering/ui/labels";
+import { planLabel } from "@/modules/ordering/ui/labels";
 import { bookEntitlements } from "@/shared/domain/entitlements";
 import type { PlanId } from "@/config/site";
 import { locales, localizePath } from "@/i18n/config";
@@ -749,7 +749,7 @@ export async function saveStaffChatNamesAction(names: Record<string, string>): P
  */
 type EntitlementActionResult = { ok: true } | { ok: false; message: string };
 
-const entitlementPlanName = (id: string) => planLabels[id as PlanId] ?? id;
+const entitlementPlanName = (id: string) => planLabel(id) ?? id;
 
 /** Право сделки (или клиента сделки) — только им сотрудник и управляет. */
 async function loadEntitlement(staff: Staff, id: string) {

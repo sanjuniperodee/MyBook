@@ -1,9 +1,33 @@
-import { factoryCatalog, getCatalogOverrides, isAbroadDelivery, MAX_AI_PACK_REQUESTS, MAX_PAGES_LIMIT, MAX_PRICE, type CatalogOverrides, type PlanOverride } from "@/config/site";
+import { randomBytes } from "node:crypto";
+import { z } from "zod";
+import {
+  factoryCatalog,
+  getCatalogOverrides,
+  getPlan,
+  getPlans,
+  isAbroadDelivery,
+  MAX_AI_PACK_REQUESTS,
+  MAX_CUSTOM_PLANS,
+  MAX_INCLUDED_COPIES,
+  MAX_PAGES_LIMIT,
+  MAX_PRICE,
+  CUSTOM_PLAN_ID,
+  PLAN_TEXT_MAX,
+  PLAN_BOOK_KINDS,
+  PLAN_FEATURE_FLAGS,
+  type CatalogOverrides,
+  type Plan,
+  type PlanFeatures,
+  type PlanOverride,
+  type PlanTexts,
+} from "@/config/site";
+import type { Locale } from "@/i18n/config";
+import { container } from "@/server/container";
 import { MAX_PHOTOS_CEILING } from "@/shared/domain/photos";
 import { MAX_FREE_MINUTES, MAX_PACK_MINUTES } from "@/lib/book/answer-files";
 import { assertStaff, audit } from "@/server/access";
 import { ensureCatalog, saveCatalog } from "@/server/catalog";
-import { addonLabels, deliveryLabels, planLabels } from "@/modules/ordering/ui/labels";
+import { addonLabels, deliveryLabels, planLabel } from "@/modules/ordering/ui/labels";
 import { BAD_FORM, textForm } from "@/server/input";
 import { botPriceDrift, botPriceWarning } from "@/server/bot-prices";
 
@@ -83,8 +107,10 @@ export async function savePricingAction(_: PricingState, form: FormData): Promis
         else if (p.hidden) next.plans![p.id] = { hidden: true };
         continue;
       }
-      const label = planLabels[p.id];
+      const label = planLabel(p.id);
+      // Поверх сохранённого: состав, тексты, порядок и прочее из редактора тарифа форма цен не трогает.
       next.plans![p.id] = {
+        ...getCatalogOverrides().plans?.[p.id],
         price: money(form, `plan_${p.id}_price`, `${label}: цена`, 100),
         ...(p.printed ? { extraCopyPrice: money(form, `plan_${p.id}_extra`, `${label}: цена допэкземпляра`, 100) } : {}),
         hidden: form.get(`plan_${p.id}_visible`) !== "on",
@@ -92,6 +118,17 @@ export async function savePricingAction(_: PricingState, form: FormData): Promis
         ...(p.legacy ? {} : planExtras(form, p.id, label)),
       };
     }
+    // Созданные в «Ценах и тарифах» тарифы: из формы (приложение CRM) — только цена, допэкземпляр и продажа.
+    next.customPlans = (getCatalogOverrides().customPlans ?? []).map((p) => {
+      if (form.get(`plan_${p.id}_price`) === null) return p;
+      const label = planLabel(p.id);
+      return {
+        ...p,
+        price: money(form, `plan_${p.id}_price`, `${label}: цена`, 100),
+        ...(p.printed ? { extraCopyPrice: money(form, `plan_${p.id}_extra`, `${label}: цена допэкземпляра`, 100) } : {}),
+        hidden: form.get(`plan_${p.id}_visible`) !== "on",
+      };
+    });
     for (const a of factoryCatalog.addons) next.addons![a.id] = { price: money(form, `addon_${a.id}_price`, addonLabels[a.id]), hidden: form.get(`addon_${a.id}_visible`) !== "on" };
     // Доставку в другую страну считает менеджер — цены у неё нет. Курьер и по Казахстану: пустое поле — «рассчитывается
     // индивидуально», вписанная цена — фиксированная.
@@ -128,7 +165,7 @@ export async function savePricingAction(_: PricingState, form: FormData): Promis
   } catch (err) {
     return { error: (err as Error).message };
   }
-  if (factoryCatalog.plans.every((p) => next.plans![p.id]?.hidden)) return { error: "Хотя бы один тариф должен продаваться: иначе клиенты не смогут оформить заказ" };
+  if (factoryCatalog.plans.every((p) => next.plans![p.id]?.hidden) && !(next.customPlans ?? []).some((p) => !p.hidden)) return { error: "Хотя бы один тариф должен продаваться: иначе клиенты не смогут оформить заказ" };
   const before = getCatalogOverrides();
   await saveCatalog(next, staff.user.id);
   await ensureCatalog();
@@ -147,4 +184,169 @@ export async function resetPricingAction(): Promise<PricingState> {
   await ensureCatalog();
   const warning = botPriceWarning(await botPriceDrift().catch(() => [])) ?? undefined;
   return { ok: "Возвращены заводские цены.", ...(warning ? { warning } : {}) };
+}
+
+// ─── Тарифы: редактор (создать, изменить состав и тексты, удалить созданный) ─────────────────────────────────────────
+
+/**
+ * Тариф из редактора «Цены и тарифы» → «Тарифы»: цены, предоплата, рассрочка, лимиты, что входит, тексты по языкам,
+ * порядок, метка «Популярный» и продажа. id null — новый тариф (copyFrom — с чьих настроек начать). Состав действует сразу:
+ * книги на этом тарифе получают новые лимиты и функции (заказанные книги и их цены не меняются).
+ */
+export interface PlanInput {
+  id: string | null;
+  copyFrom?: string | null;
+  printed?: boolean;
+  price: number;
+  extraCopyPrice?: number;
+  compareAtPrice?: number;
+  prepayment?: number;
+  installmentMonthly?: number;
+  includedCopies?: number;
+  /** Страниц с содержанием; 0 — без лимита. */
+  pages?: number;
+  photos?: number;
+  hidden: boolean;
+  featured?: boolean;
+  position?: number;
+  features?: Partial<PlanFeatures>;
+  texts?: Partial<Record<Locale, PlanTexts>>;
+}
+
+const intField = z.number().int().min(0).max(MAX_PRICE);
+const textSchema = z.object({ name: z.string().max(PLAN_TEXT_MAX.name).optional(), badge: z.string().max(PLAN_TEXT_MAX.badge).optional(), lead: z.string().max(PLAN_TEXT_MAX.lead).optional(), intro: z.string().max(PLAN_TEXT_MAX.intro).optional() }).strict();
+const textsSchema = z.object({ ru: textSchema.optional(), kk: textSchema.optional(), uz: textSchema.optional(), en: textSchema.optional() }).strict().optional();
+const planInputSchema = z
+  .object({
+    id: z.string().max(40).nullable(),
+    copyFrom: z.string().max(40).nullable().optional(),
+    printed: z.boolean().optional(),
+    price: intField,
+    extraCopyPrice: intField.optional(),
+    compareAtPrice: intField.optional(),
+    prepayment: intField.optional(),
+    installmentMonthly: intField.optional(),
+    includedCopies: z.number().int().optional(),
+    pages: z.number().int().optional(),
+    photos: z.number().int().optional(),
+    hidden: z.boolean(),
+    featured: z.boolean().optional(),
+    position: z.number().int().optional(),
+    features: z
+      .object({ kinds: z.array(z.enum(["gift", "autobiography", "blank"])).optional(), ...Object.fromEntries(PLAN_FEATURE_FLAGS.map((k) => [k, z.boolean().optional()])) })
+      .strict()
+      .optional(),
+    texts: textsSchema,
+  })
+  .strict();
+const planIdSchema = z.string().regex(CUSTOM_PLAN_ID);
+
+export type PlanResult = { ok: true; id: string; message: string } | { ok: false; message: string };
+
+const planNumber = (v: unknown, label: string, min: number, max: number): number => {
+  if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > max) throw new Error(`${label}: целое число от ${min} до ${max.toLocaleString("ru-RU")}`);
+  return v;
+};
+
+/** Проверка и приведение полей редактора к переопределению тарифа; ошибка — текстом для сотрудника. */
+function planOverrideOf(input: PlanInput, base: Plan): PlanOverride {
+  const kinds = input.features?.kinds ?? base.features.kinds;
+  if (!kinds.length) throw new Error("Отметьте хотя бы один вид книги, который можно начать на тарифе");
+  const o: PlanOverride = {
+    price: planNumber(input.price, "Цена", 0, MAX_PRICE),
+    hidden: !!input.hidden,
+    featured: !!input.featured,
+    ...(input.position !== undefined ? { position: planNumber(input.position, "Порядок", 0, 9999) } : {}),
+    ...(input.texts ? { texts: input.texts } : {}),
+  };
+  if (base.printed && input.extraCopyPrice !== undefined) o.extraCopyPrice = planNumber(input.extraCopyPrice, "Цена допэкземпляра", 0, MAX_PRICE);
+  if (base.legacy) return o;
+  if (input.compareAtPrice !== undefined) o.compareAtPrice = planNumber(input.compareAtPrice, "Зачёркнутая цена", 0, MAX_PRICE);
+  if (input.prepayment !== undefined) o.prepayment = planNumber(input.prepayment, "Предоплата", 0, MAX_PRICE);
+  if (input.installmentMonthly !== undefined) o.installmentMonthly = planNumber(input.installmentMonthly, "Платёж 0-0-12 в месяц", 0, MAX_PRICE);
+  if (input.pages !== undefined) o.pages = planNumber(input.pages, "Страниц с содержанием (0 — без лимита)", 0, MAX_PAGES_LIMIT);
+  if (input.photos !== undefined) o.photos = planNumber(input.photos, "Фото в книге", 1, MAX_PHOTOS_CEILING);
+  if (base.printed && input.includedCopies !== undefined) o.includedCopies = planNumber(input.includedCopies, "Экземпляров в цене", 1, MAX_INCLUDED_COPIES);
+  if (input.features) {
+    const f: Partial<PlanFeatures> = { kinds: PLAN_BOOK_KINDS.filter((k) => kinds.includes(k)) };
+    for (const k of PLAN_FEATURE_FLAGS) if (typeof input.features[k] === "boolean") f[k] = input.features[k];
+    o.features = f;
+  }
+  return o;
+}
+
+/** Новый код созданного тарифа: t- и случайные буквы-цифры (не меняется: хранится в книгах, заказах, сделках). */
+function newPlanId(taken: ReadonlySet<string>): string {
+  for (;;) {
+    const id = `t-${randomBytes(4).toString("hex")}`;
+    if (!taken.has(id)) return id;
+  }
+}
+
+export async function savePlanAction(raw: PlanInput): Promise<PlanResult> {
+  const staff = await assertStaff("settings.manage");
+  const parsed = planInputSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, message: "Проверьте поля тарифа: " + parsed.error.issues.map((i) => i.path.join(".")).join(", ") };
+  const input = parsed.data as PlanInput;
+  await ensureCatalog();
+  const before = getCatalogOverrides();
+  const next: CatalogOverrides = JSON.parse(JSON.stringify(before));
+  try {
+    const builtin = factoryCatalog.plans.find((p) => p.id === input.id);
+    let id: string;
+    if (builtin) {
+      id = builtin.id;
+      next.plans = { ...next.plans, [id]: { ...next.plans?.[id], ...planOverrideOf(input, builtin) } };
+    } else {
+      const customs = next.customPlans ?? [];
+      const existing = input.id ? customs.find((p) => p.id === input.id) : undefined;
+      if (input.id && !existing) return { ok: false, message: "Тариф не найден — обновите страницу" };
+      if (!existing && customs.length >= MAX_CUSTOM_PLANS) return { ok: false, message: `Созданных тарифов может быть до ${MAX_CUSTOM_PLANS}: скройте или удалите ненужный` };
+      if (!input.texts?.ru?.name?.trim()) return { ok: false, message: "Назовите тариф по-русски" };
+      const from = existing ?? (input.copyFrom ? getPlan(input.copyFrom) : undefined);
+      const printed = existing ? existing.printed : input.printed ?? from?.printed ?? true;
+      id = existing?.id ?? newPlanId(new Set(getPlans().map((p) => p.id)));
+      const base: Plan = { ...(from ?? getPlans().find((p) => !p.legacy) ?? getPlans()[0]), id, printed, legacy: false, custom: true, texts: undefined };
+      const o = planOverrideOf(input, base);
+      const { pages, photos, compareAtPrice, features, ...rest } = o;
+      const plan: Plan = {
+        ...base,
+        ...rest,
+        limits: { pages: pages === undefined ? base.limits.pages : pages || null, photos: photos ?? base.limits.photos },
+        features: { ...base.features, ...features },
+        ...(compareAtPrice ? { compareAtPrice } : { compareAtPrice: undefined }),
+        ...(printed ? {} : { extraCopyPrice: undefined, includedCopies: 1 }),
+      };
+      next.customPlans = existing ? customs.map((p) => (p.id === id ? plan : p)) : [...customs, plan];
+    }
+    const visible = [...factoryCatalog.plans.filter((p) => !(next.plans?.[p.id]?.hidden ?? p.hidden)), ...(next.customPlans ?? []).filter((p) => !p.hidden)];
+    if (!visible.length) return { ok: false, message: "Хотя бы один тариф должен продаваться: иначе клиенты не смогут оформить заказ" };
+    await saveCatalog(next, staff.user.id);
+    await ensureCatalog();
+    await audit(staff, input.id ? "pricing.plan.save" : "pricing.plan.create", "settings", id, { before: input.id ? (before.plans?.[id] ?? before.customPlans?.find((p) => p.id === id) ?? null) : null, after: getPlan(id) ?? null });
+    return { ok: true, id, message: input.id ? "Тариф сохранён — действует сразу" : "Тариф создан. Он скрыт, пока не отметите «Продаётся»" };
+  } catch (err) {
+    return { ok: false, message: (err as Error).message };
+  }
+}
+
+/** Удалить созданный тариф — только если по нему ничего не продано и не начато; иначе — скрыть. Заводские не удаляются. */
+export async function deletePlanAction(rawId: string): Promise<PlanResult> {
+  const staff = await assertStaff("settings.manage");
+  const parsedId = planIdSchema.safeParse(rawId);
+  if (!parsedId.success) return { ok: false, message: "Удалить можно только созданный тариф; заводской — скройте" };
+  const id = parsedId.data;
+  await ensureCatalog();
+  const before = getCatalogOverrides();
+  const plan = before.customPlans?.find((p) => p.id === id);
+  if (!plan) return { ok: false, message: "Удалить можно только созданный тариф; заводской — скройте" };
+  const used = await container().authoring.entitlements.planUsage(id);
+  if (used > 0) return { ok: false, message: "По тарифу уже есть книги, заказы, сделки или сертификаты — удалить нельзя, снимите отметку «Продаётся»" };
+  const next: CatalogOverrides = { ...before, customPlans: (before.customPlans ?? []).filter((p) => p.id !== id) };
+  const visible = [...factoryCatalog.plans.filter((p) => !(next.plans?.[p.id]?.hidden ?? p.hidden)), ...(next.customPlans ?? []).filter((p) => !p.hidden)];
+  if (!visible.length) return { ok: false, message: "Хотя бы один тариф должен продаваться" };
+  await saveCatalog(next, staff.user.id);
+  await ensureCatalog();
+  await audit(staff, "pricing.plan.delete", "settings", id, { before: plan });
+  return { ok: true, id, message: "Тариф удалён" };
 }

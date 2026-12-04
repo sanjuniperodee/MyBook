@@ -1452,11 +1452,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api): Контекст 7A — 47 маршрутов заказов и денег > отказы, лимиты и кривой вход совпадают байт в байт 27`] = `
 {
-  "body": "{"id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","number":1042,"status":"paid","statusLabel":"Оплачен","statuses":[{"id":"pending_payment","label":"Ожидает оплаты"},{"id":"paid","label":"Оплачен"},{"id":"in_production","label":"В производстве"},{"id":"shipped","label":"Отправлен"},{"id":"delivered","label":"Доставлен"},{"id":"cancelled","label":"Отменён"}],"printed":true,"trackingNumber":null,"amount":29000,"received":29000,"refundable":0,"settled":true,"postpay":false,"cancelled":false,"payments":[{"id":"dddddddd-dddd-4ddd-8ddd-dddddddddddd","kind":"payment","amount":29000,"method":"Kaspi","at":"2026-11-25T08:00:00.000Z","note":null,"receipt":false,"payForm":null,"by":"Айгерим","reviewed":null,"voided":false,"voidReason":null}],"payForms":["Kaspi","Наличные"],"plan":"hardcover","plans":[{"id":"digital","label":"Электронная","price":9900},{"id":"hardcover","label":"Твёрдая обложка","price":30000},{"id":"standard","label":"Стандарт (скрыт)","price":30900},{"id":"basic","label":"Базовый (скрыт)","price":34900},{"id":"premium","label":"Премиум (скрыт)","price":49900}],"agreed":null,"maxDiscountPercent":15,"canEdit":true,"canVoid":true,"canReview":true,"canTerms":true,"canRequestReprice":false}",
+  "body": "{"id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","number":1042,"status":"paid","statusLabel":"Оплачен","statuses":[{"id":"pending_payment","label":"Ожидает оплаты"},{"id":"paid","label":"Оплачен"},{"id":"in_production","label":"В производстве"},{"id":"shipped","label":"Отправлен"},{"id":"delivered","label":"Доставлен"},{"id":"cancelled","label":"Отменён"}],"printed":true,"trackingNumber":null,"amount":29000,"received":29000,"refundable":0,"settled":true,"postpay":false,"cancelled":false,"payments":[{"id":"dddddddd-dddd-4ddd-8ddd-dddddddddddd","kind":"payment","amount":29000,"method":"Kaspi","at":"2026-11-25T08:00:00.000Z","note":null,"receipt":false,"payForm":null,"by":"Айгерим","reviewed":null,"voided":false,"voidReason":null}],"payForms":["Kaspi","Наличные"],"plan":"hardcover","plans":[{"id":"standard","label":"Стандарт (скрыт)","price":30900},{"id":"basic","label":"Базовый (скрыт)","price":34900},{"id":"premium","label":"Премиум (скрыт)","price":49900},{"id":"digital","label":"Электронная","price":9900},{"id":"hardcover","label":"Твёрдая обложка","price":30000}],"agreed":null,"maxDiscountPercent":15,"canEdit":true,"canVoid":true,"canReview":true,"canTerms":true,"canRequestReprice":false}",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""Ox3XLJtYNhUihRnV7OgOleFRQO4"",
+    "etag": ""WMm-6WAJSsjxZnbi1tw6G9i-xbc"",
   },
   "request": "GET /api/v1/crm/orders/cccccccc-cccc-4ccc-8ccc-cccccccccccc/money",
   "status": 200,
@@ -1468,7 +1468,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""Ox3XLJtYNhUihRnV7OgOleFRQO4"",
+    "etag": ""WMm-6WAJSsjxZnbi1tw6G9i-xbc"",
   },
   "request": "GET /api/v1/crm/orders/cccccccc-cccc-4ccc-8ccc-cccccccccccc/money",
   "status": 304,
@@ -2936,11 +2936,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api): Контекст 7A — 47 маршрутов заказов и денег > успешный вызов каждого маршрута совпадает байт в байт (GET — с ETag и 304) 27`] = `
 {
-  "body": "{"id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","number":1042,"status":"paid","statusLabel":"Оплачен","statuses":[{"id":"pending_payment","label":"Ожидает оплаты"},{"id":"paid","label":"Оплачен"},{"id":"in_production","label":"В производстве"},{"id":"shipped","label":"Отправлен"},{"id":"delivered","label":"Доставлен"},{"id":"cancelled","label":"Отменён"}],"printed":true,"trackingNumber":null,"amount":29000,"received":29000,"refundable":0,"settled":true,"postpay":false,"cancelled":false,"payments":[{"id":"dddddddd-dddd-4ddd-8ddd-dddddddddddd","kind":"payment","amount":29000,"method":"Kaspi","at":"2026-11-25T08:00:00.000Z","note":null,"receipt":false,"payForm":null,"by":"Айгерим","reviewed":null,"voided":false,"voidReason":null}],"payForms":["Kaspi","Наличные"],"plan":"hardcover","plans":[{"id":"digital","label":"Электронная","price":9900},{"id":"hardcover","label":"Твёрдая обложка","price":30000},{"id":"standard","label":"Стандарт (скрыт)","price":30900},{"id":"basic","label":"Базовый (скрыт)","price":34900},{"id":"premium","label":"Премиум (скрыт)","price":49900}],"agreed":null,"maxDiscountPercent":15,"canEdit":true,"canVoid":true,"canReview":true,"canTerms":true,"canRequestReprice":false}",
+  "body": "{"id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","number":1042,"status":"paid","statusLabel":"Оплачен","statuses":[{"id":"pending_payment","label":"Ожидает оплаты"},{"id":"paid","label":"Оплачен"},{"id":"in_production","label":"В производстве"},{"id":"shipped","label":"Отправлен"},{"id":"delivered","label":"Доставлен"},{"id":"cancelled","label":"Отменён"}],"printed":true,"trackingNumber":null,"amount":29000,"received":29000,"refundable":0,"settled":true,"postpay":false,"cancelled":false,"payments":[{"id":"dddddddd-dddd-4ddd-8ddd-dddddddddddd","kind":"payment","amount":29000,"method":"Kaspi","at":"2026-11-25T08:00:00.000Z","note":null,"receipt":false,"payForm":null,"by":"Айгерим","reviewed":null,"voided":false,"voidReason":null}],"payForms":["Kaspi","Наличные"],"plan":"hardcover","plans":[{"id":"standard","label":"Стандарт (скрыт)","price":30900},{"id":"basic","label":"Базовый (скрыт)","price":34900},{"id":"premium","label":"Премиум (скрыт)","price":49900},{"id":"digital","label":"Электронная","price":9900},{"id":"hardcover","label":"Твёрдая обложка","price":30000}],"agreed":null,"maxDiscountPercent":15,"canEdit":true,"canVoid":true,"canReview":true,"canTerms":true,"canRequestReprice":false}",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""Ox3XLJtYNhUihRnV7OgOleFRQO4"",
+    "etag": ""WMm-6WAJSsjxZnbi1tw6G9i-xbc"",
   },
   "request": "GET /api/v1/crm/orders/cccccccc-cccc-4ccc-8ccc-cccccccccccc/money",
   "status": 200,
@@ -2952,7 +2952,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""Ox3XLJtYNhUihRnV7OgOleFRQO4"",
+    "etag": ""WMm-6WAJSsjxZnbi1tw6G9i-xbc"",
   },
   "request": "GET /api/v1/crm/orders/cccccccc-cccc-4ccc-8ccc-cccccccccccc/money",
   "status": 304,

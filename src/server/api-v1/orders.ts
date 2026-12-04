@@ -61,7 +61,7 @@ const clientOrdersApi: OrdersApiHandlers<ClientRoute> = {
 
   async cabinetCheckoutQuote({ user, book, input }) {
     const b = input.body;
-    return checkoutQuote(book!, user!.id, { plan: b.plan, quantity: b.quantity, delivery: b.delivery, addons: b.addons, promoCode: b.promoCode || null, mode: b.mode }, messagesFor(localeOf(user!)));
+    return checkoutQuote(book!, user!.id, { plan: b.plan, quantity: b.quantity, delivery: b.delivery, addons: b.addons, promoCode: b.promoCode || null, mode: b.mode }, messagesFor(localeOf(user!)), localeOf(user!));
   },
 
   async cabinetOrderPlace({ user, book, input }) {

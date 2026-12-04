@@ -8,7 +8,8 @@ import { Ok, iso, route, schemas, uuid, type RouteDef } from "./core";
 import { WebLocale } from "./web-cabinet";
 import { WebKaspiInvoiceView, WebPromoPreview } from "./web-orders";
 
-const PlanIdSchema = z.enum(["standard", "basic", "premium", "hardcover", "digital"]);
+/** Код тарифа: заводской или созданный в «Ценах и тарифах» (latin, до 40 знаков). */
+const PlanIdSchema = z.string().min(1).max(40);
 
 /** Цены и тарифы из админки, переключатели сайта и реквизиты продавца — для сайта без БД (Vercel). */
 /** Лендинг «Книга о тех, кого любишь»: настройки сайта из CRM (вид — PodarokConfig в src/lib/content/podarok.ts). */

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { applyCatalog, getPlan, getPlans, getVisiblePlans, sanitizeOverrides, soldAddons } from "@/config/site";
 import { calculatePrice, copiesListPrice, includedCopies, orderQuantity } from "@/shared/domain/pricing";
 import { bookEntitlements, canAddPhoto, kindAllowed, limitsExceeded } from "@/shared/domain/entitlements";
-import { messagesFor } from "@/i18n/messages";
+import { planName } from "@/i18n/plan-texts";
 import { locales } from "@/i18n/config";
 
 afterEach(() => applyCatalog(null));
@@ -10,7 +10,7 @@ afterEach(() => applyCatalog(null));
 describe("тарифы v2: каталог", () => {
   it("новые тарифы заведены скрытыми: витрина до запуска прежняя", () => {
     expect(getVisiblePlans().map((p) => p.id)).toEqual(["digital", "hardcover"]);
-    expect(getPlans().map((p) => p.id)).toEqual(["digital", "hardcover", "standard", "basic", "premium"]);
+    expect(getPlans().map((p) => p.id)).toEqual(["standard", "basic", "premium", "digital", "hardcover"]);
   });
 
   it("цены, предоплата, рассрочка и лимиты — как в макете", () => {
@@ -45,7 +45,7 @@ describe("тарифы v2: каталог", () => {
   });
 
   it("у каждого тарифа есть название на всех языках", () => {
-    for (const locale of locales) for (const p of getPlans()) expect(messagesFor(locale).common.plans[p.id].name, `${locale}/${p.id}`).toBeTruthy();
+    for (const locale of locales) for (const p of getPlans()) expect(planName(p.id, locale), `${locale}/${p.id}`).not.toBe(p.id);
   });
 });
 

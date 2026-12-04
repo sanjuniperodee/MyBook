@@ -50,6 +50,8 @@ export interface EntitlementRepository {
    * оплата вручную, через «Новый клиент», Kaspi: право выдаёт проход планировщика (не только оплата счёта).
    */
   paidDealsWithoutRights(limit: number): Promise<{ dealId: string; userId: string; plan: string | null }[]>;
+  /** Сколько раз тариф уже использован: книги, заказы, права, договорённости сделок, счета, сертификаты (удалять нельзя). */
+  planUsage(planId: string): Promise<number>;
   /** Блокировка строки сделки до конца транзакции: выдача прав по ней (счёт и проход) — по одной. */
   lockDeal(dealId: string): Promise<void>;
   /** Черновики клиента без тарифа и без права (до тарифов v2 или начатые до оплаты), свежие первыми. */
