@@ -175,11 +175,15 @@ export async function savePricingAction(_: PricingState, form: FormData): Promis
   return { ok: "Сохранено. Новые цены уже действуют на сайте и в счетах бота; оформленные заказы не меняются.", ...(warning ? { warning } : {}) };
 }
 
-/** Вернуть заводские цены и тарифы из кода. */
+/**
+ * Вернуть заводские цены допов, доставки и пакетов. Тарифы (цены, состав, созданные) не трогаются: у них свой редактор,
+ * а сброс стёр бы созданные тарифы, по которым уже могли продать книги.
+ */
 export async function resetPricingAction(): Promise<PricingState> {
   const staff = await assertStaff("settings.manage");
   const before = getCatalogOverrides();
-  await saveCatalog(null, staff.user.id);
+  const kept: CatalogOverrides = { ...(before.plans ? { plans: before.plans } : {}), ...(before.customPlans ? { customPlans: before.customPlans } : {}) };
+  await saveCatalog(Object.keys(kept).length ? kept : null, staff.user.id);
   await audit(staff, "pricing.reset", "settings", "catalog", { before });
   await ensureCatalog();
   const warning = botPriceWarning(await botPriceDrift().catch(() => [])) ?? undefined;
