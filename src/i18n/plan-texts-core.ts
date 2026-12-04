@@ -9,22 +9,25 @@ import type { Messages } from "./messages";
  */
 
 type DictPlan = { name: string; badge?: string; features: string[] };
-const dictPlan = (m: Messages, id: string): DictPlan | undefined => (m.common.plans as Record<string, DictPlan | undefined>)[id];
+/** Части словаря, которые нужны текстам тарифа (есть и в словаре страницы в браузере). */
+type CommonDict = Pick<Messages, "common">;
+type PlanDict = Pick<Messages, "common" | "landing">;
+const dictPlan = (m: CommonDict, id: string): DictPlan | undefined => (m.common.plans as Record<string, DictPlan | undefined>)[id];
 const own = (plan: Pick<Plan, "texts"> | undefined, locale: Locale) => plan?.texts?.[locale];
 
 /** Название тарифа: своё на языке → словарь заводского → своё по-русски → код. */
-export function planNameIn(m: Messages, id: string, locale: Locale): string {
+export function planNameIn(m: CommonDict, id: string, locale: Locale): string {
   const plan = getPlan(id);
   return own(plan, locale)?.name || dictPlan(m, id)?.name || plan?.texts?.ru?.name || id;
 }
 
 /** Метка на карточке («Популярный», «Топ»); нет — пусто. */
-export function planBadgeIn(m: Messages, id: string, locale: Locale): string {
+export function planBadgeIn(m: CommonDict, id: string, locale: Locale): string {
   return own(getPlan(id), locale)?.badge ?? dictPlan(m, id)?.badge ?? "";
 }
 
 /** Описание на карточке витрины: жирное начало и текст. */
-export function planIntroIn(m: Messages, id: string, locale: Locale): { lead: string; text: string } {
+export function planIntroIn(m: PlanDict, id: string, locale: Locale): { lead: string; text: string } {
   const t = m.landing.pricing.tariffs;
   const o = own(getPlan(id), locale);
   const builtinLead = id === "premium" ? t.intro.premiumLead : "";
@@ -32,7 +35,7 @@ export function planIntroIn(m: Messages, id: string, locale: Locale): { lead: st
 }
 
 /** «Кому подходит» одной строкой (калькулятор, сертификат): своё описание → подсказка словаря → пусто. */
-export function planPickIn(m: Messages, id: string, locale: Locale): string {
+export function planPickIn(m: PlanDict, id: string, locale: Locale): string {
   return own(getPlan(id), locale)?.intro || (m.landing.pricing.pick as Record<string, string | undefined>)[id] || "";
 }
 
@@ -45,7 +48,7 @@ export interface PlanRow {
 }
 
 /** Ряды карточки витрины: что входит и чего нет — по составу тарифа. */
-export function planRowsIn(m: Messages, plan: Plan): PlanRow[] {
+export function planRowsIn(m: PlanDict, plan: Plan): PlanRow[] {
   const t = m.landing.pricing.tariffs.rows;
   const f = plan.features;
   const rows: PlanRow[] = [
@@ -64,7 +67,7 @@ export function planRowsIn(m: Messages, plan: Plan): PlanRow[] {
 }
 
 /** Что входит — короткими строками: у прежних тарифов-форматов — их словарь, у остальных — включённые ряды карточки. */
-export function planFeatureLinesIn(m: Messages, id: string): string[] {
+export function planFeatureLinesIn(m: PlanDict, id: string): string[] {
   const plan = getPlan(id);
   if (!plan) return [];
   if (plan.legacy) return dictPlan(m, id)?.features ?? [];
