@@ -14,7 +14,7 @@ import { env } from "@/config/env";
 import { container } from "./container";
 import { staffActionError } from "./errors";
 import { getSetting } from "@/modules/workspace";
-import { DiscountError, DiscountPolicy } from "@/shared/domain/discount";
+import { DiscountError } from "@/shared/domain/discount";
 import { transferRequisites } from "./requisites";
 
 /** Ссылка на оплату счёта — на языке счёта (/pay или /kk/pay). */
@@ -90,7 +90,8 @@ export const botInvoices: BotInvoices = {
         amount: input.amount,
         purpose: input.amount < input.agreedTotal ? "prepayment" : "full",
         actor: { userId: null, label: "бот" },
-        maxDiscountPercent: DiscountPolicy.readLimit(await getSetting("crm.maxDiscount")),
+        // Лимита скидки нет (с 04.12): бот выставляет счёт по цене, о которой договорился менеджер.
+        maxDiscountPercent: null,
         issueKey: input.key,
       }));
     } catch (err) {

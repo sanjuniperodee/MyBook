@@ -11,7 +11,10 @@ export type OfferRequest = { kind: "order" } | { kind: "book" } | { kind: "disco
 
 export const DISCOUNT_HOURS = [24, 48, 72, 168];
 /** Потолок скидки из настроек, но не больше 50%. */
-export const discountCap = (setting: number) => Math.min(50, Math.max(0, setting || 0));
+export const discountCap = (setting: number) => Math.min(MAX_CHAT_DISCOUNT, Math.max(0, setting || 0));
+
+/** Промокод из чата — не больше 50 %: лимита скидки в CRM нет (с 04.12), это потолок самого промокода. */
+export const MAX_CHAT_DISCOUNT = 50;
 
 /** Тексты — на языке клиента (из его профиля на сайте). */
 export const offerTexts = {

@@ -1,15 +1,14 @@
 import "server-only";
-import { getSetting } from "@/modules/workspace";
-import { DiscountPolicy } from "@/shared/domain/discount";
-import { audit, can, type Staff } from "./access";
+import { audit, type Staff } from "./access";
 
 /**
- * Лимит скидки сотрудника от прайса, % — один для всех точек продажи (счёт из чата, бюджет и тариф договорённости, новая
- * сделка, «Новый клиент», «Сделки по договорённости»): настройка CRM crm.maxDiscount. null — без лимита: право
- * prices.discount_unlimited (руководитель — всегда).
+ * Лимит скидки сотрудника от прайса, % — для всех точек продажи (счёт из чата, бюджет и тариф договорённости, новая сделка,
+ * «Новый клиент», «Сделки по договорённости»). С 04.12 по решению владельца лимита нет ни у кого: null. Скидка ниже
+ * прайса по-прежнему пишется в журнал (auditDiscount).
  */
 export async function discountLimit(staff: Staff): Promise<number | null> {
-  return can(staff, "prices.discount_unlimited") ? null : DiscountPolicy.readLimit(await getSetting("crm.maxDiscount"));
+  void staff;
+  return null;
 }
 
 /** Где сотрудник назначил цену: счёт из чата, бюджет сделки, тариф договорённости, новая сделка, формы клиента. */

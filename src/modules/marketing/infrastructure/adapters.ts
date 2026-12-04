@@ -7,7 +7,7 @@ import type { SettingsReader } from "@/shared/application";
 import { appLink } from "@/shared/infrastructure/mail";
 import { normalizePhone } from "@/shared/domain/phone";
 import type { AppLinks, MarketingSettings } from "../application";
-import { parseAdLabels } from "../domain";
+import { MAX_CHAT_DISCOUNT, parseAdLabels } from "../domain";
 import { LANDING_MEDIA_PREFIX, parseLandingConfig } from "@/lib/content/podarok";
 import { fileExists, openStoredFile, putFile } from "@/shared/infrastructure/storage";
 import type { LandingMediaStore } from "../application";
@@ -16,7 +16,8 @@ import type { LandingMediaStore } from "../application";
 export type MarketingSettingKey = "crm.maxDiscount" | "crm.whatsappNumber" | "marketing.adLabels" | "landing.podarok";
 
 export const crmMarketingSettings = (settings: SettingsReader<MarketingSettingKey>): MarketingSettings => ({
-  maxDiscount: async () => Number(await settings.get("crm.maxDiscount")) || 0,
+  // Лимита скидки в CRM нет (с 04.12): промокод из чата — до потолка самого промокода.
+  maxDiscount: async () => MAX_CHAT_DISCOUNT,
   /** Номер WhatsApp магазина: из настроек CRM или контактов сайта; «8 701…», сохранённый раньше, — как 77011234567 (wa.me). */
   async whatsappNumber() {
     const fromSettings = normalizePhone(await settings.get("crm.whatsappNumber"));

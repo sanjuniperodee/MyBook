@@ -111,69 +111,43 @@ describe("точки продажи: лимит сотрудника и журн
   };
   const discounts = () => log.audit.filter((a) => a.action === "deal.discount").map((a) => a.details);
 
-  it("бюджет: менеджер — лимит из настройки, сверх — текст и ничего в журнал; в пределах — deal.discount с процентом", async () => {
+  // С 04.12 лимита скидки нет ни у кого (решение владельца): любая цена проходит, скидка — в журнал deal.discount.
+  it("бюджет: менеджер без особого права — цена ниже прайса проходит, лимит null, скидка в журнале", async () => {
     signIn(lena);
-    expect(await updateDealAction({}, dealForm({ amount: "25000" }))).toEqual({ error: OVER });
-    expect(discounts()).toEqual([]);
-    expect(await updateDealAction({}, dealForm({ amount: "26000" }))).toEqual({ ok: "Сохранено" });
-    expect(log.limits).toEqual([15, 15]);
-    expect(discounts()).toEqual([{ via: "budget", percent: 13.3, listPrice: 30_000, price: 26_000, plan: "hardcover", limit: 15, number: 7, from: 30_000 }]);
+    expect(await updateDealAction({}, dealForm({ amount: "15000" }))).toEqual({ ok: "Сохранено" });
+    expect(log.limits).toEqual([null]);
+    expect(discounts()).toEqual([{ via: "budget", percent: 50, listPrice: 30_000, price: 15_000, plan: "hardcover", limit: null, number: 7, from: 30_000 }]);
   });
 
-  it("право без лимита (роль со старым deals.delete после миграции, руководитель) — цена ниже прайса проходит и пишется в журнал", async () => {
+  it("руководитель и роль со старым правом — так же, без лимита", async () => {
     for (const who of [rita, owner]) {
       signIn(who);
       deal.assigneeId = who.id;
       expect(await updateDealAction({}, dealForm({ amount: "15000" }))).toEqual({ ok: "Сохранено" });
     }
     expect(log.limits).toEqual([null, null]);
-    expect(discounts().map((d) => [d?.percent, d?.limit])).toEqual([[50, null], [50, null]]);
   });
 
-  it("тариф договорённости: дорогой тариф по цене дешёвого — отказ; без лимита — сохраняется, журнал от прежнего тарифа", async () => {
+  it("тариф договорённости: дорогой тариф по цене дешёвого сохраняется у менеджера, журнал от прежнего тарифа", async () => {
     signIn(lena);
     deal.amount = 9_900;
-    expect(await setDealAgreedPlanAction(DEAL, "hardcover")).toEqual({ ok: false, message: OVER });
-    expect(log.notes).toEqual([]);
-    signIn(owner);
-    deal.assigneeId = "boss";
     expect(await setDealAgreedPlanAction(DEAL, "hardcover")).toEqual({ ok: true });
     expect(log.notes).toEqual(["Тариф договорённости: digital → hardcover"]);
     expect(discounts()).toEqual([{ via: "plan", percent: 67, listPrice: 30_000, price: 9_900, plan: "hardcover", limit: null, number: 7, from: "digital" }]);
   });
 
-  it("новая сделка «вручную» с бюджетом без тарифа — сравнение с самым дорогим тарифом; заявка из WhatsApp — без проверки", async () => {
+  it("новая сделка «вручную»: без тарифа и с тарифом — любая цена, неизвестный тариф — отказ", async () => {
     signIn(lena);
-    const form = (amount: string, source = "manual") => {
+    const form = (amount: string, plan?: string) => {
       const f = new FormData();
-      for (const [k, v] of Object.entries({ title: "Книга маме", amount, source })) f.set(k, v);
+      for (const [k, v] of Object.entries({ title: "Книга маме", amount, source: "manual", ...(plan ? { plan } : {}) })) f.set(k, v);
       return f;
     };
-    const error = (await createDealAction({}, form("20000"))).error;
-    expect(error).toContain("Без тарифа договорённости эта цена действует на любой тариф");
-    // Блока «Оплата» у сделки ещё нет — тариф выбирают здесь же, в форме.
-    expect(error).toContain("Выберите тариф договорённости в этой форме или согласуйте цену с руководителем");
-    expect(error).not.toContain("«Оплата»");
-    await expect(createDealAction({}, form("20000", "whatsapp"))).rejects.toBeInstanceOf(Redirect);
-    await expect(createDealAction({}, form("26000"))).rejects.toBeInstanceOf(Redirect);
-    expect(log.limits).toEqual([15, 15, 15]);
-    expect(discounts()).toEqual([{ via: "deal", percent: 13.3, listPrice: 30_000, price: 26_000, plan: null, planless: true, limit: 15, number: 8 }]);
-  });
-
-  it("новая сделка «вручную» с тарифом: электронная за 9 900 создаётся сразу, тариф уходит в сделку; дорогой тариф по цене дешёвого — отказ", async () => {
-    signIn(lena);
-    const form = (amount: string, plan: string) => {
-      const f = new FormData();
-      for (const [k, v] of Object.entries({ title: "Электронная по телефону", amount, source: "manual", plan })) f.set(k, v);
-      return f;
-    };
-    await expect(createDealAction({}, form("9900", "digital"))).rejects.toBeInstanceOf(Redirect);
-    expect(await createDealAction({}, form("9900", "hardcover"))).toEqual({ error: OVER });
+    await expect(createDealAction({}, form("20000"))).rejects.toBeInstanceOf(Redirect);
+    await expect(createDealAction({}, form("9900", "hardcover"))).rejects.toBeInstanceOf(Redirect);
     expect(await createDealAction({}, form("9900", "gold"))).toEqual({ error: "Выберите тариф из списка" });
-    expect(log.plans).toEqual(["digital", "hardcover"]);
-    expect(discounts()).toEqual([]);
-    await expect(createDealAction({}, form("9000", "digital"))).rejects.toBeInstanceOf(Redirect);
-    expect(discounts()).toEqual([{ via: "deal", percent: 9.1, listPrice: 9_900, price: 9_000, plan: "digital", limit: 15, number: 8 }]);
+    expect(log.limits).toEqual([null, null]);
+    expect(log.plans).toEqual([null, "hardcover"]);
   });
 
   describe("«Сделки по договорённости» существующему клиенту", () => {
@@ -205,11 +179,8 @@ describe("точки продажи: лимит сотрудника и журн
       return f;
     };
 
-    it("сверх лимита — ни одной сделки и текст; без лимита — сделки и deal.discount по клиенту", async () => {
+    it("любая цена у любого сотрудника — сделки и deal.discount по клиенту", async () => {
       signIn(kira);
-      expect(await createClientDealsAction({}, form("20000"))).toMatchObject({ error: OVER });
-      expect(created).toEqual([]);
-      signIn(rita);
       expect((await createClientDealsAction({}, form("20000"))).done?.parts).toHaveLength(2);
       expect(created).toHaveLength(2);
       expect(discounts()).toEqual([{ via: "client_deals", percent: 33.3, listPrice: 30_000, price: 20_000, plan: "hardcover", limit: null, deals: [41, 42] }]);
@@ -226,16 +197,14 @@ describe("счёт бота — тоже точка продажи", () => {
     settings["pay.transferPhone"] = "+7 700 111 22 33";
   });
 
-  it("цену бот берёт из «Цен и тарифов», лимит — общий; прайс подняли между ходом и счётом сверх лимита — ошибка текстом, счёт выставит менеджер", async () => {
+  it("бот выставляет счёт по цене договорённости без лимита скидки", async () => {
     const limits: unknown[] = [];
     fake.messaging = { queries: { conversation: async () => ({ id: "c1", channel: "whatsapp", chatId: "77011234567" }) } };
     fake.ordering = {
       kaspi: { available: async () => false },
-      // Прайс твёрдой уже 36 000, а ход бота считался по 30 000.
       invoices: { issue: async (input: { agreedTotal: number; maxDiscountPercent: number | null }) => (limits.push(input.maxDiscountPercent), DiscountPolicy.check({ listPrice: 36_000, price: input.agreedTotal, maxPercent: input.maxDiscountPercent }), expect.unreachable()) },
     };
-    const r = await botInvoices.issue({ conversationId: "c1", dealId: DEAL, plan: "hardcover", agreedTotal: 30_000, amount: 10_000, locale: "ru", clientName: "Айгерим", key: "bot:c1:3" });
-    expect(limits).toEqual([15]);
-    expect(r).toEqual({ error: `Цена ниже прайса (${formatPrice(36_000)}) больше чем на 15% — согласуйте с руководителем` });
+    await botInvoices.issue({ conversationId: "c1", dealId: DEAL, plan: "hardcover", agreedTotal: 30_000, amount: 10_000, locale: "ru", clientName: "Айгерим", key: "bot:c1:3" }).catch(() => null);
+    expect(limits).toEqual([null]);
   });
 });

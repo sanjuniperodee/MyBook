@@ -25,7 +25,6 @@ export async function saveCrmSettingsAction(_: SettingsState, form: FormData): P
       from: z.string().refine(isValidTime, "Время начала в формате ЧЧ:ММ"),
       to: z.string().refine(isValidTime, "Время окончания в формате ЧЧ:ММ"),
       autoDealFrom: z.enum(["off", "registered", "book_started", "book_half", "book_ready"]),
-      maxDiscount: z.coerce.number().int().min(0).max(50, "Лимит скидки — не больше 50%"),
       mergeClosedDays: z.coerce
         .number()
         .int(admin.mergeClosedDaysInvalid(MERGE_CLOSED_DAYS_MAX))
@@ -51,7 +50,6 @@ export async function saveCrmSettingsAction(_: SettingsState, form: FormData): P
       "crm.digest": form.get("digest") === "on" ? "on" : "off",
       "notify.auto": form.get("autoLetters") === "on" ? "on" : "off",
       "referral.chatReward": form.get("chatReward") === "on" ? "on" : "off",
-      "crm.maxDiscount": String(d.maxDiscount),
       "crm.mergeClosedDays": String(d.mergeClosedDays),
       "widget.enabled": form.get("widgetEnabled") === "on" ? "on" : "off",
       "widget.chat": form.get("widgetChat") === "on" ? "on" : "off",

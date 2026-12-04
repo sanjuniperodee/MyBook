@@ -134,12 +134,12 @@ describe("invoiceFormInfoAction: данные формы счёта", () => {
     expect(await invoiceFormInfoAction({ dealId: DEAL, conversationId: CONV })).toEqual({ ok: false, message: "Диалог относится к другой сделке" });
   });
 
-  it("договорённость, тарифы с ценами, язык аккаунта клиента, Kaspi на номер — только маской, лимит скидки менеджера", async () => {
+  it("договорённость, тарифы с ценами, язык аккаунта клиента, Kaspi на номер — только маской, лимита скидки нет", async () => {
     signIn(lena);
     const r = await invoiceFormInfoAction({ conversationId: CONV });
     if (!r.ok) throw new Error(r.message);
     const { info } = r;
-    expect(info).toMatchObject({ dealId: DEAL, dealNumber: 7, plan: "hardcover", agreedTotal: 30_000, paid: 0, hasOrder: false, orderId: null, closed: false, locale: "kk", channel: "whatsapp", chat: "WhatsApp", maxDiscountPercent: 10 });
+    expect(info).toMatchObject({ dealId: DEAL, dealNumber: 7, plan: "hardcover", agreedTotal: 30_000, paid: 0, hasOrder: false, orderId: null, closed: false, locale: "kk", channel: "whatsapp", chat: "WhatsApp", maxDiscountPercent: null });
     expect(info.plans.find((p) => p.id === "hardcover")).toEqual({ id: "hardcover", label: "Твёрдая обложка", price: 30_000, printed: true, giftwrap: true });
     expect(info.gifts).toEqual(["delivery"]);
     expect(info.kaspiPhoneMasked).toBe("+7 701 ••• •• 67");
@@ -206,7 +206,7 @@ describe("issueInvoiceAction: выпуск", () => {
     signIn(lena);
     const r = await issueInvoiceAction(form);
     expect(r).toMatchObject({ ok: true, sent: true, message: "Счёт P12 отправлен клиенту" });
-    expect(log.issue[0]).toMatchObject({ dealId: DEAL, conversationId: CONV, phone: PHONE, maxDiscountPercent: 10, issueKey: form.issueKey, amount: 15_000, plan: "hardcover" });
+    expect(log.issue[0]).toMatchObject({ dealId: DEAL, conversationId: CONV, phone: PHONE, maxDiscountPercent: null, issueKey: form.issueKey, amount: 15_000, plan: "hardcover" });
     expect(log.send).toHaveLength(1);
     expect(log.audit.map((a) => a.action)).toEqual(["invoice.issue"]);
     expect(JSON.stringify(log.audit)).not.toContain(PHONE);
@@ -216,7 +216,7 @@ describe("issueInvoiceAction: выпуск", () => {
     expect(log.send).toHaveLength(1);
   });
 
-  it("лимит скидки: отказ сервиса — понятный текст; цена ниже прайса — deal.discount с лимитом сотрудника, повтор той же цены — без записи", async () => {
+  it("лимит скидки: отказ сервиса — понятный текст; цена ниже прайса — deal.discount (лимита нет), повтор той же цены — без записи", async () => {
     signIn(lena);
     (fake.ordering.invoices as Record<string, unknown>).issue = async () => Promise.reject(new DiscountError("discountOverLimit", undefined, [10, 30_000, false]));
     const r = await issueInvoiceAction({ ...form, agreedTotal: 20_000 });
@@ -224,7 +224,7 @@ describe("issueInvoiceAction: выпуск", () => {
     expect(log.send).toEqual([]);
     (fake.ordering.invoices as Record<string, unknown>).issue = async (input: Record<string, unknown>) => (log.issue.push(input), { invoice: invoices[0], repeated: false });
     await issueInvoiceAction({ ...form, agreedTotal: 28_000, amount: 14_000 });
-    expect(log.audit.filter((a) => a.action === "deal.discount").map((a) => a.details)).toEqual([{ via: "invoice", percent: 6.7, listPrice: 30_000, price: 28_000, plan: "hardcover", limit: 10, number: 7, invoice: "P12" }]);
+    expect(log.audit.filter((a) => a.action === "deal.discount").map((a) => a.details)).toEqual([{ via: "invoice", percent: 6.7, listPrice: 30_000, price: 28_000, plan: "hardcover", limit: null, number: 7, invoice: "P12" }]);
     // Договорённость уже записана в сделку — счёт на остаток по той же цене в журнал скидок не пишется второй раз.
     deal.amount = 28_000;
     await issueInvoiceAction({ ...form, agreedTotal: 28_000, amount: 14_000, purpose: "remainder" });

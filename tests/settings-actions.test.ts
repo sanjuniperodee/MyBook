@@ -154,11 +154,11 @@ describe("Праздники для повторных продаж (bots-10)", 
 });
 
 describe("Отдел продаж", () => {
-  it("сохраняет график, норматив, передачу не взятой заявки, автосделки, скидку и виджет; ошибки — первым сообщением схемы", async () => {
+  it("сохраняет график, норматив, передачу не взятой заявки, автосделки и виджет (лимита скидки нет); ошибки — первым сообщением схемы", async () => {
     const ok = { slaMinutes: "15", reassignMinutes: "10", from: "09:00", to: "18:00", autoDealFrom: "book_started", maxDiscount: "10", days: ["5", "1", "1", "9"], unsorted: "on", widgetChat: "on" };
     expect(await actions.saveCrmSettingsAction({}, form(ok))).toEqual({ ok: "Сохранено" });
     expect(w.saved).toEqual([
-      { "crm.slaMinutes": "15", "crm.reassignMinutes": "10", "crm.workHours": JSON.stringify({ days: [1, 5], from: "09:00", to: "18:00" }), "crm.autoDealFrom": "book_started", "crm.unsorted": "on", "crm.digest": "off", "notify.auto": "off", "referral.chatReward": "off", "crm.maxDiscount": "10", "crm.mergeClosedDays": "14", "widget.enabled": "off", "widget.chat": "on", "widget.help": "off" },
+      { "crm.slaMinutes": "15", "crm.reassignMinutes": "10", "crm.workHours": JSON.stringify({ days: [1, 5], from: "09:00", to: "18:00" }), "crm.autoDealFrom": "book_started", "crm.unsorted": "on", "crm.digest": "off", "notify.auto": "off", "referral.chatReward": "off", "crm.mergeClosedDays": "14", "widget.enabled": "off", "widget.chat": "on", "widget.help": "off" },
     ]);
     // Праздничные выходные (tasks-23) — в том же графике; непонятная дата — ошибка с ней.
     expect(await actions.saveCrmSettingsAction({}, form({ ...ok, off: "16.12.2026\n2027-01-01", digest: "on", chatReward: "on" }))).toEqual({ ok: "Сохранено" });
@@ -168,7 +168,6 @@ describe("Отдел продаж", () => {
     w.saved.splice(1);
     expect(await actions.saveCrmSettingsAction({}, form({ ...ok, slaMinutes: "0" }))).toEqual({ error: "Норматив ответа — от 1 минуты" });
     expect(await actions.saveCrmSettingsAction({}, form({ ...ok, from: "9" }))).toEqual({ error: "Время начала в формате ЧЧ:ММ" });
-    expect(await actions.saveCrmSettingsAction({}, form({ ...ok, maxDiscount: "60" }))).toEqual({ error: "Лимит скидки — не больше 50%" });
     expect(await actions.saveCrmSettingsAction({}, form({ ...ok, days: ["8"] }))).toEqual({ error: "Выберите хотя бы один рабочий день" });
   });
 
