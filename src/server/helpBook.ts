@@ -133,7 +133,7 @@ export async function helpBookFacts(book: BookRow): Promise<HelpBookFacts> {
   const theme = getTheme(book.theme, book.language);
   const g = (s: string) => applyGender(s, book.authorGender, book.recipientGender);
   const ownTitles = new Map(ownChapters.map((ch) => [ch.key, ch.title.trim()]));
-  const titleOf = (key: string) => (kind === "blank" ? ownTitles.get(key) || messagesFor(book.language).book.untitledChapter : g(chapterTitle(theme, key, book.language)));
+  const titleOf = (key: string) => (kind === "blank" || ownTitles.has(key) ? ownTitles.get(key) || messagesFor(book.language).book.untitledChapter : g(chapterTitle(theme, key, book.language)));
   const chapters = hubChapters(book.theme, ownChapters, questions, titleOf);
   const format = getFormat(book.format);
   const interior = bookInterior(book);

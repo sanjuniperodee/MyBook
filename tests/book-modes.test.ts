@@ -213,15 +213,15 @@ describe("QuestionsService.moveChapter: перестановка глав (ре�
 });
 
 describe("BookOutlineService: главы своей книги", () => {
-  it("в книгах с банком любые операции оглавления — outlineNotAllowed (и без изменений)", async () => {
+  it("в книгах с банком главы темы не правятся оглавлением (свои главы — tests/book-theme-switch), полный порядок — outlineNotAllowed", async () => {
     for (const t of [theme, autobiographyTheme]) {
       const { service, store } = outlineSetup(t);
       store.seed("b1", [{ key: "intro", sections: [{ key: "love.intro.1" }] }]);
-      await rejectsWith(service.addChapter("b1", owner, { title: "Глава" }), "outlineNotAllowed");
-      await rejectsWith(service.renameChapter("b1", owner, "intro", { title: "Своё" }), "outlineNotAllowed");
+      store.chapterRows = [];
+      await rejectsWith(service.renameChapter("b1", owner, "intro", { title: "Своё" }), "chapterNotFound");
       await rejectsWith(service.reorderChapters("b1", owner, ["intro"]), "outlineNotAllowed");
-      await rejectsWith(service.deleteChapter("b1", owner, "intro"), "outlineNotAllowed");
-      await rejectsWith(service.addSection("b1", owner, { chapterKey: "intro", title: "", prompt: "" }), "outlineNotAllowed");
+      await rejectsWith(service.deleteChapter("b1", owner, "intro"), "chapterNotFound");
+      await rejectsWith(service.addSection("b1", owner, { chapterKey: "intro", title: "", prompt: "" }), "chapterNotFound");
       await rejectsWith(service.reorderSections("b1", owner, [{ id: "s1", chapter: "intro" }]), "outlineNotAllowed");
       expect(store.questions).toHaveLength(1);
     }

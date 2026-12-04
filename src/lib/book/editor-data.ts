@@ -68,7 +68,11 @@ export function editorModel(book: ModelBook, rows: ModelQuestion[], chapters: re
   });
   const editorChapters: EditorChapter[] = outline
     ? chapters.map((c) => ({ key: c.key, title: c.title, epigraph: c.epigraph, own: true }))
-    : [...new Set(rows.map((r) => r.chapter))].map((key) => ({ key, title: titleOf(key), epigraph: theme.chapters.find((c) => c.key === key)?.epigraph ?? "", own: false }));
+    : [...new Set(rows.map((r) => r.chapter))].map((key) => {
+        // Глава, добавленная в книгу по теме (book_chapters), — своя: её название и эпиграф правят как у своей книги.
+        const mine = own.get(key);
+        return mine ? { key, title: mine.title, epigraph: mine.epigraph, own: true } : { key, title: titleOf(key), epigraph: theme.chapters.find((c) => c.key === key)?.epigraph ?? "", own: false };
+      });
   const epigraphs: Record<string, string> = Object.fromEntries(editorChapters.flatMap((c) => (c.epigraph ? [[c.key, c.epigraph]] : [])));
   const coverPhotos = editorCoverPhotos(book, photos.map((p) => p.id));
   const bookPhotos: EditorPhoto[] = photos.map((p) => toEditorPhoto(p, coverPlaceOf(p.id, coverPhotos)));

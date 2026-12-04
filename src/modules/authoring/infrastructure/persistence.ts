@@ -206,7 +206,7 @@ export class DrizzleQuestionRepository implements QuestionRepository {
       if (t) await executor().update(bookQuestions).set(t).where(eq(bookQuestions.id, q.id));
     }
   }
-  async switchTheme(bookId: string, templates: readonly QuestionTemplate[]) {
+  async switchTheme(bookId: string, templates: readonly QuestionTemplate[], ownChapters: readonly string[] = []) {
     const db = executor();
     const rows = await db
       .select({ id: bookQuestions.id, key: bookQuestions.questionKey, chapter: bookQuestions.chapter, position: bookQuestions.position, answer: bookQuestions.answer, media: bookQuestions.media })
@@ -218,8 +218,10 @@ export class DrizzleQuestionRepository implements QuestionRepository {
     const plan = themeSwitchPlan(
       rows.map((r) => ({ id: r.id, key: r.key, chapter: r.chapter, position: r.position, written: !!r.answer.trim() || (r.media?.length ?? 0) > 0 || withPhotos.has(r.id) })),
       templates,
+      ownChapters,
     );
-    const { order, remove: removed, chapters } = plan;
+    const { order, remove: removed } = plan;
+    const chapters = [...plan.chapters, ...ownChapters];
     if (removed.length) await db.delete(bookQuestions).where(and(eq(bookQuestions.bookId, bookId), inArray(bookQuestions.id, removed)));
     let added = 0;
     for (const [position, o] of order.entries()) {

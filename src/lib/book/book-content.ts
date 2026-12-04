@@ -10,7 +10,8 @@ import { withCoverPhotos, type CoverSettings } from "./cover-photos";
 import { assembleBookContent, type BookLike, type BookTexts, type ChapterLike, type LetterLike, type PhotoItem, type QuestionLike } from "./layout";
 
 /**
- * Тексты книги: главы автора (book_chapters, своя книга) — в их порядке и с их названиями, остальные — из темы,
+ * Тексты книги: главы автора (book_chapters: своя книга или добавленные в книгу по теме) — с их названиями (у своей
+ * книги — в их порядке, у книги по теме — в порядке вопросов), остальные — из темы,
  * потом «Разное»; подписи — из словаря языка книги по её виду. Разделы своей книги, чья глава пропала, собираются
  * в главу «Без названия» в конце книги (а не в «Разное»).
  */
@@ -26,7 +27,8 @@ export function bookTexts(book: Pick<BookLike, "theme" | "language">, chapters: 
       if (kind === "blank") return { title: "", own: true };
       return theme.chapters.find((x) => x.key === key);
     },
-    chapterOrder: kind === "blank" || chapters.length ? chapters.map((c) => c.key) : undefined,
+    // Своя книга — порядок её глав; книга по теме (и с главами, добавленными автором) — порядок вопросов.
+    chapterOrder: kind === "blank" ? chapters.map((c) => c.key) : undefined,
     misc: t.misc,
     untitledChapter: t.untitledChapter,
     letters: t.letters,

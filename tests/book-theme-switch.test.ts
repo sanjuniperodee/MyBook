@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { themeSwitchPlan } from "@/modules/authoring/domain";
-import { BooksService } from "@/modules/authoring/application/services";
-import { autobiographyTheme, FakeUow, ids, MemBooks, MemFiles, MemOutline, now, rejectsWith, staff, stranger, themes } from "./doubles/authoring";
+import { BookOutlineService, BooksService } from "@/modules/authoring/application/services";
+import { autobiographyTheme, FakeUow, ids, MemBooks, MemFiles, MemOutline, MemPhotos, now, rejectsWith, staff, stranger, themes } from "./doubles/authoring";
 
 // Сотрудник меняет тему книги, начатой не по той теме: написанное остаётся, пустые вопросы — новой темы.
 
@@ -16,6 +16,8 @@ const start = async (s: ReturnType<typeof setup>) => {
   const book = await s.service.start("u1", { theme: "love", language: "ru", authorName: "Алия", authorGender: "f", recipientName: "Марат", recipientGender: "m" });
   // Вопросы темы «любимому»: один пустой из банка, один с ответом, свой раздел без ответа.
   s.outline.seed(book.id, [{ key: "meet", sections: [{ key: "q1" }, { key: "q2", answer: "Мы встретились в Алматы" }, { key: "custom" }] }]);
+  // У книги по теме глав в book_chapters нет — seed заводит их для своей книги.
+  s.outline.chapterRows = [];
   return book;
 };
 
@@ -94,5 +96,49 @@ describe("смена темы книги", () => {
       [null, "two", "y.2"],
       ["c", "two", null],
     ]);
+  });
+});
+
+describe("своя глава в книге по теме", () => {
+  const make = async () => {
+    const s = setup();
+    const book = await start(s);
+    const outline = new BookOutlineService(s.books, s.outline, s.outline, new MemPhotos(), ids, new FakeUow());
+    return { ...s, book, outline, outlineRepo: s.outline, outlineRows: () => s.outline.of(book.id) };
+  };
+
+  it("добавляется в конец книги с пустым разделом, переименовывается и удаляется; главы темы — нет", async () => {
+    const s = await make();
+    const r = await s.outline.addChapter(s.book.id, staff, { title: "Наши путешествия" });
+    expect(s.outlineRows().at(-1)).toMatchObject({ id: r.sectionId, chapter: r.key });
+    await s.outline.renameChapter(s.book.id, staff, r.key, { title: "Поездки" });
+    expect((await s.outlineRepo.list(s.book.id))[0].title).toBe("Поездки");
+    await rejectsWith(s.outline.renameChapter(s.book.id, staff, "meet", { title: "x" }), "chapterNotFound");
+    await rejectsWith(s.outline.deleteChapter(s.book.id, staff, "meet"), "chapterNotFound");
+    await s.outline.deleteChapter(s.book.id, staff, r.key);
+    expect(s.outlineRows().some((q) => q.chapter === r.key)).toBe(false);
+  });
+
+  it("после главы темы: раздел встаёт за её последним вопросом, новый раздел своей главы — в её конец", async () => {
+    const s = await make();
+    const extra = await s.outline.addChapter(s.book.id, staff, { title: "Вставка", afterKey: "meet" });
+    const added = await s.outline.addSection(s.book.id, staff, { chapterKey: extra.key, title: "Ещё", prompt: "" });
+    expect(s.outlineRows().map((q) => q.chapter)).toEqual(["meet", "meet", "meet", extra.key, extra.key]);
+    expect(s.outlineRows().at(-1)!.id).toBe(added.id);
+  });
+});
+
+describe("смена темы книги со своими главами", () => {
+  it("написанное в своей главе остаётся в ней, пустая своя глава удаляется", async () => {
+    const s = setup();
+    const book = await start(s);
+    const outline = new BookOutlineService(s.books, s.outline, s.outline, new MemPhotos(), ids, new FakeUow());
+    const kept = await outline.addChapter(book.id, staff, { title: "Путешествия" });
+    const empty = await outline.addChapter(book.id, staff, { title: "Пустая" });
+    s.outline.questions.find((q) => q.id === kept.sectionId)!.answer = "Ездили в Бурабай";
+    await s.service.changeTheme(book.id, staff, "autobiography");
+    expect((await s.outline.list(book.id)).map((c) => c.key)).toEqual([kept.key]);
+    expect(s.outline.of(book.id).map((q) => q.chapter)).toEqual(["childhood", "childhood", kept.key]);
+    void empty;
   });
 });

@@ -92,7 +92,7 @@ export interface QuestionRepository {
    * остаются (в своей главе, если она есть в новой теме, иначе в конце последней); пустые прежние удаляются. Фото,
    * отнесённые к главе, которой в новой теме нет, становятся общими.
    */
-  switchTheme(bookId: string, templates: readonly QuestionTemplate[]): Promise<{ kept: number; added: number; removed: number }>;
+  switchTheme(bookId: string, templates: readonly QuestionTemplate[], ownChapters?: readonly string[]): Promise<{ kept: number; added: number; removed: number }>;
   /**
    * Книга с банком → своя книга: пустые вопросы удаляются, написанные становятся разделами (заголовок — заголовок или
    * текст вопроса) в главах с прежними названиями (book_chapters, ключ — newKey); ничего не написано — одна глава

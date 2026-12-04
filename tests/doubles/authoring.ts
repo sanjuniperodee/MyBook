@@ -339,11 +339,12 @@ export class MemOutline implements QuestionRepository, ChapterRepository {
   replaceTemplates = async (bookId: string, byKey: ReadonlyMap<string, { prompt: string; title: string; hint: string | null }>) => {
     for (const q of this.questions) if (q.bookId === bookId && q.key && byKey.has(q.key)) Object.assign(q, byKey.get(q.key));
   };
-  switchTheme = async (bookId: string, templates: readonly QuestionTemplate[]) => {
+  switchTheme = async (bookId: string, templates: readonly QuestionTemplate[], ownChapters: readonly string[] = []) => {
     const photoQ = this.questionsWithPhotos;
     const plan = themeSwitchPlan(
       this.questions.filter((q) => q.bookId === bookId).map((q) => ({ id: q.id, key: q.key, chapter: q.chapter, position: q.position, written: !!q.answer.trim() || (q.media?.length ?? 0) > 0 || photoQ.has(q.id) })),
       templates,
+      ownChapters,
     );
     this.questions = this.questions.filter((q) => !plan.remove.includes(q.id));
     let added = 0;

@@ -170,7 +170,7 @@ export function buildWebBookHubDto(input: {
   const kind = bookKind(book.theme);
   const ownTitles = new Map(ownChapters.map((ch) => [ch.key, ch.title.trim()]));
   const titleOf = (key: string) =>
-    kind === "blank" ? ownTitles.get(key) || messagesFor(book.language).book.untitledChapter : g(chapterTitle(theme, key, book.language));
+    kind === "blank" ? ownTitles.get(key) || messagesFor(book.language).book.untitledChapter : ownTitles.has(key) ? ownTitles.get(key) || messagesFor(book.language).book.untitledChapter : g(chapterTitle(theme, key, book.language));
   const editable = book.status === "draft";
   const blank = kind === "blank";
   const base = `/books/${book.id}`;

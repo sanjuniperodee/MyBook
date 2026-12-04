@@ -528,9 +528,10 @@ export interface ThemeSwitchRow {
 /**
  * Порядок вопросов после смены темы: вопросы новой темы по банку; написанный прежний с тем же ключом занимает место
  * шаблона (текст вопроса — новой темы), остальные написанные — в конец своей главы, если она есть в новой теме, иначе в
- * конец последней. id null — новый вопрос из шаблона t; remove — пустые прежние.
+ * конец последней; написанное в своих главах книги (ownChapters) остаётся в них, в конце книги. id null — новый вопрос
+ * из шаблона t; remove — пустые прежние.
  */
-export function themeSwitchPlan(rows: readonly ThemeSwitchRow[], templates: readonly QuestionTemplate[]) {
+export function themeSwitchPlan(rows: readonly ThemeSwitchRow[], templates: readonly QuestionTemplate[], ownChapters: readonly string[] = []) {
   const kept = [...rows].filter((r) => r.written).sort((a, b) => a.position - b.position);
   const remove = rows.filter((r) => !r.written).map((r) => r.id);
   const chapters = [...new Set(templates.map((t) => t.chapter))];
@@ -552,6 +553,8 @@ export function themeSwitchPlan(rows: readonly ThemeSwitchRow[], templates: read
     for (const r of kept) if (!used.has(r.id) && r.chapter === ch) take(r, ch);
   }
   const last = chapters.at(-1) ?? kept[0]?.chapter ?? "main";
-  for (const r of kept) if (!used.has(r.id)) take(r, last);
+  // Свои главы (book_chapters) остаются своими: после глав темы, в прежнем порядке.
+  for (const r of kept) if (!used.has(r.id) && !ownChapters.includes(r.chapter)) take(r, last);
+  for (const r of kept) if (!used.has(r.id)) take(r, r.chapter);
   return { order, remove, chapters, kept: kept.length };
 }

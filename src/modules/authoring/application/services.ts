@@ -169,13 +169,17 @@ export class BooksService {
       const to = this.themes.get(theme, book.language);
       if (!kindAllowed(bookEntitlements(book.plan), to.kind)) throw new AuthoringError("kindNotInPlan");
       book.changeTheme(from, to, recipient);
+      const own = await this.chapters.list(book.id);
       let moved: { kept: number; added: number; removed: number };
       if (to.kind === "blank") {
-        moved = from.kind === "blank" ? { kept: 0, added: 0, removed: 0 } : await this.questions.switchToBlank(book.id, from.chapterTitles ?? {}, to.firstChapterTitle, () => this.ids.uuid());
+        const titles = { ...(from.chapterTitles ?? {}), ...Object.fromEntries(own.map((c) => [c.key, c.title])) };
+        moved = from.kind === "blank" ? { kept: 0, added: 0, removed: 0 } : await this.questions.switchToBlank(book.id, titles, to.firstChapterTitle, () => this.ids.uuid());
       } else {
-        moved = await this.questions.switchTheme(book.id, to.questions);
-        // Из своей книги: главы автора больше не нужны — написанное уже стоит в главах новой темы.
-        if (from.kind === "blank") for (const c of await this.chapters.list(book.id)) await this.chapters.delete(book.id, c.key);
+        // Из своей книги главы автора не переносятся (написанное встаёт в главы новой темы); из книги по теме свои
+        // главы остаются — без написанного в них удаляются.
+        moved = await this.questions.switchTheme(book.id, to.questions, from.kind === "blank" ? [] : own.map((c) => c.key));
+        const used = new Set((await this.questions.sections(book.id)).map((q) => q.chapter));
+        for (const c of own) if (from.kind === "blank" || !used.has(c.key)) await this.chapters.delete(book.id, c.key);
       }
       await this.books.save(book);
       return { book, ...moved };
@@ -409,9 +413,17 @@ export class BookOutlineService {
     return book;
   }
 
+  /**
+   * Книга для операций со своими главами: своя книга — любые главы, книга по теме — только главы, добавленные автором
+   * или менеджером (book_chapters); главы темы задаёт тема. Порядок глав книги по теме — порядок её вопросов.
+   */
+  private async loadAny(bookId: string, viewer: BookViewer) {
+    return loadBook(this.books, bookId, viewer, { editable: true, lock: true });
+  }
+
   /** Конец операции: позиции разделов по главам, отметка изменения, событие прогресса (если ушёл текст), оглавление. */
   private async finish(book: Book, lostText = false): Promise<Outline> {
-    await this.questions.renumber(book.id, "outline");
+    await this.questions.renumber(book.id, hasOutline(book.theme) ? "outline" : "bank");
     await this.books.touch(book.id);
     if (lostText) {
       book.noteProgress();
@@ -420,10 +432,14 @@ export class BookOutlineService {
     return this.chapters.outline(book.id);
   }
 
-  /** Новая глава (после afterKey или в конец) — сразу с пустым разделом, чтобы было куда писать. */
+  /**
+   * Новая глава (после afterKey или в конец) — сразу с пустым разделом, чтобы было куда писать. В книге по теме глава
+   * встаёт после вопросов главы afterKey (темы или своей) или в конец книги.
+   */
   addChapter(bookId: string, viewer: BookViewer, input: { title: string; afterKey?: string | null }): Promise<{ key: string; sectionId: string; outline: Outline }> {
     return this.uow.run(async () => {
-      const book = await this.load(bookId, viewer);
+      const book = await this.loadAny(bookId, viewer);
+      if (!hasOutline(book.theme)) return this.addThemeChapter(book, input);
       const chapters = await this.chapters.list(book.id);
       if (chapters.length >= MAX_CHAPTERS) throw new AuthoringError("chaptersLimit", undefined, [MAX_CHAPTERS]);
       const afterKey = input.afterKey ?? null;
@@ -443,10 +459,26 @@ export class BookOutlineService {
     });
   }
 
-  /** Название и эпиграф главы. */
+  /** Своя глава в книге по теме: строка book_chapters и пустой раздел после последнего вопроса главы afterKey. */
+  private async addThemeChapter(book: Book, input: { title: string; afterKey?: string | null }) {
+    const chapters = await this.chapters.list(book.id);
+    if (chapters.length >= MAX_CHAPTERS) throw new AuthoringError("chaptersLimit", undefined, [MAX_CHAPTERS]);
+    if ((await this.questions.count(book.id)) >= MAX_QUESTIONS) throw new AuthoringError("questionsLimit");
+    const sections = await this.questions.sections(book.id);
+    const afterKey = input.afterKey ?? null;
+    if (afterKey !== null && !sections.some((q) => q.chapter === afterKey)) throw new AuthoringError("chapterNotFound");
+    const lastId = (afterKey === null ? sections.at(-1) : sections.findLast((q) => q.chapter === afterKey))?.id;
+    const after = lastId ? await this.questions.findInBook(book.id, lastId) : null;
+    const key = this.ids.uuid();
+    await this.chapters.add(book.id, { key, title: clip(input.title, CHAPTER_TITLE_MAX), epigraph: "", position: chapters.length });
+    const sectionId = await this.questions.insertSection(book.id, key, after, { title: "", prompt: "" });
+    return { key, sectionId, outline: await this.finish(book) };
+  }
+
+  /** Название и эпиграф главы (в книге по теме — только своей главы). */
   renameChapter(bookId: string, viewer: BookViewer, key: string, patch: { title?: string; epigraph?: string }): Promise<Outline> {
     return this.uow.run(async () => {
-      const book = await this.load(bookId, viewer);
+      const book = await this.loadAny(bookId, viewer);
       const clean = {
         ...(patch.title !== undefined ? { title: clip(patch.title, CHAPTER_TITLE_MAX) } : {}),
         ...(patch.epigraph !== undefined ? { epigraph: clip(patch.epigraph, CHAPTER_EPIGRAPH_MAX) } : {}),
@@ -474,10 +506,10 @@ export class BookOutlineService {
     });
   }
 
-  /** Глава удаляется вместе с разделами; их фото остаются в книге среди общих (вкладка «Фото»). */
+  /** Глава удаляется вместе с разделами; их фото остаются в книге среди общих (вкладка «Фото»). В книге по теме — своя. */
   deleteChapter(bookId: string, viewer: BookViewer, key: string): Promise<Outline> {
     return this.uow.run(async () => {
-      const book = await this.load(bookId, viewer);
+      const book = await this.loadAny(bookId, viewer);
       const current = await this.chapters.list(book.id);
       if (!current.some((c) => c.key === key)) throw new AuthoringError("chapterNotFound");
       await this.photos.detachFromQuestions(book.id, await this.questions.idsInChapter(book.id, key));
@@ -491,14 +523,17 @@ export class BookOutlineService {
     });
   }
 
-  /** Новый раздел в главе: после afterId (он обязан быть в этой главе) или в конец главы. */
+  /** Новый раздел в главе: после afterId (он обязан быть в этой главе) или в конец главы. В книге по теме — в своей главе. */
   addSection(bookId: string, viewer: BookViewer, input: { chapterKey: string; afterId?: string | null; title: string; prompt: string }): Promise<{ id: string; outline: Outline }> {
     return this.uow.run(async () => {
-      const book = await this.load(bookId, viewer);
+      const book = await this.loadAny(bookId, viewer);
       const chapters = await this.chapters.list(book.id);
       if (!chapters.some((c) => c.key === input.chapterKey)) throw new AuthoringError("chapterNotFound");
       if ((await this.questions.count(book.id)) >= MAX_QUESTIONS) throw new AuthoringError("questionsLimit");
-      const after = input.afterId ? await this.questions.findInBook(book.id, input.afterId) : null;
+      // В книге по теме позиции сквозные: «в конец главы» — после её последнего раздела.
+      const lastInChapter = !input.afterId && !hasOutline(book.theme) ? (await this.questions.sections(book.id)).findLast((q) => q.chapter === input.chapterKey)?.id : undefined;
+      const afterId = input.afterId ?? lastInChapter ?? null;
+      const after = afterId ? await this.questions.findInBook(book.id, afterId) : null;
       if (input.afterId && !after) throw new AuthoringError("questionNotFound");
       if (after && after.chapter !== input.chapterKey) throw new AuthoringError("outlineOutdated");
       const id = await this.questions.insertSection(book.id, input.chapterKey, after, { title: clip(input.title, SECTION_TITLE_MAX), prompt: clip(input.prompt, SECTION_PROMPT_MAX) });
