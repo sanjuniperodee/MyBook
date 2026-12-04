@@ -1004,6 +1004,8 @@ describe("апсейл: тариф книги меняет тариф догов
     expect(t.plans.get(deal.id)).toBe("premium");
     expect(t.deals.rows.get(deal.id)!.amount).toBe(r!.after);
 
+    // Свою цену сотрудник указывает сам — она и встаёт в сделку.
+    expect(await t.service.changePlanWithPrice(deal.id, "premium", "standard", "m1", 28_000)).toEqual({ before: r!.after, after: 28_000 });
     t.deals.rows.set(deal.id, { ...t.deals.rows.get(deal.id)!, orderId: "o1" });
     expect(await t.service.changePlanWithPrice(deal.id, "premium", "basic", "m1")).toBeNull();
   });

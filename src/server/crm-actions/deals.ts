@@ -818,8 +818,13 @@ export async function revokeEntitlementAction(id: string): Promise<EntitlementAc
   return { ok: true };
 }
 
-export async function changeEntitlementPlanAction(id: string, plan: string): Promise<EntitlementActionResult> {
+/**
+ * Сменить тариф книги (апсейл): тариф договорённости сделки — вслед; цена сделки — price, если сотрудник её указал, иначе
+ * сдвигается на разницу прайсов.
+ */
+export async function changeEntitlementPlanAction(id: string, plan: string, customPrice?: number | null): Promise<EntitlementActionResult> {
   const staff = await assertStaff("deals.edit");
+  const newPrice = z.number().int().min(0).max(MAX_PAYMENT).nullish().parse(customPrice) ?? undefined;
   const e = await loadEntitlement(staff, id);
   if (!getPlan(plan)) return { ok: false, message: "Выберите тариф из списка" };
   const r = await container().authoring.tariffs.changePlan(e.id, plan);
@@ -830,7 +835,7 @@ export async function changeEntitlementPlanAction(id: string, plan: string): Pro
     if (deal) {
       await container().sales.deals.note(deal, `Тариф книги: «${entitlementPlanName(r.from)}» → «${entitlementPlanName(r.to)}»`, staff.user.id, "system");
       // Апсейл: тариф договорённости и цена сделки — вслед за тарифом книги (пока по сделке нет заказа).
-      price = await container().sales.deals.changePlanWithPrice(deal.id, r.from, r.to, staff.user.id);
+      price = await container().sales.deals.changePlanWithPrice(deal.id, r.from, r.to, staff.user.id, newPrice);
     }
   }
   await audit(staff, "entitlement.plan", "book_entitlement", e.id, { from: r.from, to: r.to, bookId: e.bookId, ...(price ? { amountFrom: price.before, amountTo: price.after } : {}) });

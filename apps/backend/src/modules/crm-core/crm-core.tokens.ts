@@ -76,7 +76,7 @@ export interface CrmDealsPorts {
   dealBooks(meta: CrmRequestMeta, dealId: string): Promise<Output<"crmDealBooks">>;
   issueDealBooks(meta: CrmRequestMeta, dealId: string, input: { plan: string; count: number; note: string }): Promise<{ ok: true } | { ok: false; message: string }>;
   revokeEntitlement(meta: CrmRequestMeta, id: string): Promise<{ ok: true } | { ok: false; message: string }>;
-  changeEntitlementPlan(meta: CrmRequestMeta, id: string, plan: string): Promise<{ ok: true } | { ok: false; message: string }>;
+  changeEntitlementPlan(meta: CrmRequestMeta, id: string, plan: string, price?: number | null): Promise<{ ok: true; amount?: number } | { ok: false; message: string }>;
   assignEntitlement(meta: CrmRequestMeta, id: string, bookId: string): Promise<{ ok: true } | { ok: false; message: string }>;
 }
 

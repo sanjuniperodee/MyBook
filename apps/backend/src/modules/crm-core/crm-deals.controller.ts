@@ -141,7 +141,7 @@ export class CrmDealsController {
   @Endpoint("crmEntitlementPlan")
   @Permissions("deals.edit")
   async entitlementPlan(@CurrentStaff() staff: StaffMember, @SessionToken() token: string | null, @Req() req: FastifyRequest, @RequestLocale() locale: Locale, @Input() input: Parsed<"crmEntitlementPlan">): Promise<Output<"crmEntitlementPlan"> | Response> {
-    const r = await this.deals.changeEntitlementPlan(this.metaOf(staff, token, req, locale), input.entitlementId, input.body.plan);
+    const r = await this.deals.changeEntitlementPlan(this.metaOf(staff, token, req, locale), input.entitlementId, input.body.plan, input.body.price ?? null);
     return r.ok ? { ok: true, message: "Тариф изменён" } : refusedResponse(r.message);
   }
 

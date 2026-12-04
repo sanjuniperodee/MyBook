@@ -114,7 +114,8 @@ export const DealBooks = z
   })
   .register(schemas, { id: "DealBooks" });
 export const DealBooksIssueBody = z.object({ plan: z.string().max(40), count: z.number().int().min(1).max(20).default(1), note: z.string().max(500).default("") }).strict().register(schemas, { id: "DealBooksIssueBody" });
-export const EntitlementPlanBody = z.object({ plan: z.string().max(40) }).strict().register(schemas, { id: "EntitlementPlanBody" });
+/** price — новая цена сделки (апсейл); нет — сдвигается на разницу прайсов. */
+export const EntitlementPlanBody = z.object({ plan: z.string().max(40), price: z.number().int().min(0).max(100_000_000).nullish() }).strict().register(schemas, { id: "EntitlementPlanBody" });
 export const EntitlementBookBody = z.object({ bookId: z.string().uuid() }).strict().register(schemas, { id: "EntitlementBookBody" });
 const EntitlementParams = z.object({ entitlementId: z.string().uuid() });
 
@@ -586,7 +587,7 @@ export const crmRoutes = {
   crmDealBooks: route({ method: "GET", path: "/api/v1/crm/deals/{dealId}/books", auth: "staff", tag: "crm", summary: "Права на книгу по сделке: тариф, книга и её объём против лимитов, черновики без тарифа", params: DealParams, response: DealBooks }),
   crmDealBooksIssue: route({ method: "POST", path: "/api/v1/crm/deals/{dealId}/books", auth: "staff", tag: "crm", summary: "Выдать права на книгу вручную (тариф, сколько книг, примечание)", params: DealParams, body: DealBooksIssueBody, response: Done }),
   crmEntitlementRevoke: route({ method: "POST", path: "/api/v1/crm/entitlements/{entitlementId}/revoke", auth: "staff", tag: "crm", summary: "Отозвать неиспользованное право на книгу", params: EntitlementParams, response: Done }),
-  crmEntitlementPlan: route({ method: "PUT", path: "/api/v1/crm/entitlements/{entitlementId}/plan", auth: "staff", tag: "crm", summary: "Сменить тариф права и его книги (понижение — если книга укладывается в лимиты)", params: EntitlementParams, body: EntitlementPlanBody, response: Done }),
+  crmEntitlementPlan: route({ method: "PUT", path: "/api/v1/crm/entitlements/{entitlementId}/plan", auth: "staff", tag: "crm", summary: "Сменить тариф права и его книги (понижение — если книга укладывается в лимиты); тариф договорённости и цена сделки — вслед (price — своя цена)", params: EntitlementParams, body: EntitlementPlanBody, response: Done }),
   crmEntitlementBook: route({ method: "PUT", path: "/api/v1/crm/entitlements/{entitlementId}/book", auth: "staff", tag: "crm", summary: "Привязать свободное право к черновику клиента без тарифа", params: EntitlementParams, body: EntitlementBookBody, response: Done }),
   crmDealGifts: route({ method: "PUT", path: "/api/v1/crm/deals/{dealId}/gifts", auth: "staff", tag: "crm", summary: "Что бесплатно по договорённости", params: DealParams, body: DealGiftsBody, response: Done }),
   crmClientForm: route({ method: "GET", path: "/api/v1/crm/clients/{clientId}/form", auth: "staff", tag: "crm", summary: "Клиент для правки: номера, теги, свои поля, язык, канал, ответственный", params: ClientParams, response: ClientForm }),

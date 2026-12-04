@@ -97,7 +97,7 @@ export const legacyCrmDealsPorts: Provider<CrmDealsPorts> = {
     dealBooks: (meta, dealId) => runInLegacyRequest(meta, () => dealBooksAction(dealId)),
     issueDealBooks: (meta, dealId, input) => runInLegacyRequest(meta, () => issueDealBooksAction(dealId, input)),
     revokeEntitlement: (meta, id) => runInLegacyRequest(meta, () => revokeEntitlementAction(id)),
-    changeEntitlementPlan: (meta, id, plan) => runInLegacyRequest(meta, () => changeEntitlementPlanAction(id, plan)),
+    changeEntitlementPlan: (meta, id, plan, price) => runInLegacyRequest(meta, () => changeEntitlementPlanAction(id, plan, price)),
     assignEntitlement: (meta, id, bookId) => runInLegacyRequest(meta, () => assignEntitlementAction(id, bookId)),
   }),
   inject: [LEGACY_CONTAINER],

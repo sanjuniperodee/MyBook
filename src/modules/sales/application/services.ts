@@ -288,14 +288,15 @@ export class DealsService {
 
   /**
    * Тариф книги клиента сменили в CRM (апсейл): тариф договорённости — новый, цена сделки сдвигается на разницу прайсов
-   * (repricedForPlan), в ленте — запись. По сделке уже заказ — ничего не меняем (null): тариф заказа правят в его условиях.
+   * (repricedForPlan) или становится price, если сотрудник указал её сам; в ленте — запись. По сделке уже заказ — ничего не
+   * меняем (null): тариф заказа правят в его условиях.
    */
-  async changePlanWithPrice(dealId: string, from: string | null, to: string, actorId: string | null): Promise<{ before: number; after: number } | null> {
+  async changePlanWithPrice(dealId: string, from: string | null, to: string, actorId: string | null, price?: number): Promise<{ before: number; after: number } | null> {
     const deal = await this.load(dealId);
     const s = deal.snapshot();
     if (s.orderId) return null;
     const agreed = (await this.agreedPlans.get(deal.id)) ?? from;
-    const after = repricedForPlan(s.amount, agreed, to, await this.copiesOf(deal.id));
+    const after = price !== undefined ? Math.max(0, Math.round(price)) : repricedForPlan(s.amount, agreed, to, await this.copiesOf(deal.id));
     await this.agreedPlans.set(deal.id, to);
     if (after !== s.amount) {
       deal.setAmount(after);
