@@ -83,10 +83,15 @@ const questionsOrderSchema = z.object({ sections: z.array(z.object({ id: uuidSch
 
 const questionMoveSchema = z.object({ chapter: z.string().regex(/^[\w-]{1,80}$/), beforeId: uuidSchema.nullable().optional() }).strict();
 
+const chapterKeySchema = z.string().regex(/^[\w-]{1,80}$/);
+
+// afterKey — глава, после которой встаёт новая: в своей книге (blank) это uuid, в книге по теме — и ключ главы темы
+// («intro», «future»…), редактор шлёт главу открытого вопроса. При одном uuid «Новая глава» в книге по теме падала
+// с «Некорректные данные» (переписка клиента, 05.12.2026). Есть ли такая глава в книге, проверяет домен (chapterNotFound).
 const chapterCreateSchema = z
   .object({
     title: z.string().trim().max(CHAPTER_TITLE_MAX, "chapterTitleTooLong"),
-    afterKey: uuidSchema.nullish(),
+    afterKey: chapterKeySchema.nullish(),
   })
   .strict();
 
@@ -101,7 +106,6 @@ const chapterPatchSchema = z
 
 const chaptersOrderSchema = z.object({ keys: z.array(uuidSchema).max(MAX_CHAPTERS) }).strict();
 
-const chapterKeySchema = z.string().regex(/^[\w-]{1,80}$/);
 const chapterMoveSchema = z
   .object({ key: chapterKeySchema, beforeKey: chapterKeySchema.nullable().optional(), afterKey: chapterKeySchema.nullable().optional() })
   .strict();

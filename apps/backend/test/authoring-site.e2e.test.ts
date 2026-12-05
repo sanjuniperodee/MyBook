@@ -525,6 +525,10 @@ describe("Контекст 2C — все 42 маршрута сайта Authorin
     expect((await app.inject({ method: "PATCH", url: `/api/books/${BOOK_ID}/chapters/${CH1_ID}`, headers: asOwner, payload: {} })).statusCode).toBe(400);
     expect((await app.inject({ method: "DELETE", url: `/api/books/${BOOK_ID}/chapters/${CH1_ID}`, headers: asOwner })).statusCode).toBe(200);
     expect((await app.inject({ method: "POST", url: `/api/books/${BOOK_ID}/chapters`, headers: asOwner, payload: { title: "Глава 1" } })).json().key).toBe(CH1_ID);
+    // Книга по теме: «Новая глава» после главы темы — afterKey это ключ темы («meeting»), не uuid (05.12.2026).
+    expect((await app.inject({ method: "POST", url: `/api/books/${BOOK_ID}/chapters`, headers: asOwner, payload: { title: "", afterKey: "meeting" } })).statusCode).toBe(200);
+    expect(spyAddChapter).toHaveBeenLastCalledWith(BOOK_ID, expect.anything(), { title: "", afterKey: "meeting" });
+    expect((await app.inject({ method: "POST", url: `/api/books/${BOOK_ID}/chapters`, headers: asOwner, payload: { title: "", afterKey: "../x" } })).statusCode).toBe(400);
     expect((await app.inject({ method: "GET", url: `/api/books/${BOOK_ID}/chapters/${CH1_ID}`, headers: asOwner })).headers.allow).toBe("PATCH, DELETE");
 
     // 9-11. Письма: invite, order, {lid} PATCH/DELETE
