@@ -235,7 +235,7 @@ export function TitlePage({ kit, title, subtitle, author, year, className, style
   const titleEl = (size: number) => {
     const fitted = fitWordSize(title, design.display, size, textArea(format).w * MM_TO_PT);
     return (
-      <div style={{ ...faceCss(design.display, fitted, u), lineHeight: layout === "stack" ? TITLE_LAYOUT.stackLineHeight : FRONT.title.lineHeight, color: P.ink, overflowWrap: "anywhere" }}>
+      <div style={{ ...faceCss(design.display, fitted, u), lineHeight: layout === "stack" ? TITLE_LAYOUT.stackLineHeight : FRONT.title.lineHeight, color: design.titlePage?.color === "accent" ? P.accent : P.ink, overflowWrap: "anywhere" }}>
         {displayText(kit, title, faceSpec(design.display, fitted), 1, align)}
       </div>
     );

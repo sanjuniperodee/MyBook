@@ -20,7 +20,7 @@ export function TitlePage({ kit }: { kit: PdfKit }) {
   const layout = design.titlePage?.layout ?? "center";
   // Самое длинное слово названия — целиком в ширину полосы набора (как TitlePage в HTML).
   const title = (size: number, align: "left" | "center") => (
-    <Text hyphenationCallback={noHyphens} style={{ ...textFace(design.display, fitWordSize(content.title, design.display, size, textArea(kit.format).w * MM_TO_PT)), lineHeight: layout === "stack" ? TITLE_LAYOUT.stackLineHeight : FRONT.title.lineHeight, textAlign: align, color: P.ink }}>
+    <Text hyphenationCallback={noHyphens} style={{ ...textFace(design.display, fitWordSize(content.title, design.display, size, textArea(kit.format).w * MM_TO_PT)), lineHeight: layout === "stack" ? TITLE_LAYOUT.stackLineHeight : FRONT.title.lineHeight, textAlign: align, color: design.titlePage?.color === "accent" ? P.accent : P.ink }}>
       {content.title}
     </Text>
   );

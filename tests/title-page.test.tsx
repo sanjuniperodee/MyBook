@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { estimatePages } from "@/lib/book/estimate";
 import { getFormat, print, printablePageCount } from "@/lib/book/formats";
-import { getInteriorDesign } from "@/lib/book/interiors";
+import { applyInteriorStyle, getInteriorDesign, parseInteriorStyle } from "@/lib/book/interiors";
 import { InteriorSpread, type SpreadSample } from "@/book-view/interior/InteriorSpread";
 import { contentFor, renderInterior } from "@/modules/production/infrastructure/pdf/render";
 import { editorBook } from "@/lib/book/editor-data";
@@ -89,6 +89,33 @@ describe("титульный лист: разворот «Титул»", () => {
     expect(spread()).toBe(spread(true));
     expect(spread(false)).not.toBe(spread(true));
     expect(spread(false)).toContain("opacity:0.4");
+  });
+});
+
+// 05.12.2026: клиент просила «надпись в начале — красным» — название на титуле цветом акцента книги, текст книги прежний.
+describe("титульный лист: цвет названия", () => {
+  const sample: SpreadSample = { language: "ru", title: TITLE, subtitle: "", author: "Автор", year: 2026, dedication: "", dedicationPlaceholder: "", chapter: { number: 1, title: "Глава" }, entries: [], toc: [], showToc: true };
+  const base = getInteriorDesign("contemporary");
+  const hexCss = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+
+  it("настройка разбирается только с допустимым значением и доходит до дизайна; без неё дизайн тот же", () => {
+    expect(parseInteriorStyle({ elements: { titleColor: "accent" } })).toEqual({ elements: { titleColor: "accent" } });
+    expect(parseInteriorStyle({ elements: { titleColor: "red" } })).toEqual({});
+    const d = applyInteriorStyle(base, { elements: { titleColor: "accent" } });
+    expect(d.titlePage?.color).toBe("accent");
+    expect(d.titlePage?.layout).toBe(base.titlePage?.layout);
+    expect(d.palette).toEqual(base.palette);
+    expect(applyInteriorStyle(base, { elements: { titleLine: "Для мамы" } }).titlePage?.color).toBeUndefined();
+  });
+
+  it("превью: название цветом акцента только с настройкой", () => {
+    const html = (design: typeof base) => renderToStaticMarkup(<InteriorSpread design={design} format={getFormat("a5")} sample={sample} kind="front" />);
+    const accent = (html: string) => html.includes(base.palette.accent) || html.includes(hexCss(base.palette.accent));
+    expect(base.palette.accent).not.toBe(base.palette.ink);
+    const plain = html(base);
+    const red = html(applyInteriorStyle(base, { elements: { titleColor: "accent" } }));
+    expect(red).not.toBe(plain);
+    expect(accent(red)).toBe(true);
   });
 });
 
