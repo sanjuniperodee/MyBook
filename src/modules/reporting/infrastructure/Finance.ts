@@ -12,7 +12,7 @@ const date = (v: unknown) => (v === null || v === undefined ? null : v instanceo
 const at = (d: Date) => sql`${d.toISOString()}::timestamptz`;
 
 /** Сделка заказа (первая по времени), если их несколько, — чтобы заказ не размножался в выборке. */
-const orderDeal = sql.raw(`left join lateral (select d.id, d.number, d.assignee_id from crm_deals d where d.order_id = o.id order by d.created_at limit 1) od on true`);
+const orderDeal = sql.raw(`left join lateral (select d.id, d.number, d.assignee_id, d.seller_id from crm_deals d where d.order_id = o.id order by d.created_at limit 1) od on true`);
 
 
 /**
@@ -44,7 +44,7 @@ export async function financeMoney(from: Date, to: Date): Promise<MoneyRow[]> {
       union all
       select op.id, 'order', case op.kind when 'refund' then 'refund' else 'order' end, case op.method when 'cloudpayments' then 'card' else op.method end, op.amount, op.paid_at,
         od.id, od.number, o.id, o.number, null,
-        o.contact_name, coalesce(od.assignee_id, o.assignee_id), op.created_by_id,
+        o.contact_name, coalesce(od.seller_id, od.assignee_id, o.assignee_id), op.created_by_id,
         case when op.receipt_storage_key is not null then op.id end,
         op.external_ref, null, op.reviewed_at, op.pay_form
       from order_payments op
@@ -57,7 +57,7 @@ export async function financeMoney(from: Date, to: Date): Promise<MoneyRow[]> {
         case when o.payment_id like 'kaspi:%' then 'kaspi' when o.payment_provider = 'cloudpayments' and o.payment_id ~ '^[0-9]+$' then 'card' else 'manual' end,
         o.amount - coalesce(j.sum, 0), o.paid_at,
         od.id, od.number, o.id, o.number, null,
-        o.contact_name, coalesce(od.assignee_id, o.assignee_id), null, null, null, null, null, null::text
+        o.contact_name, coalesce(od.seller_id, od.assignee_id, o.assignee_id), null, null, null, null, null, null::text
       from orders o
       ${orderDeal}
       -- Оплачено без записи — к оплате минус записанные оплаты (возвраты сюда не входят: они — своими строками со знаком минус).
@@ -290,7 +290,7 @@ export async function financeReview(): Promise<ReviewRow[]> {
       where p.method = 'manual' and p.reviewed_at is null
       union all
       select 'order', op.id, case op.kind when 'refund' then 'refund' else 'order' end, op.amount, op.paid_at, op.created_by_id,
-        od.id, od.number, o.id, o.number, coalesce(od.assignee_id, o.assignee_id),
+        od.id, od.number, o.id, o.number, coalesce(od.seller_id, od.assignee_id, o.assignee_id),
         o.contact_name, case when op.receipt_storage_key is not null then op.id end,
         op.note, null
       from order_payments op
