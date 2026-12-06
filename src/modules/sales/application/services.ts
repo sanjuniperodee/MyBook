@@ -571,6 +571,12 @@ export class SiteFunnelService {
       if (current.kind === "won" && target.kind !== "won") return false;
       await this.service.move(deal.id, target.id, null);
       await this.service.note(deal, `Оплата получена — сделка перешла в воронку оплаченных, этап «${target.name}».`, null);
+      // Купившего клиента ведёт отдел сервиса (от предоплаты до получения книги): сделка и клиент — за его сотрудником.
+      const agent = await this.paidFunnel.serviceAgent?.();
+      if (agent && deal.assigneeId !== agent.id) {
+        await this.service.assign(deal.id, agent.id);
+        await this.service.note(deal, `Ответственный — отдел сервиса: ${agent.name}.`, null);
+      }
       return true;
     } catch (err) {
       this.logger.error("to paid funnel", err);

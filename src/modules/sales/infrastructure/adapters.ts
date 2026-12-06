@@ -146,6 +146,16 @@ const idList = (ids: string[]) => sql.join(ids.map((id) => sql`${id}::uuid`), sq
 
 /** Воронка оплаченных: заказ сделки, книга клиента, выборки для прохода планировщика. */
 export const sqlPaidFunnel: PaidFunnelPort = {
+  async serviceAgent() {
+    const { rows } = await executor().execute<{ id: string; name: string }>(sql`
+      select u.id, coalesce(nullif(u.name, ''), u.email) as name
+      from users u join crm_roles r on r.id = u.crm_role_id
+      where r.key = 'service' and u.role = 'admin' and not u.staff_disabled
+      order by (select count(*) from crm_deals d where d.assignee_id = u.id and d.closed_at is null), u.created_at
+      limit 1`);
+    const r = rows[0];
+    return r ? { id: String(r.id), name: String(r.name) } : null;
+  },
   async facts(dealId) {
     const { rows } = await executor().execute<{ order_status: string | null; book_id: string | null; book_at: Date | string | null }>(sql`
       select o.status as order_status, b.id as book_id, ${bookActivity} as book_at

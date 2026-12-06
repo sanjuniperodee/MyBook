@@ -118,6 +118,11 @@ export interface PaidFunnelPort {
   stalled(stageIds: string[], before: Date, limit: number): Promise<string[]>;
   /** Сделки на этапе stageId, книгу которых правили после перевода на этап. */
   revived(stageId: string, limit: number): Promise<string[]>;
+  /**
+   * Кто принимает купившего клиента: действующий сотрудник с ролью «Отдел сервиса» (key service), у кого меньше открытых
+   * сделок; null — такого нет (сделка остаётся за продажником).
+   */
+  serviceAgent?(): Promise<{ id: string; name: string } | null>;
 }
 
 export const noPaidFunnel: PaidFunnelPort = {

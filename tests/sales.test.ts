@@ -3,7 +3,7 @@ import type { AggregateRoot, DomainEvent } from "@/shared/domain";
 import type { UnitOfWork } from "@/shared/application";
 import { getPlan } from "@/config/site";
 import { Deal, Funnel, mergeRefusal, orderMilestones, repricedForPlan, type DealRepository, type FunnelRepository, type Stage } from "@/modules/sales/domain";
-import { DealsService, LeadRoutingService, SiteFunnelService, type AgreedPlans, type ClientDirectory, type DealInvoicesPort, type DealMoney, type OrderOrigin } from "@/modules/sales/application";
+import { DealsService, LeadRoutingService, SiteFunnelService, type PaidFunnelPort, type AgreedPlans, type ClientDirectory, type DealInvoicesPort, type DealMoney, type OrderOrigin } from "@/modules/sales/application";
 
 const now = new Date("2026-10-01T10:00:00Z");
 const stages: Stage[] = [
@@ -290,10 +290,10 @@ class MemInvoices implements DealInvoicesPort {
   purgeClosed = async (dealId: string) => void this.calls.push(`purge:${dealId}`);
 }
 
-function setup(autoFrom: "off" | "registered" | "book_started" = "book_started", money: (dealId: string) => Promise<DealMoney> = async () => ({ paid: 0, agreement: false }), origin: OrderOrigin = async () => null) {
+function setup(autoFrom: "off" | "registered" | "book_started" = "book_started", money: (dealId: string) => Promise<DealMoney> = async () => ({ paid: 0, agreement: false }), origin: OrderOrigin = async () => null, extra: { funnel?: Funnel; paidFunnel?: PaidFunnelPort } = {}) {
   const deals = new MemDeals();
   const uow = new FakeUow();
-  const funnels: FunnelRepository = { load: async () => funnel };
+  const funnels: FunnelRepository = { load: async () => extra.funnel ?? funnel };
   const clients: ClientDirectory = {
     findByPhone: async () => null,
     profile: async (id) => (id === "c1" ? { name: "Айгерим", email: "a@test.kz", phone: "77011234567", managerId: "m1", utm: { source: "instagram" } } : null),
@@ -316,7 +316,7 @@ function setup(autoFrom: "off" | "registered" | "book_started" = "book_started",
   const bookState = { value: { theme: "love", answered: 26, total: 40, words: 900 } };
   const books = { progress: async () => bookState.value };
   const logger = { info: () => {}, warn: () => {}, error: () => {} };
-  const site = new SiteFunnelService(deals, funnels, clients, settings, books, service, logger, money, origin);
+  const site = new SiteFunnelService(deals, funnels, clients, settings, books, service, logger, money, origin, extra.paidFunnel);
   const sent: { to: string; title: string }[] = [];
   const notifier = { notify: async (ids: string[], n: { title: string }) => void ids.forEach((to) => sent.push({ to, title: n.title })), owners: async (n: { title: string }) => void sent.push({ to: "owners", title: n.title }) };
   const routing = new LeadRoutingService(deals, router, settings, notifier, uow, clock, logger);
@@ -1022,5 +1022,32 @@ describe("апсейл: тариф книги меняет тариф догов
     expect(await t.service.changePlanWithPrice(deal.id, "premium", "standard", "m1", 28_000)).toEqual({ before: r!.after, after: 28_000 });
     t.deals.rows.set(deal.id, { ...t.deals.rows.get(deal.id)!, orderId: "o1" });
     expect(await t.service.changePlanWithPrice(deal.id, "premium", "basic", "m1")).toBeNull();
+  });
+});
+
+describe("купивший клиент — отделу сервиса", () => {
+  const withPaid = new Funnel([
+    ...stages,
+    { id: "pp-paid", pipelineId: "paid", name: "Оплачено", kind: "open", position: 0, milestone: "paid" },
+    { id: "pp-lost", pipelineId: "paid", name: "Возврат", kind: "lost", position: 1, milestone: null },
+  ] as Stage[]);
+  const paidFunnel = (agent: { id: string; name: string } | null): PaidFunnelPort => ({
+    facts: async () => ({ orderStatus: null, bookId: null, bookUpdatedAt: null }),
+    paidOutside: async () => [],
+    stalled: async () => [],
+    revived: async () => [],
+    serviceAgent: async () => agent,
+  });
+
+  it("оплата переводит сделку в оплаченные и отдаёт её сотруднику отдела сервиса; нет такого — остаётся за продажником", async () => {
+    const t = setup("book_started", undefined, undefined, { funnel: withPaid, paidFunnel: paidFunnel({ id: "zhanna", name: "Жанна" }) });
+    const deal = await t.service.create({ title: "Книга", source: "manual", clientId: "c1", assigneeId: "m1" });
+    expect(await t.site.toPaidFunnel(deal.id)).toBe(true);
+    expect(t.deals.rows.get(deal.id)).toMatchObject({ stageId: "pp-paid", assigneeId: "zhanna" });
+
+    const u = setup("book_started", undefined, undefined, { funnel: withPaid, paidFunnel: paidFunnel(null) });
+    const other = await u.service.create({ title: "Книга", source: "manual", clientId: "c1", assigneeId: "m1" });
+    expect(await u.site.toPaidFunnel(other.id)).toBe(true);
+    expect(u.deals.rows.get(other.id)).toMatchObject({ stageId: "pp-paid", assigneeId: "m1" });
   });
 });
