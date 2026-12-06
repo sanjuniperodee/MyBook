@@ -1043,7 +1043,11 @@ describe("купивший клиент — отделу сервиса", () => 
     const t = setup("book_started", undefined, undefined, { funnel: withPaid, paidFunnel: paidFunnel({ id: "zhanna", name: "Жанна" }) });
     const deal = await t.service.create({ title: "Книга", source: "manual", clientId: "c1", assigneeId: "m1" });
     expect(await t.site.toPaidFunnel(deal.id)).toBe(true);
-    expect(t.deals.rows.get(deal.id)).toMatchObject({ stageId: "pp-paid", assigneeId: "zhanna" });
+    // Продажа остаётся за продажником: выручка и отчёты — по sellerId.
+    expect(t.deals.rows.get(deal.id)).toMatchObject({ stageId: "pp-paid", assigneeId: "zhanna", sellerId: "m1" });
+    // Дальше ответственного меняют вручную — продавец тот же.
+    await t.service.assign(deal.id, "m2");
+    expect(t.deals.rows.get(deal.id)).toMatchObject({ assigneeId: "m2", sellerId: "m1" });
 
     const u = setup("book_started", undefined, undefined, { funnel: withPaid, paidFunnel: paidFunnel(null) });
     const other = await u.service.create({ title: "Книга", source: "manual", clientId: "c1", assigneeId: "m1" });

@@ -57,8 +57,8 @@ export async function salesAnalytics(pipelineId: string, period: number | { from
     db.execute<Row>(sql`
       select u.id,
         (select count(*) from crm_deals d where d.assignee_id = u.id and ${within("d.created_at")})::int as deals,
-        (select count(*) from crm_deals d join crm_stages s on s.id = d.stage_id where d.assignee_id = u.id and s.kind = 'won' and ${within("d.closed_at")})::int as won,
-        (select coalesce(sum(d.amount), 0) from crm_deals d join crm_stages s on s.id = d.stage_id where d.assignee_id = u.id and s.kind = 'won' and ${within("d.closed_at")})::int as revenue,
+        (select count(*) from crm_deals d join crm_stages s on s.id = d.stage_id where coalesce(d.seller_id, d.assignee_id) = u.id and s.kind = 'won' and ${within("d.closed_at")})::int as won,
+        (select coalesce(sum(d.amount), 0) from crm_deals d join crm_stages s on s.id = d.stage_id where coalesce(d.seller_id, d.assignee_id) = u.id and s.kind = 'won' and ${within("d.closed_at")})::int as revenue,
         (select coalesce(sum(e.amount), 0) from revenue_events e where e.manager_id = u.id and ${within("e.at")})::int as received,
         (select coalesce(sum(e.amount), 0) from revenue_events e where e.manager_id = u.id and ${within("e.at")} and e.kind = 'deal')::int as received_agreed,
         (select count(*) from crm_deals d join crm_stages s on s.id = d.stage_id where d.assignee_id = u.id and s.kind = 'open')::int as open,

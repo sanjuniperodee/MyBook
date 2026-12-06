@@ -162,6 +162,18 @@ export class DealsService {
     return this.fresh(deal);
   }
 
+  /** Оплаченную сделку забирает отдел сервиса; продавец запоминается (Deal.handToService). */
+  async handToService(dealId: string, agentId: string) {
+    const deal = await this.load(dealId);
+    deal.handToService(agentId, this.clock.now());
+    await this.uow.run(async () => {
+      await this.deals.save(deal);
+      if (deal.clientId) await this.clients.adoptManager(deal.clientId, agentId);
+      this.uow.track(deal);
+    });
+    return deal.snapshot();
+  }
+
   async assign(dealId: string, assigneeId: string | null) {
     const deal = await this.load(dealId);
     deal.assign(assigneeId, this.clock.now());
@@ -574,8 +586,8 @@ export class SiteFunnelService {
       // Купившего клиента ведёт отдел сервиса (от предоплаты до получения книги): сделка и клиент — за его сотрудником.
       const agent = await this.paidFunnel.serviceAgent?.();
       if (agent && deal.assigneeId !== agent.id) {
-        await this.service.assign(deal.id, agent.id);
-        await this.service.note(deal, `Ответственный — отдел сервиса: ${agent.name}.`, null);
+        await this.service.handToService(deal.id, agent.id);
+        await this.service.note(deal, `Ответственный — отдел сервиса: ${agent.name}. Продажа остаётся за продавцом.`, null);
       }
       return true;
     } catch (err) {

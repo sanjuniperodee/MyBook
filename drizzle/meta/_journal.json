@@ -911,6 +911,13 @@
       "when": 1796550961900,
       "tag": "0129_role_pipelines",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1796570532537,
+      "tag": "0130_deal_seller",
+      "breakpoints": true
     }
   ]
 }

@@ -81,6 +81,8 @@ export const crmDeals = pgTable(
     contactEmail: text("contact_email"),
     source: text("source").$type<DealSource>().notNull().default("manual"),
     assigneeId: uuid("assignee_id").references(() => users.id, { onDelete: "set null" }),
+    /** Кто продал: ответственный на момент передачи купившего клиента отделу сервиса. Выручка и отчёты — за ним (revenue_events). */
+    sellerId: uuid("seller_id").references(() => users.id, { onDelete: "set null" }),
     /** Когда назначен нынешний ответственный: очередь круга (кому меньше за сегодня) и «нет ответа N минут». */
     assignedAt: timestamp("assigned_at", { withTimezone: true }),
     /** Кому круг уже отдавал эту заявку: при «нет ответа» она идёт следующему, а не по второму разу тем же. */

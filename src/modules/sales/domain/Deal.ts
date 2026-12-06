@@ -28,6 +28,11 @@ export interface DealProps {
   assignedAt: Date | null;
   /** Кому круг уже отдавал заявку. */
   routeTried: string[];
+  /**
+   * Кто продал (null — продал тот, кто ведёт: ответственный). Ставится, когда оплаченную сделку забирает отдел сервиса,
+   * и дальше не меняется: выручка, планы и аналитика — за продавцом, а ведёт клиента сервис.
+   */
+  sellerId?: string | null;
   createdById: string | null;
   orderId: string | null;
   lostReason: string | null;
@@ -128,6 +133,9 @@ export class Deal extends AggregateRoot<DealProps> {
   get assigneeId() {
     return this.props.assigneeId;
   }
+  get sellerId() {
+    return this.props.sellerId ?? null;
+  }
   get orderId() {
     return this.props.orderId;
   }
@@ -197,6 +205,16 @@ export class Deal extends AggregateRoot<DealProps> {
   }
   get routeTried(): readonly string[] {
     return this.props.routeTried;
+  }
+
+  /**
+   * Купившего клиента забирает отдел сервиса: продавец (нынешний ответственный) запоминается, если ещё не записан, и
+   * сделку ведёт сотрудник сервиса. Продажа в отчётах остаётся за продавцом.
+   */
+  handToService(agentId: string, now: Date) {
+    if (agentId === this.props.assigneeId) return;
+    this.props.sellerId ??= this.props.assigneeId;
+    this.assign(agentId, now);
   }
 
   assign(assigneeId: string | null, now: Date) {
@@ -383,6 +401,7 @@ export class Deal extends AggregateRoot<DealProps> {
       clientId: this.props.clientId ?? s.clientId,
       orderId: this.props.orderId ?? s.orderId,
       assigneeId: this.props.assigneeId ?? s.assigneeId,
+      sellerId: this.props.sellerId ?? s.sellerId ?? null,
       amount: this.props.amount || s.amount,
       utm: this.props.utm ?? s.utm,
       tags: [...new Set([...this.props.tags, ...s.tags])],

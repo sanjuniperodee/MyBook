@@ -32,7 +32,7 @@ export async function financeMoney(from: Date, to: Date): Promise<MoneyRow[]> {
     select * from (
       select p.id, 'deal' as source, p.kind, case p.method when 'cloudpayments' then 'card' else p.method end as method, p.amount, p.paid_at as at,
         d.id as deal_id, d.number as deal_number, o.id as order_id, o.number as order_number, null::int as gift_number,
-        coalesce(nullif(d.contact_name, ''), nullif(u.name, ''), d.title) as client, d.assignee_id as manager_id, p.created_by_id as accepted_by_id,
+        coalesce(nullif(d.contact_name, ''), nullif(u.name, ''), d.title) as client, coalesce(d.seller_id, d.assignee_id) as manager_id, p.created_by_id as accepted_by_id,
         (select r.id from crm_receipts r where r.payment_id = p.id order by r.created_at limit 1) as receipt_id,
         p.external_ref, i.number as invoice_number, p.reviewed_at, p.pay_form
       from crm_payments p
@@ -118,7 +118,7 @@ export async function financeDeals(): Promise<FinanceDealRow[]> {
   // лишнее после заказа), и только для них — самая продвинутая книга клиента: подзапрос книги дорогой.
   const r = await executor().execute<Row>(sql`
     with cand as materialized (
-      select d.id, d.number, coalesce(nullif(d.contact_name, ''), nullif(u.name, ''), d.title) as client, d.assignee_id as manager_id,
+      select d.id, d.number, coalesce(nullif(d.contact_name, ''), nullif(u.name, ''), d.title) as client, coalesce(d.seller_id, d.assignee_id) as manager_id,
         d.amount as agreed, d.agreed_plan as plan, d.source, s.kind as stage_kind, s.milestone, d.client_id, d.client_id is not null as has_client,
         nullif(d.custom_fields->>'event_date', '') as event_date, pay.paid, pay.n as payments,
         inv.number as invoice_number, inv.amount as invoice_amount, inv.expires_at as invoice_expires_at, inv.claimed_at as invoice_claimed_at,
@@ -184,7 +184,7 @@ export async function financeDeals(): Promise<FinanceDealRow[]> {
  */
 export async function financeOrders(): Promise<FinanceOrderRow[]> {
   const r = await executor().execute<Row>(sql`
-    select o.id, o.number, o.contact_name as client, coalesce(od.assignee_id, o.assignee_id) as manager_id, od.id as deal_id, od.number as deal_number,
+    select o.id, o.number, o.contact_name as client, coalesce(od.seller_id, od.assignee_id, o.assignee_id) as manager_id, od.id as deal_id, od.number as deal_number,
       o.status, o.plan, o.postpay, o.amount, o.prepaid_amount as prepaid, o.paid_at, o.desired_date, o.created_at, o.payment_claimed_at,
       coalesce(j.sum, 0)::int as received
     from orders o
@@ -227,7 +227,7 @@ export async function financeUnrecorded(): Promise<UnrecordedRow[]> {
       case when pi.status = 'failed' and substring(pi.provider_status from 16) ~ '^[0-9]+$' then substring(pi.provider_status from 16)::int else pi.amount end as amount,
       coalesce(pi.paid_at, pi.updated_at) as at,
       i.number as invoice_number, d.id as deal_id, d.number as deal_number, o.id as order_id, o.number as order_number, g.number as gift_number, ap.number as ai_pack_number, mp.number as media_pack_number,
-      coalesce(d.assignee_id, o.assignee_id) as manager_id,
+      coalesce(d.seller_id, d.assignee_id, o.assignee_id) as manager_id,
       coalesce(nullif(d.contact_name, ''), nullif(i.client_name, ''), o.contact_name, g.buyer_name, '') as client
     from payment_invoices pi
     left join deal_invoices i on pi.target_kind = 'deal_invoice' and i.id = pi.target_id
@@ -277,7 +277,7 @@ export async function financeReview(): Promise<ReviewRow[]> {
   const r = await executor().execute<Row>(sql`
     select * from (
       select 'deal' as kind, p.id, p.kind as payment_kind, p.amount, p.paid_at as at, p.created_by_id as accepted_by_id,
-        d.id as deal_id, d.number as deal_number, o.id as order_id, o.number as order_number, d.assignee_id as manager_id,
+        d.id as deal_id, d.number as deal_number, o.id as order_id, o.number as order_number, coalesce(d.seller_id, d.assignee_id) as manager_id,
         coalesce(nullif(d.contact_name, ''), nullif(u.name, ''), d.title) as client,
         (select r.id from crm_receipts r where r.payment_id = p.id order by r.created_at limit 1) as receipt_id,
         p.note, i.number as invoice_number
