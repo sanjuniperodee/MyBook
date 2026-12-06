@@ -29,6 +29,23 @@ const firstContact = sql.raw(`left join lateral (
 const leadAt = sql.raw(`least(d.created_at, coalesce(cv.first_at, d.created_at))`);
 
 /**
+ * «Контакт был» (как в РНП: клиент на связи, принимает решение) — клиент ответил менеджеру: в переписке по сделке есть
+ * сообщение клиента после первого сообщения магазина, или состоялся звонок (взяли трубку).
+ */
+const contacted = sql.raw(`(exists (
+    select 1 from crm_conversations c
+    join lateral (select min(mo.created_at) as at from crm_messages mo where mo.conversation_id = c.id and mo.direction = 'out') o on o.at is not null
+    where c.deal_id = d.id and exists (select 1 from crm_messages mi where mi.conversation_id = c.id and mi.direction = 'in' and mi.created_at > o.at)
+  ) or exists (select 1 from crm_calls k where k.deal_id = d.id and k.status = 'answered'))`);
+
+/** Вторая оплата (2-й транш): дата второго платежа сделки или её заказа, возвраты не считаются. */
+const secondPayment = sql.raw(`(select x.at from (
+    select p.paid_at as at from crm_payments p where p.deal_id = d.id and p.kind <> 'refund'
+    union all
+    select op.paid_at from order_payments op where op.order_id = d.order_id and op.kind <> 'refund' and op.voided_at is null
+  ) x order by x.at offset 1 limit 1)`);
+
+/**
  * «Статистика лидов» за период [from, to): заявки (сделки, созданные в периоде, со всем, что нужно для разрезов:
  * источник, ответственный, этап, причина отказа, кому и по какому поводу книга, первая оплата), первые оплаты по дате
  * оплаты (как в ежедневной таблице РНП: оплата считается в день денег, а не в день заявки), выставленные счета по дням
@@ -41,7 +58,7 @@ export async function leadStats(range: { from: Date; to: Date; first: string; la
       select d.id, d.number, ${leadAt} as created_at, d.source, cv.channel as conv_channel, d.utm, d.assignee_id, d.amount, d.lost_reason, d.closed_at, d.repeat_count,
         d.custom_fields->>'recipient' as recipient, d.custom_fields->>'occasion' as occasion, d.custom_fields->>'event_date' as event_date,
         s.id as stage_id, s.name as stage, s.kind as stage_kind, s.position as stage_position, pl.name as pipeline,
-        f.first_at, f.first_amount, f.paid
+        f.first_at, f.first_amount, f.paid, ${contacted} as contacted
       from crm_deals d
       join crm_stages s on s.id = d.stage_id
       join crm_pipelines pl on pl.id = s.pipeline_id
@@ -85,6 +102,7 @@ export async function leadStats(range: { from: Date; to: Date; first: string; la
         firstPaidAt: date(x.first_at),
         firstAmount: x.first_amount === null || x.first_amount === undefined ? 0 : num(x.first_amount),
         paid: num(x.paid),
+        contacted: x.contacted === true || x.contacted === "t",
       }),
     ),
     payments: payments.rows.map((x): LeadPaymentRow => ({ dealId: String(x.deal_id), assigneeId: str(x.assignee_id), amount: num(x.amount), dealCreatedAt: date(x.created_at)!, at: date(x.first_at)!, first: num(x.first_amount) })),
@@ -109,6 +127,11 @@ export async function salesRegister(range: { from: Date; to: Date }): Promise<Re
       o.id as order_id, o.number as order_number, o.status as order_status, o.city, o.desired_date, o.amount as order_due, o.quantity,
       coalesce((select sum(case when op.kind = 'refund' then -op.amount else op.amount end) from order_payments op where op.order_id = o.id and op.voided_at is null), 0)::int as order_paid,
       (o.paid_at is not null) as order_settled,
+      ${secondPayment} as second_at,
+      -- Печать и получение — по журналу статусов заказа: первый переход в печать, отправку и доставку.
+      (select min(e.created_at) from order_events e where e.order_id = o.id and e.status = 'in_production') as print_at,
+      (select min(e.created_at) from order_events e where e.order_id = o.id and e.status = 'shipped') as shipped_at,
+      (select min(e.created_at) from order_events e where e.order_id = o.id and e.status = 'delivered') as delivered_at,
       -- Деньги с указанной формой оплаты платежа (форма → сумма): комиссия с них — по их форме, с остального — по форме сделки.
       (select json_object_agg(z.form, z.s) from (
         select x.form, sum(x.amount)::int as s from (
@@ -155,5 +178,9 @@ export async function salesRegister(range: { from: Date; to: Date }): Promise<Re
     orderPaid: x.order_settled && num(x.order_paid) < num(x.order_due) ? num(x.order_due) : num(x.order_paid),
     quantity: x.quantity === null || x.quantity === undefined ? 1 : num(x.quantity),
     chars: num(x.chars),
+    secondPaidAt: date(x.second_at),
+    printAt: date(x.print_at),
+    shippedAt: date(x.shipped_at),
+    deliveredAt: date(x.delivered_at),
   }));
 }

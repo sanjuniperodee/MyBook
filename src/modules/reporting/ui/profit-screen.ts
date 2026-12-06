@@ -1,6 +1,6 @@
 import { zonedDay } from "@/shared/domain/time";
 import { channels } from "@/shared/domain/channels";
-import { expenseCategories, expenseCategoryKeys, expenseCategoryLabel, expenseGroupKeys, expenseGroupOf, expenseGroups, BASE_FEE_KEY, feeOf, feeRateOf, taxOf, type ExpenseGroup } from "@/shared/domain/expenses";
+import { expenseCategories, expenseCategoryKeys, expenseCategoryLabel, expenseGroupKeys, expenseGroupOf, expenseGroups, BASE_FEE_KEY, feeOf, feeRateOf, payoutOf, taxOf, type ExpenseGroup, type PayoutSettings } from "@/shared/domain/expenses";
 import type { FinancePeriod, MoneyRow } from "./finance-screen";
 
 /** Строка расхода: запись «Расходов» или реклама из расходов по каналам (source ads — правится там же, где внесена). */
@@ -95,6 +95,8 @@ export function profitScreen(input: {
   feeRates?: Record<string, number>;
   /** Налог с выручки, %: считается с денег периода сам и идёт в «Прочие расходы» строкой «Налоги». */
   taxRate?: number;
+  /** Распределение прибыли: дивиденд, заморозка, на сколько человек делим (настройка finance.payout). */
+  payout?: PayoutSettings;
 }) {
   const { period, tz } = input;
   const forms = input.forms ?? {};
@@ -209,9 +211,26 @@ export function profitScreen(input: {
     profitPerBuyer: c.buyers ? Math.round(cur.profit / c.buyers) : null,
   };
 
+  // Деньги по дням: лучший день и в среднем за день (как «Итоги месяца» в таблице ФИН) — по прошедшим дням периода.
+  const byDay = new Map<string, number>();
+  for (const m of curMoney) {
+    const d = zonedDay(m.at, tz);
+    byDay.set(d, (byDay.get(d) ?? 0) + signed(m));
+  }
+  const best = [...byDay].sort((a, b) => b[1] - a[1])[0] ?? null;
+  const today = zonedDay(new Date(), tz);
+  const elapsed = period.days.filter((d) => d <= today).length || period.days.length;
+  // Заморозка задана за месяц: на период — доля месяца по дням.
+  const months = period.days.reduce((n, d) => {
+    const [y, m] = d.split("-").map(Number);
+    return n + 1 / new Date(Date.UTC(y, m, 0)).getUTCDate();
+  }, 0);
+
   return {
     period,
     step,
+    days: { best: best ? { day: best[0], amount: best[1] } : null, average: Math.round(cur.revenue / elapsed), elapsed },
+    payout: input.payout ? { ...payoutOf(cur.profit, input.payout, months), settings: input.payout } : null,
     totals: {
       ...cur,
       incoming,

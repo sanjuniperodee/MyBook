@@ -2,6 +2,8 @@ import { zonedDay, zonedParts } from "@/shared/domain/time";
 import { channelOf, channels, toAttribution } from "@/shared/domain/channels";
 import { feeOf } from "@/shared/domain/expenses";
 import type { FinancePeriod } from "./finance-screen";
+import { plans as planTexts } from "@/i18n/messages/ru/plans";
+import { planForDays, planKeys, planLabels, type SalesPlan } from "@/shared/domain/salesPlan";
 
 export interface LeadDealRow {
   id: string;
@@ -28,6 +30,8 @@ export interface LeadDealRow {
   firstPaidAt: Date | null;
   firstAmount: number;
   paid: number;
+  /** Клиент ответил менеджеру или взял трубку («Контакт был» в РНП). */
+  contacted?: boolean;
 }
 
 /** Первая оплата сделки, попавшая в период по дате денег. */
@@ -72,6 +76,11 @@ export interface RegisterRow {
   orderPaid: number;
   quantity: number;
   chars: number;
+  /** Второй платёж (2-й транш), переход заказа в печать, отправка и доставка — по журналу. */
+  secondPaidAt?: Date | null;
+  printAt?: Date | null;
+  shippedAt?: Date | null;
+  deliveredAt?: Date | null;
 }
 
 const sum = <T>(rows: T[], pick: (r: T) => number) => rows.reduce((s, r) => s + pick(r), 0);
@@ -129,6 +138,8 @@ interface Cut {
   key: string;
   label: string;
   leads: number;
+  /** Клиент на связи (ответил менеджеру). */
+  contacts: number;
   paid: number;
   conversion: number | null;
   /** Сумма договорённостей оплативших. */
@@ -146,7 +157,7 @@ function cut(deals: LeadDealRow[], keyOf: (d: LeadDealRow) => string | null, lab
   }
   return [...map].map(([key, list]) => {
     const paid = list.filter((d) => d.firstPaidAt);
-    return { key, label: labelOf(key), leads: list.length, paid: paid.length, conversion: ratio(paid.length, list.length), agreed: sum(paid, (d) => Math.max(d.amount, d.firstAmount)), received: sum(paid, (d) => d.paid) };
+    return { key, label: labelOf(key), leads: list.length, contacts: list.filter((d) => d.contacted).length, paid: paid.length, conversion: ratio(paid.length, list.length), agreed: sum(paid, (d) => Math.max(d.amount, d.firstAmount)), received: sum(paid, (d) => d.paid) };
   });
 }
 
@@ -170,6 +181,8 @@ export function leadStatsScreen(input: {
   managerId?: string | null;
   tz: string;
   now: Date;
+  /** План продаж по месяцам (настройка sales.plan): план/факт периода, как в РНП. */
+  plan?: SalesPlan;
 }) {
   const { period, tz } = input;
   const names = new Map(input.staff.map((s) => [s.id, s.name]));
@@ -190,12 +203,13 @@ export function leadStatsScreen(input: {
   const spendTotal = sum(period.days, (d) => spendByDay.get(d) ?? 0);
 
   // По дням: заявка — в день создания, оплата — в день денег.
-  const dayMap = new Map(period.days.map((day) => [day, { day, leads: 0, junk: 0, invoices: 0, payments: 0, first: 0, agreed: 0, spend: spendByDay.get(day) ?? 0 }]));
+  const dayMap = new Map(period.days.map((day) => [day, { day, leads: 0, junk: 0, contacts: 0, invoices: 0, payments: 0, first: 0, agreed: 0, spend: spendByDay.get(day) ?? 0 }]));
   for (const d of deals) {
     const row = dayMap.get(zonedDay(d.createdAt, tz));
     if (!row) continue;
     row.leads++;
     if (isJunk(d)) row.junk++;
+    else if (d.contacted) row.contacts++;
   }
   for (const i of invoices) {
     const row = dayMap.get(zonedDay(i.at, tz));
@@ -211,6 +225,10 @@ export function leadStatsScreen(input: {
   const daily = [...dayMap.values()].map((r) => ({
     ...r,
     conversion: ratio(r.payments, r.leads),
+    /** Воронка дня, как в РНП: контакт — из целевых заявок, счёт — из контактов, оплата — из счетов. */
+    contactShare: ratio(r.contacts, r.leads - r.junk),
+    invoiceShare: ratio(r.invoices, r.contacts),
+    payShare: ratio(r.payments, r.invoices),
     avgCheck: r.payments ? Math.round(r.agreed / r.payments) : null,
     cpl: r.spend > 0 && r.leads > 0 ? Math.round(r.spend / r.leads) : null,
     cac: r.spend > 0 && r.payments > 0 ? Math.round(r.spend / r.payments) : null,
@@ -262,7 +280,7 @@ export function leadStatsScreen(input: {
     if (!Number.isFinite(days) || days < 0) return null;
     return LEAD_TIME.find(([, max]) => days <= max)![0];
   });
-  const byLeadTime = LEAD_TIME.map(([label]) => leadTime.find((c) => c.key === label) ?? { key: label, label, leads: 0, paid: 0, conversion: null, agreed: 0, received: 0 }).filter((c) => c.leads > 0);
+  const byLeadTime = LEAD_TIME.map(([label]) => leadTime.find((c) => c.key === label) ?? { key: label, label, leads: 0, contacts: 0, paid: 0, conversion: null, agreed: 0, received: 0 }).filter((c) => c.leads > 0);
   const byWeekday = WEEKDAYS.map((label, i) => {
     const list = target.filter((d) => zonedParts(d.createdAt, tz).weekday - 1 === i);
     return { label, leads: list.length, paid: list.filter((d) => d.firstPaidAt).length, conversion: ratio(list.filter((d) => d.firstPaidAt).length, list.length) };
@@ -283,11 +301,66 @@ export function leadStatsScreen(input: {
   });
 
   const recipientKnown = target.filter((d) => recipientGroup(d.recipient)).length;
+  const contacts = target.filter((d) => d.contacted).length;
+
+  // План/факт: план месяца делится на дни; «на сегодня» — план прошедших дней периода, прогноз — факт в темпе этих дней.
+  const today = zonedDay(input.now, tz);
+  const elapsed = period.days.filter((d) => d <= today);
+  // Текущий период обрезан сегодняшним днём — план берём до конца месяца, как в таблице.
+  const planDays = [...period.days];
+  if (period.last >= today) {
+    const [y, m] = period.last.split("-").map(Number);
+    const end = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    for (let t = Date.parse(`${period.last}T00:00:00Z`) + 86_400_000; new Date(t).toISOString().slice(0, 10) <= end; t += 86_400_000) planDays.push(new Date(t).toISOString().slice(0, 10));
+  }
+  const planOf = (who: string | null) => {
+    const full = input.plan ? planForDays(input.plan, planDays, who) : null;
+    if (!full) return null;
+    const toDate = planForDays(input.plan!, planDays, who, today) ?? { leads: 0, sales: 0, amount: 0 };
+    return { full, toDate };
+  };
+  const planRows = (who: string | null, fact: Record<(typeof planKeys)[number], number>) => {
+    const p = planOf(who);
+    if (!p) return null;
+    return planKeys.map((key) => ({
+      key,
+      label: planLabels[key],
+      plan: p.full[key],
+      toDate: p.toDate[key],
+      fact: fact[key],
+      /** Выполнение плана периода и плана на сегодня. */
+      done: ratio(fact[key], p.full[key]),
+      pace: ratio(fact[key], p.toDate[key]),
+      forecast: elapsed.length && elapsed.length < planDays.length ? Math.round((fact[key] / elapsed.length) * planDays.length) : fact[key],
+    }));
+  };
+  const managerFacts = (id: string | null) => {
+    const ds = deals.filter((d) => (id ? d.assigneeId === id : true));
+    const ps = payments.filter((p) => (id ? p.assigneeId === id : true));
+    return { leads: ds.length, sales: ps.length, amount: sum(ps, (p) => Math.max(p.amount, p.first)) };
+  };
+  const plan = (() => {
+    const rows = planRows(input.managerId ?? null, managerFacts(input.managerId ?? null));
+    if (!rows) return null;
+    // По менеджерам — у кого есть свой план (без фильтра по менеджеру).
+    const managers = input.managerId
+      ? []
+      : input.staff
+          .filter((st) => input.visible(st.id))
+          .map((st) => ({ id: st.id, name: st.name, rows: planRows(st.id, managerFacts(st.id)) }))
+          .filter((m): m is { id: string; name: string; rows: NonNullable<ReturnType<typeof planRows>> } => !!m.rows);
+    return { rows, managers, daysTotal: planDays.length, daysElapsed: elapsed.length };
+  })();
+
   return {
     period,
     totals: {
       leads: target.length,
       junk: deals.length - target.length,
+      contacts,
+      contactShare: ratio(contacts, target.length),
+      invoiceShare: ratio(invoices.length, contacts),
+      payShare: ratio(payments.length, invoices.length),
       paid: paid.length,
       conversion: ratio(paid.length, target.length),
       open: target.filter((d) => d.stageKind === "open" && !d.firstPaidAt).length,
@@ -331,12 +404,14 @@ export function leadStatsScreen(input: {
     byHour,
     payDelay,
     recipientKnown,
+    plan,
   };
 }
 export type LeadStatsScreen = ReturnType<typeof leadStatsScreen>;
 
 const ORDER_STATUS: Record<string, string> = { pending_payment: "Заказ ждёт оплаты", paid: "Заказ оплачен", in_production: "В печати", shipped: "В пути", delivered: "Доставлен" };
-const PLAN: Record<string, string> = { digital: "Электронная", hardcover: "Твёрдая обложка", premium: "Премиум" };
+/** Названия тарифов — из общего словаря тарифов (Стандарт, Базовый, Премиум и прежние форматы). */
+const PLAN: Record<string, string> = Object.fromEntries(Object.entries(planTexts).map(([id, t]) => [id, t.name]));
 const METHOD: Record<string, string> = { kaspi: "Kaspi", cloudpayments: "Карта", manual: "Перевод" };
 
 /**
@@ -387,6 +462,10 @@ export function salesRegisterScreen(input: { rows: RegisterRow[]; staff: { id: s
         net: paid - registerFee(paid, r.payForm, r.paidForms ?? {}, rates),
         orderNumber: r.orderNumber,
         orderId: r.orderId,
+        secondDay: r.secondPaidAt ? zonedDay(r.secondPaidAt, input.tz) : "",
+        printDay: r.printAt ? zonedDay(r.printAt, input.tz) : "",
+        shippedDay: r.shippedAt ? zonedDay(r.shippedAt, input.tz) : "",
+        deliveredDay: r.deliveredAt ? zonedDay(r.deliveredAt, input.tz) : "",
       };
     });
   return {

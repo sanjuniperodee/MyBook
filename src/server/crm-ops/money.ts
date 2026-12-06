@@ -49,7 +49,8 @@ export const reads = {
 
   "money.leads": op(["analytics.view"], periodInput, async (q) => {
     const { period } = periodOf(q);
-    const [data, admins] = await Promise.all([container().reporting.leadStats({ from: period.prev.from, to: period.to, first: period.first, last: period.last }), container().access.queries.allStaff()]);
-    return { data, admins };
+    const { getSetting } = await import("@/modules/workspace");
+    const [data, admins, planSetting] = await Promise.all([container().reporting.leadStats({ from: period.prev.from, to: period.to, first: period.first, last: period.last }), container().access.queries.allStaff(), getSetting("sales.plan")]);
+    return { data, admins, planSetting };
   }),
 };

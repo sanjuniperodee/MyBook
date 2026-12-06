@@ -319,6 +319,10 @@ export const settingDefs = {
   "finance.fees": {},
   /** Налог с выручки, % (упрощённый режим): «Прибыль» считает его с денег периода строкой «Налоги». Пусто — не считать. */
   "finance.taxRate": {},
+  /** Распределение прибыли (как в таблице ФИН): JSON { dividend: % дивиденда, reserve: заморозка ₸ в месяц, partners: на сколько человек делим }. */
+  "finance.payout": {},
+  /** План продаж по месяцам (РНП): JSON { "YYYY-MM": { "*" | id сотрудника: { leads, sales, amount } } }; см. shared/domain/salesPlan. */
+  "sales.plan": {},
 } satisfies Record<string, Def>;
 
 export type SettingKey = keyof typeof settingDefs;

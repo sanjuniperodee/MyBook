@@ -187,3 +187,44 @@ export function parseTaxRate(raw: string | null | undefined): number {
 
 /** Налог с суммы выручки, ₸ (с отрицательной выручки — ноль). */
 export const taxOf = (revenue: number, rate: number) => (rate > 0 && revenue > 0 ? Math.round((revenue * rate) / 100) : 0);
+
+/**
+ * Распределение прибыли (как блок «Прибыль и вывод» в таблице ФИН): доля дивиденда, %; заморозка — резерв, ₸ за месяц;
+ * на сколько человек делим то, что выводим. По умолчанию — без дивиденда и резерва, один человек.
+ */
+export interface PayoutSettings {
+  dividend: number;
+  reserve: number;
+  partners: number;
+}
+export const DEFAULT_PAYOUT: PayoutSettings = { dividend: 0, reserve: 0, partners: 1 };
+export function parsePayout(raw: string | null | undefined): PayoutSettings {
+  let o: Record<string, unknown> = {};
+  try {
+    const v = JSON.parse(raw || "{}");
+    if (v && typeof v === "object") o = v;
+  } catch {
+    return DEFAULT_PAYOUT;
+  }
+  const n = (v: unknown) => Number(v);
+  const dividend = n(o.dividend);
+  const reserve = n(o.reserve);
+  const partners = Math.round(n(o.partners));
+  return {
+    dividend: Number.isFinite(dividend) && dividend > 0 && dividend <= 100 ? Math.round(dividend * 100) / 100 : 0,
+    reserve: Number.isFinite(reserve) && reserve > 0 ? Math.min(Math.round(reserve), 1_000_000_000) : 0,
+    partners: Number.isFinite(partners) && partners >= 1 && partners <= 20 ? partners : 1,
+  };
+}
+
+/**
+ * Сколько выводим из прибыли периода: дивиденд — доля прибыли, заморозка — резерв (за месяц, на период — по дням),
+ * остальное делится поровну. Убыток — выводить нечего.
+ */
+export function payoutOf(profit: number, s: PayoutSettings, months = 1) {
+  const base = Math.max(profit, 0);
+  const dividend = Math.round((base * s.dividend) / 100);
+  const reserve = Math.min(Math.round(s.reserve * months), Math.max(base - dividend, 0));
+  const withdraw = base - dividend - reserve;
+  return { profit, dividend, reserve, withdraw, partners: s.partners, perPerson: Math.floor(withdraw / s.partners) };
+}
