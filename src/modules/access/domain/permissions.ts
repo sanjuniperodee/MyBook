@@ -15,6 +15,13 @@ export const systemRoles: Record<string, { name: string; scope: RoleScope; permi
     scope: "all",
     permissions: ["orders.view", "orders.edit", "orders.files", "clients.view", "clients.contacts", "gifts.manage"],
   },
+  // Отдел сервиса: купившие клиенты от предоплаты до получения книги — всё, что обещают тарифы v2 (личный менеджер,
+  // готовый PDF и заказ на Стандарте, редактор пишет за клиента на Премиуме, права на книгу и апсейл, заказ, доставка, отзыв).
+  service: {
+    name: "Отдел сервиса",
+    scope: "all",
+    permissions: ["deals.view", "deals.edit", "chats.view", "chats.send", "calls.view", "calls.make", "clients.view", "clients.edit", "clients.create", "clients.reveal", "orders.view", "orders.edit", "orders.files", "promo.give", "reviews.manage", "prices.discount_unlimited"],
+  },
   support: {
     name: "Поддержка",
     scope: "all",

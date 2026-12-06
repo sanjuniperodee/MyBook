@@ -36,7 +36,8 @@ describe("права и системные роли", () => {
   });
 
   it("роли в миграции совпадают с описанием в коде", () => {
-    const seeded = [...migration.matchAll(/INSERT INTO "crm_roles" \("key","name","scope","permissions"\) VALUES \('(\w+)','([^']+)','(\w+)',ARRAY\[([^\]]*)\]/g)];
+    // Роли заводят 0013 и следующие миграции (например, «Отдел сервиса» — 0128).
+    const seeded = [...(migration + "\n" + later).matchAll(/INSERT INTO "crm_roles" \("key","name","scope","permissions"\) VALUES \('(\w+)','([^']+)','(\w+)',ARRAY\[([^\]]*)\]/g)];
     expect(seeded.map((m) => m[1]).sort()).toEqual(Object.keys(systemRoles).sort());
     for (const [, key, name, scope, perms] of seeded) {
       const role = systemRoles[key];

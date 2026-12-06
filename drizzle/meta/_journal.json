@@ -897,6 +897,13 @@
       "when": 1796280270763,
       "tag": "0127_launch_tariffs_v2",
       "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1796549372868,
+      "tag": "0128_service_role",
+      "breakpoints": true
     }
   ]
 }
