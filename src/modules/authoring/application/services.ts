@@ -33,6 +33,7 @@ import {
 import type { FileStore, IdGenerator, ImageProcessor, OrdersLookup, ThemeCatalog } from "./ports";
 import type { LayoutUpgrade } from "./layout-rev2";
 import { photoVersion, rotateEditCW, type PhotoEdit } from "@/lib/photo-edit/doc";
+import { applyProofFixes, type ProofFix } from "@/lib/proofread/book";
 
 /**
  * Загрузка книги с проверкой доступа: чужая книга (для правки — и книга, которую сотруднику менять нельзя) — как будто её нет.
@@ -349,6 +350,38 @@ export class QuestionsService {
           this.uow.track(book);
         }
       }
+    });
+  }
+
+  /**
+   * Корректура сотрудника перед печатью (CRM → «Проверить текст» → «Исправить выбранные»): замены в ответах разом.
+   * Работает и в заказанной книге: правка меняет отпечаток книги, и согласие клиента с макетом перестаёт действовать —
+   * печать закрыта, пока клиент не согласует исправленную книгу (layoutApproval). Место, где текст уже другой, пропускается.
+   */
+  async staffFix(bookId: string, fixes: readonly ProofFix[]): Promise<{ applied: number; skipped: number }> {
+    return this.uow.run(async () => {
+      const book = await this.books.findById(bookId, { lock: true });
+      if (!book) throw new AuthoringError("bookNotFound");
+      let applied = 0;
+      let skipped = 0;
+      const byQuestion = new Map<string, ProofFix[]>();
+      for (const f of fixes) byQuestion.set(f.questionId, [...(byQuestion.get(f.questionId) ?? []), f]);
+      for (const [questionId, list] of byQuestion) {
+        const q = await this.questions.findInBook(book.id, questionId);
+        if (!q) {
+          skipped += list.length;
+          continue;
+        }
+        const r = applyProofFixes(q.answer, list);
+        applied += r.applied;
+        skipped += r.skipped;
+        if (!r.applied) continue;
+        q.edit({ answer: r.text });
+        await this.questions.save(q);
+        this.uow.track(q);
+      }
+      if (applied) await this.books.touch(book.id);
+      return { applied, skipped };
     });
   }
 

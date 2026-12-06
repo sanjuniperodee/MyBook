@@ -1,7 +1,6 @@
 import { getPlans } from "@/config/site";
 import { planLabel } from "@/modules/ordering/ui/labels";
 import { bookEntitlements } from "@/shared/domain/entitlements";
-import type { PlanId } from "@/config/site";
 import { locales, localizePath } from "@/i18n/config";
 import { STAGE_HINT_MAX, STAGE_TASK_DAYS_MAX, STAGE_TASK_TITLE_MAX } from "@/shared/domain/stageWork";
 import { container } from "@/server/container";
@@ -36,6 +35,13 @@ import { accessMessage, staffLogin } from "@/lib/crm/access-message";
 import { IdentityError } from "@/modules/identity/domain";
 import { isManualChannel, type ManualChannel } from "@/shared/domain/channels";
 import { admin } from "@/i18n/admin";
+import { misspelled } from "@/server/spell";
+import { clientOrderUrl } from "@/server/order-layout";
+import { bookSpellWords, proofreadBook, PROOF_ITEMS_MAX, type ProofItem, type ProofSection } from "@/lib/proofread/book";
+import { proofClientMessage } from "@/modules/authoring/domain";
+import { chapterTitle } from "@/lib/content/themes";
+import { hasOutline } from "@/lib/content/kinds";
+import { isLocale } from "@/i18n/config";
 
 export interface DealFormState {
   error?: string;
@@ -886,4 +892,129 @@ export async function assignEntitlementAction(id: string, bookId: string): Promi
   if (!r.ok) return r;
   await audit(staff, "entitlement.assign", "book_entitlement", e.id, { bookId, plan: e.plan });
   return { ok: true };
+}
+
+/**
+ * Корректура книги перед печатью (отдел сервиса): CRM → сделка → «Книги» → «Проверить текст». Проверка всей книги
+ * одной кнопкой, правки пачкой и сообщение клиенту со списком мест и PDF макета. Всё, что ушло клиенту, — в истории
+ * сделки: клиент видел список и макет и согласовал книгу сам.
+ */
+
+/** Книга клиента сделки, с которой сотрудник может работать. */
+async function loadDealBook(staff: Staff, dealId: string, bookId: string) {
+  const c = container();
+  const deal = await loadDeal(staff, dealId);
+  const book = await c.authoring.queries.book(uuid.parse(bookId));
+  if (!book || !deal.clientId || book.userId !== deal.clientId) throw new Error("Книга не найдена у клиента этой сделки");
+  return { deal, book };
+}
+
+/** Заказ книги уже в печати или дальше — текст не трогаем: файлы ушли в типографию. */
+const PRINTED_STATUSES = new Set(["in_production", "shipped", "delivered"]);
+
+async function sectionsOf(book: { id: string; theme: string; language: string }): Promise<ProofSection[]> {
+  const c = container();
+  const lang = isLocale(book.language) ? book.language : "ru";
+  const [questions, chapters] = await Promise.all([c.authoring.queries.questions(book.id), hasOutline(book.theme) ? c.authoring.queries.chapters(book.id) : []]);
+  const theme = hasOutline(book.theme) ? null : getTheme(book.theme, lang);
+  const chapterName = (key: string) => (theme ? chapterTitle(theme, key, lang) : (chapters.find((ch) => ch.key === key)?.title ?? ""));
+  return questions.map((q) => ({
+    id: q.id,
+    chapter: chapterName(q.chapter),
+    heading: (q.displayText || q.title || q.prompt || "").trim().slice(0, 80),
+    answer: q.answer,
+  }));
+}
+
+export interface ProofreadResult {
+  items: ProofItem[];
+  /** Больше PROOF_ITEMS_MAX — показаны первые. */
+  truncated: boolean;
+  checkedSections: number;
+  /** Заказ в печати — исправлять уже нельзя. */
+  locked: boolean;
+  language: string;
+}
+
+/** «Проверить текст»: все места книги, похожие на ошибки. */
+export async function proofreadBookAction(dealId: string, bookId: string): Promise<ProofreadResult> {
+  const staff = await assertStaff("deals.view");
+  const { book } = await loadDealBook(staff, dealId, bookId);
+  const lang = isLocale(book.language) ? book.language : "ru";
+  const sections = await sectionsOf(book);
+  const words = bookSpellWords(sections, lang);
+  const items = proofreadBook(sections, lang, words.length ? await misspelled(words) : {});
+  const order = await container().ordering.queries.lastOrderOfBook(book.id);
+  return {
+    items,
+    truncated: items.length >= PROOF_ITEMS_MAX,
+    checkedSections: sections.filter((s) => s.answer.trim()).length,
+    locked: !!order && PRINTED_STATUSES.has(order.status),
+    language: lang,
+  };
+}
+
+const fixSchema = z
+  .array(z.object({ questionId: uuid, start: z.number().int().min(0), end: z.number().int().min(0), found: z.string().max(200), replacement: z.string().max(200) }))
+  .min(1, "Не выбрано ни одной правки")
+  .max(PROOF_ITEMS_MAX);
+
+/** «Исправить выбранные»: правки разом. После правки согласие клиента с макетом не действует, пока он не согласует снова. */
+export async function applyProofFixesAction(dealId: string, bookId: string, raw: unknown): Promise<{ ok: boolean; message: string }> {
+  const staff = await assertStaff("deals.view", "orders.edit");
+  const { deal, book } = await loadDealBook(staff, dealId, bookId);
+  const parsed = fixSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Неверные правки" };
+  const c = container();
+  const order = await c.ordering.queries.lastOrderOfBook(book.id);
+  if (order && PRINTED_STATUSES.has(order.status)) return { ok: false, message: "Заказ уже в печати — текст книги не меняем" };
+  const r = await c.authoring.questions.staffFix(book.id, parsed.data);
+  if (r.applied) {
+    await audit(staff, "book.proofread_fix", "book", book.id, { applied: r.applied, skipped: r.skipped, deal: deal.number });
+    await c.sales.deals.note(deal, `Корректура книги «${book.title || "Без названия"}»: исправлено мест — ${r.applied}. Согласие клиента с макетом нужно получить заново`, staff.user.id, "system");
+  }
+  const skipped = r.skipped ? ` Пропущено ${r.skipped}: текст там уже другой — проверьте ещё раз.` : "";
+  return { ok: r.applied > 0, message: r.applied ? `Исправлено ${r.applied}.${skipped}` : `Ничего не исправлено.${skipped}` };
+}
+
+const sendSchema = z
+  .array(z.object({ chapter: z.string().max(200), heading: z.string().max(200), found: z.string().max(200), replacement: z.string().max(200).nullable(), before: z.string().max(200), after: z.string().max(200) }))
+  .max(PROOF_ITEMS_MAX);
+
+/**
+ * «Отправить клиенту»: в WhatsApp сделки — список мест и PDF макета книги. В истории сделки — запись: что отправлено,
+ * сколько мест, кем. Клиент дальше согласует макет сам (или пишет, что исправить).
+ */
+export async function sendProofToClientAction(dealId: string, bookId: string, raw: unknown): Promise<{ ok: boolean; message: string }> {
+  const staff = await assertStaff("deals.view", "chats.send");
+  const { deal, book } = await loadDealBook(staff, dealId, bookId);
+  const parsed = sendSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, message: "Неверный список" };
+  const c = container();
+  const card = await c.reporting.dealCard({ id: deal.id, clientId: deal.clientId, orderId: deal.orderId }, { calls: false, chats: true });
+  const conv = card.convs[0];
+  if (!conv) return { ok: false, message: "У сделки нет переписки WhatsApp — отправить некуда" };
+  const order = await c.ordering.queries.lastOrderOfBook(book.id);
+  const approveUrl = order && order.status !== "cancelled" ? clientOrderUrl({ id: order.id, user: { locale: book.language } }) : null;
+  let pdf: Buffer | null;
+  try {
+    pdf = await c.previews.preview(book.id);
+  } catch {
+    pdf = null;
+  }
+  if (!pdf) return { ok: false, message: "PDF макета не собрался — попробуйте через минуту" };
+  const text = proofClientMessage({ title: book.title, items: parsed.data, approveUrl });
+  const msg = await c.messaging.chats.send(conv.id, text, staff.user.id);
+  if ("error" in msg && msg.status === "error") return { ok: false, message: `Сообщение не ушло: ${msg.error ?? "ошибка канала"}` };
+  const name = `${book.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Книга"} — макет.pdf`;
+  const file = await c.messaging.sendUpload(conv.id, { data: new Uint8Array(pdf), name, mime: "application/pdf" }, "Макет книги — так она будет напечатана", staff.user.id);
+  if (file.status === "error") return { ok: false, message: `Список ушёл, а PDF — нет: ${"error" in file ? file.error : "ошибка канала"}` };
+  await audit(staff, "book.proofread_sent", "book", book.id, { items: parsed.data.length, deal: deal.number });
+  await c.sales.deals.note(
+    deal,
+    `Клиенту отправлены PDF макета книги «${book.title || "Без названия"}» и список возможных ошибок в тексте (${parsed.data.length}), ${staffLabel(staff.user)}. Книга печатается как в макете; за текст после согласования отвечает автор`,
+    staff.user.id,
+    "system",
+  );
+  return { ok: true, message: parsed.data.length ? `Отправлено: список из ${parsed.data.length} мест и PDF макета` : "Отправлено: PDF макета без замечаний" };
 }

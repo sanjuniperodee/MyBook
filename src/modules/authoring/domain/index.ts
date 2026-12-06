@@ -10,3 +10,4 @@ export * from "./readiness";
 export type * from "./repositories";
 export * from "./stats";
 export * from "./Entitlement";
+export * from "./proofMessage";

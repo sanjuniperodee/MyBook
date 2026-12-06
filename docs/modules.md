@@ -12,7 +12,7 @@
 |---|---|---:|---:|
 | [access](#access) | Access: сотрудники, роли и права, правила безопасности, журнал. | 16 / 879 | 53 |
 | [assistant](#assistant) | AI-помощник (Claude, ChatGPT, DeepSeek или свой OpenAI-совместимый сервер). | 27 / 2749 | 23 |
-| [authoring](#authoring) | Authoring: книги, вопросы, оглавление своей книги, фото, письма близких. | 43 / 8607 | 44 |
+| [authoring](#authoring) | Authoring: книги, вопросы, оглавление своей книги, фото, письма близких. | 44 / 8683 | 44 |
 | [automation](#automation) | Автоматизации (цифровая воронка CRM). | 17 / 2038 | 10 |
 | [boards](#boards) | Доски задач: доски отделов, личные и проектные, колонки с лимитами, карточки (задачи CRM) с исполнителями, метками, чек-листами, комментариями и вложениями, правила досок, календарь, личная iCal-ссылка и Google Календарь сотрудника. | 15 / 3218 | 12 |
 | [clients](#clients) | Клиенты CRM: профиль клиента, задачи и заметки менеджеров. | 10 / 1202 | 29 |
@@ -22,7 +22,7 @@
 | [messaging](#messaging) | Переписка: единый инбокс, бот-квалификатор, виджет на сайте. | 62 / 18203 | 139 |
 | [monitoring](#monitoring) | Наблюдаемость: пульс фоновых заданий (планировщик, сверки, сборка файлов для печати), сводка очередей «Фон и очереди» и уведомление руководителей о потоке в сбое. | 6 / 758 | 2 |
 | [notifications](#notifications) | Уведомления: автописьма, напоминания из CRM, отписка. | 10 / 707 | 6 |
-| [ordering](#ordering) | Заказы. Остальной код видит только его. | 50 / 6083 | 94 |
+| [ordering](#ordering) | Заказы. Остальной код видит только его. | 50 / 6083 | 95 |
 | [production](#production) | Производство: вёрстка PDF книги и сертификатов, предпросмотры полос и обложек, файлы для типографии, очередь сборки. В container — previews (BookPreviewService) и printFiles. | 44 / 5734 | 0 |
 | [referrals](#referrals) | Приглашения: код для друзей, награда за их заказы и покупки из чата. | 10 / 358 | 2 |
 | [reporting](#reporting) | Отчёты CRM — сторона чтения (CQRS): сводные выборки по нескольким контекстам для страниц (дашборд, аналитика, поиск, «Мой день»). Только чтение, без бизнес-правил: команды идут через модули контекстов. | 48 / 4708 | 60 |
@@ -59,7 +59,7 @@ Authoring: книги, вопросы, оглавление своей книг�
 - Фасад: `AuthoringModule` → `container().authoring`
 - Публичное: `books`, `questions`, `outline`, `photos`, `letters`, `ordering`, `layoutRev`, `queries`, `entitlements`, `tariffs`, `photoRepository`, `themes`, `designAi`, `photoFile`, `photoStream`, `photoViewFile`
 - Таблицы: `books`, `book_questions`, `book_chapters`, `photos`, `photo_edits`, `book_letters`, `design_ai_requests`, `design_ai_credits`, `design_ai_purchases`, `answer_files`, `answer_file_purchases`
-- Тесты (31): `authoring.test.ts`, `backend/api-v1-photo-editor.test.ts`, `backend/api-v1-web-book-pages.test.ts`, `backend/api-v1-web-orders.test.ts`, `backend/api-v1.test.ts`, `backend/foreign-access.test.ts`, `backend/server-adapters-access.test.ts`, `book-letters-dedication.test.ts`, `book-modes.integration.test.ts`, `book-modes.test.ts`, `book-stats-empty-chapters.test.ts`, `book-theme-switch.test.ts`, `chapter-opener-left.test.tsx`, `chapter-start.test.tsx`, `crm-modes.integration.test.ts`, `editor-book-content.test.ts`, `errors.test.ts`, `i18n.test.ts`, `inline-photo-placement.test.ts`, `layout-rev2-property.test.ts`, `layout-rev2.integration.test.ts`, `layout-rev2.test.ts`, `pages-photos.test.tsx`, `photo-crop.test.ts`, `photo-damage.test.ts`, `photo-edit.test.ts`, `photo-pages.test.ts`, `photo-rotate.test.ts`, `server-adapters.test.ts`, `tariffs-v2-stage2.test.ts`, `title-page.test.tsx`
+- Тесты (32): `authoring.test.ts`, `backend/api-v1-photo-editor.test.ts`, `backend/api-v1-web-book-pages.test.ts`, `backend/api-v1-web-orders.test.ts`, `backend/api-v1.test.ts`, `backend/foreign-access.test.ts`, `backend/server-adapters-access.test.ts`, `book-letters-dedication.test.ts`, `book-modes.integration.test.ts`, `book-modes.test.ts`, `book-stats-empty-chapters.test.ts`, `book-theme-switch.test.ts`, `chapter-opener-left.test.tsx`, `chapter-start.test.tsx`, `crm-modes.integration.test.ts`, `editor-book-content.test.ts`, `errors.test.ts`, `i18n.test.ts`, `inline-photo-placement.test.ts`, `layout-rev2-property.test.ts`, `layout-rev2.integration.test.ts`, `layout-rev2.test.ts`, `pages-photos.test.tsx`, `photo-crop.test.ts`, `photo-damage.test.ts`, `photo-edit.test.ts`, `photo-pages.test.ts`, `photo-rotate.test.ts`, `proofread-book.test.ts`, `server-adapters.test.ts`, `tariffs-v2-stage2.test.ts`, `title-page.test.tsx`
 
 ## automation
 

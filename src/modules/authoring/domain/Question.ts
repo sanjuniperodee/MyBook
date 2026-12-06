@@ -57,6 +57,10 @@ export class Question extends AggregateRoot<QuestionProps> {
   get chapter() {
     return this.props.chapter;
   }
+  /** Текст ответа (корректура книги в CRM читает и правит его целиком). */
+  get answer() {
+    return this.props.answer;
+  }
   get isCustom() {
     return this.props.key === CUSTOM_QUESTION;
   }
