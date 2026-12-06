@@ -237,14 +237,26 @@ export class DealsService {
 
   /**
    * Сменить тариф договорённости (пока по сделке нет заказа): сумма сделки сравнивается с прайсом нового тарифа (без
-   * тарифа у сделки «вручную» — с самым дорогим), сверх лимита — DiscountError. null — не сохранено (по сделке заказ).
+   * тарифа у сделки «вручную» — с самым дорогим), сверх лимита — DiscountError. amount — новая сумма договорённости вместе
+   * с тарифом (клиент перешёл на дорогой тариф и доплатил): проверяется она, бюджет меняется с записью в ленту.
+   * null — не сохранено (по сделке заказ).
    */
-  async changeAgreedPlan(dealId: string, plan: string | null, maxDiscountPercent: number | null): Promise<{ before: string | null; price: DealPrice | null } | null> {
-    const deal = (await this.load(dealId)).snapshot();
-    const before = await this.agreedPlans.get(deal.id);
-    const price = deal.orderId ? null : checkDealPrice(plan, deal.source, deal.amount, maxDiscountPercent, await this.copiesOf(deal.id));
-    if (!(await this.agreedPlans.set(deal.id, plan))) return null;
-    return { before, price };
+  async changeAgreedPlan(
+    dealId: string,
+    plan: string | null,
+    maxDiscountPercent: number | null,
+    amount?: { value: number; actorId: string | null },
+  ): Promise<{ before: string | null; amountBefore: number; price: DealPrice | null } | null> {
+    const deal = await this.load(dealId);
+    const s = deal.snapshot();
+    const before = await this.agreedPlans.get(s.id);
+    const price = s.orderId ? null : checkDealPrice(plan, s.source, amount?.value ?? s.amount, maxDiscountPercent, await this.copiesOf(s.id));
+    if (!(await this.agreedPlans.set(s.id, plan))) return null;
+    if (amount && amount.value !== s.amount) {
+      deal.changeAmount(amount.value, amount.actorId);
+      await this.deals.save(deal);
+    }
+    return { before, amountBefore: s.amount, price };
   }
 
   /** Экземпляров одной книги в договорённости сделки (тираж; по умолчанию 1). */

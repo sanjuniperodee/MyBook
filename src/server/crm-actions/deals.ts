@@ -184,29 +184,32 @@ export async function updateDealAction(_: DealFormState, form: FormData): Promis
 
 /**
  * Тариф договорённости. Клиент оформляет заказ по договорённости только на него. Пока по сделке нет заказа, тариф можно сменить;
- * пустое значение снимает фиксацию (клиент выберет тариф сам).
+ * пустое значение снимает фиксацию (клиент выберет тариф сам). amount — новая сумма договорённости вместе с тарифом (перешёл
+ * на дорогой тариф и доплатил): без неё сумма прежняя, и разница с прайсом считается скидкой, а доплата — переплатой.
  */
-export async function setDealAgreedPlanAction(dealId: string, plan: string | null): Promise<{ ok: boolean; message?: string }> {
+export async function setDealAgreedPlanAction(dealId: string, plan: string | null, amount?: number | null): Promise<{ ok: boolean; message?: string }> {
   const staff = await assertStaff("deals.edit");
   const deal = await loadDeal(staff, dealId);
   if (deal.orderId) return { ok: false, message: "По сделке уже оформлен заказ: тариф не изменить" };
   const value = plan || null;
   if (value && !getPlan(value)) return { ok: false, message: "Выберите тариф из списка" };
-  // Сумма сделки сравнивается с прайсом нового тарифа: дорогой тариф по старой цене — та же скидка (лимит).
+  if (amount != null && (!Number.isInteger(amount) || amount < 1 || amount > 10_000_000)) return { ok: false, message: "Проверьте сумму договорённости" };
+  // Сумма сделки (новая, если передана) сравнивается с прайсом нового тарифа: дорогой тариф по старой цене — та же скидка (лимит).
   const limit = await discountLimit(staff);
   let changed;
   try {
-    changed = await container().sales.deals.changeAgreedPlan(deal.id, value, limit);
+    changed = await container().sales.deals.changeAgreedPlan(deal.id, value, limit, amount != null ? { value: amount, actorId: staff.user.id } : undefined);
   } catch (err) {
     const message = staffActionError(err, DiscountError);
     if (message) return { ok: false, message };
     throw err;
   }
   if (!changed) return { ok: false, message: "Не удалось сохранить тариф" };
-  const { before } = changed;
+  const { before, amountBefore } = changed;
+  const repriced = amount != null && amount !== amountBefore;
   await container().sales.deals.note(deal, `Тариф договорённости: ${before ?? "не указан"} → ${value ?? "не указан"}`, staff.user.id, "system");
-  await audit(staff, "deal.plan", "deal", deal.id, { from: before, to: value });
-  if (before !== value) await auditDiscount(staff, { entity: "deal", id: deal.id }, changed.price, limit, "plan", { number: deal.number, from: before });
+  await audit(staff, "deal.plan", "deal", deal.id, repriced ? { from: before, to: value, amountFrom: amountBefore, amount } : { from: before, to: value });
+  if (before !== value || repriced) await auditDiscount(staff, { entity: "deal", id: deal.id }, changed.price, limit, "plan", { number: deal.number, from: before });
   return { ok: true };
 }
 

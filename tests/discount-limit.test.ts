@@ -96,7 +96,7 @@ describe("точки продажи: лимит сотрудника и журн
       deals: {
         findById: async (id: string) => (id === DEAL ? deal : null),
         edit: async (_id: string, patch: { amount: number; source: string }, _actor: string, limit: number | null) => (log.limits.push(limit), checkDealPrice("hardcover", patch.source, patch.amount, limit)),
-        changeAgreedPlan: async (_id: string, plan: string | null, limit: number | null) => (log.limits.push(limit), { before: "digital", price: checkDealPrice(plan, "manual", deal.amount, limit) }),
+        changeAgreedPlan: async (_id: string, plan: string | null, limit: number | null, amount?: { value: number }) => (log.limits.push(limit), { before: "digital", amountBefore: deal.amount, price: checkDealPrice(plan, "manual", amount?.value ?? deal.amount, limit) }),
         create: async (input: { source: string; amount: number; maxDiscountPercent: number | null; agreedPlan: string | null }) => (log.limits.push(input.maxDiscountPercent), log.plans.push(input.agreedPlan), checkDealPrice(input.agreedPlan, input.source, input.amount, input.maxDiscountPercent), { id: DEAL, number: 8, clientId: null }),
         note: async (_d: unknown, text: string) => void log.notes.push(text),
         absorbRequests: async () => [],
@@ -134,6 +134,16 @@ describe("точки продажи: лимит сотрудника и журн
     expect(await setDealAgreedPlanAction(DEAL, "hardcover")).toEqual({ ok: true });
     expect(log.notes).toEqual(["Тариф договорённости: digital → hardcover"]);
     expect(discounts()).toEqual([{ via: "plan", percent: 67, listPrice: 30_000, price: 9_900, plan: "hardcover", limit: null, number: 7, from: "digital" }]);
+  });
+
+  it("тариф договорённости с новой суммой: скидка считается от новой суммы, смена суммы — в журнале deal.plan, без скидки — без deal.discount", async () => {
+    signIn(lena);
+    deal.amount = 9_900;
+    expect(await setDealAgreedPlanAction(DEAL, "hardcover", 30_000)).toEqual({ ok: true });
+    expect(log.audit.find((a) => a.action === "deal.plan")?.details).toEqual({ from: "digital", to: "hardcover", amountFrom: 9_900, amount: 30_000 });
+    // Новая сумма — прайс тарифа: скидки нет, в журнал скидок не пишется.
+    expect(discounts()).toEqual([]);
+    expect(await setDealAgreedPlanAction(DEAL, "hardcover", 0)).toEqual({ ok: false, message: "Проверьте сумму договорённости" });
   });
 
   it("новая сделка «вручную»: без тарифа и с тарифом — любая цена, неизвестный тариф — отказ", async () => {

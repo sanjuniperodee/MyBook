@@ -622,8 +622,22 @@ describe("DealsService: лимит скидки (DiscountPolicy)", () => {
     expect(plans.get(d.id)).toBe("digital");
     // Снять тариф у сделки «вручную» — цена станет потолком любого тарифа: тоже сверх лимита.
     await expect(service.changeAgreedPlan(d.id, null, 15)).rejects.toMatchObject({ params: [15, 30_000, true] });
-    expect(await service.changeAgreedPlan(d.id, "hardcover", null)).toEqual({ before: "digital", price: { plan: "hardcover", listPrice: 30_000, planless: false, price: 9_900, percent: 67 } });
+    expect(await service.changeAgreedPlan(d.id, "hardcover", null)).toEqual({ before: "digital", amountBefore: 9_900, price: { plan: "hardcover", listPrice: 30_000, planless: false, price: 9_900, percent: 67 } });
     expect(plans.get(d.id)).toBe("hardcover");
+  });
+
+  it("тариф договорённости с новой суммой (перешёл на дорогой и доплатил): проверяется новая сумма, бюджет меняется с записью в ленту", async () => {
+    const { service, plans, deals } = setup();
+    const d = await service.create({ title: "Книга", source: "manual", clientId: "c1", amount: 9_900 });
+    plans.set(d.id, "digital");
+    // По старой сумме — сверх лимита, по новой (прайс тарифа) — без скидки.
+    expect(await service.changeAgreedPlan(d.id, "hardcover", 15, { value: 30_000, actorId: "m1" })).toEqual({ before: "digital", amountBefore: 9_900, price: { plan: "hardcover", listPrice: 30_000, planless: false, price: 30_000, percent: 0 } });
+    expect(plans.get(d.id)).toBe("hardcover");
+    expect(deals.rows.get(d.id)?.amount).toBe(30_000);
+    // Новая сумма сверх лимита — отказ, ни тариф, ни сумма не меняются.
+    await expect(service.changeAgreedPlan(d.id, "digital", 15, { value: 1_000, actorId: "m1" })).rejects.toMatchObject({ code: "discountOverLimit" });
+    expect(plans.get(d.id)).toBe("hardcover");
+    expect(deals.rows.get(d.id)?.amount).toBe(30_000);
   });
 
   it("новая сделка с формы: «вручную» с бюджетом ниже лимита не создаётся; внутренний вызов (без лимита в запросе) — не проверяется", async () => {

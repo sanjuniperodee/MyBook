@@ -244,6 +244,14 @@ export class Deal extends AggregateRoot<DealProps> {
     this.props.amount = amount;
   }
 
+  /** Сотрудник сменил бюджет отдельно от карточки (вместе с тарифом договорённости) — в ленту, как правка карточки. */
+  changeAmount(amount: number, actorId: string | null) {
+    const before = this.props.amount;
+    if (before === amount) return;
+    this.props.amount = amount;
+    this.note(`Бюджет: ${formatPrice(before)} → ${formatPrice(amount)}`, actorId);
+  }
+
   /**
    * Менеджер связался с клиентом (ответил в чате, позвонил, записал контакт) или нажал «Принять»: заявка из
    * «Неразобранного» принята и, если была ничья, — его. how — как именно, в ленту сделки.
