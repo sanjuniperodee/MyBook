@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { can, canSeeAssigned, canWork, staffViewer } from "@/server/access";
+import { can, canSeeAssigned, canSeeDeal, canWork, ForbiddenError, staffViewer, visiblePipelines, visibleStages } from "@/server/access";
 import { uuid } from "@/server/input";
 import { formatPrice } from "@/config/site";
 import { staffLabel } from "@/shared/domain/staff";
@@ -18,7 +18,9 @@ const params = z.record(z.string(), z.string().max(500));
 export const reads = {
   "deals.board": op(["deals.view"], z.object({ sp: params, view: z.enum(["board", "list"]), page: z.number().int().min(1).max(10_000), size: z.number().int().min(1).max(500) }), async ({ sp, view, page, size }, staff) => {
     const { listFields } = await import("@/modules/workspace");
-    const pipelines = await container().sales.queries.listPipelines();
+    // Воронки роли: «Отдел сервиса» видит только свои (оплаченные).
+    const pipelines = visiblePipelines(staff, await container().sales.queries.listPipelines());
+    if (!pipelines.length) throw new ForbiddenError();
     const pipeline = pipelines.find((x) => x.id === sp.p) ?? pipelines[0];
     const selectFields = (await listFields("deal")).filter((f) => f.type === "select");
     const viewer = staffViewer(staff);
@@ -43,11 +45,11 @@ export const reads = {
       import("@/modules/sales/domain"),
     ]);
     const deal = await container().reporting.dealById(id);
-    if (!deal || !canSeeAssigned(staff, deal.assigneeId)) return null;
+    if (!deal || !(await canSeeDeal(staff, deal))) return null;
     const batch = await container().sales.batch.of(deal.id);
     const [allStages, pipelines, admins, card] = await Promise.all([
-      container().sales.queries.listStages(),
-      container().sales.queries.listPipelines(),
+      container().sales.queries.listStages().then((l) => visibleStages(staff, l)),
+      container().sales.queries.listPipelines().then((l) => visiblePipelines(staff, l)),
       container().access.queries.allStaff(),
       container().reporting.dealCard(deal, { calls: can(staff, "calls.view"), chats: can(staff, "chats.view") }),
     ]);

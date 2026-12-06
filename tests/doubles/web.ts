@@ -71,7 +71,9 @@ const salesCaller = Role.restore("r-sales-caller", { name: "Менеджер с�
 const clientExporter = Role.restore("r-client-export", { name: "Менеджер с выгрузкой", scope: "own", permissions: ["clients.view", "clients.export", "clients.contacts"], key: null });
 /** Старший смены: все записи, заказы и команда (сверяет ручные оплаты), но не руководитель магазина. */
 const supervisor = Role.restore("r-supervisor", { name: "Старший смены", scope: "all", permissions: ["orders.view", "orders.edit", "team.manage"], key: null });
-const allRoles = [manager, orderViewer, printer, clientViewer, clientEditor, chatAgent, salesAgent, salesLead, salesHead, salesCaller, clientExporter, supervisor];
+/** Отдел сервиса: все записи, но только воронка оплаченных (p-paid). */
+const serviceDesk = Role.restore("r-service", { name: "Отдел сервиса", scope: "all", permissions: ["deals.view", "deals.edit"], key: null, pipelines: ["p-paid"] });
+const allRoles = [serviceDesk, manager, orderViewer, printer, clientViewer, clientEditor, chatAgent, salesAgent, salesLead, salesHead, salesCaller, clientExporter, supervisor];
 
 const roles: RoleRepository = {
   nextId: () => "r-new",
@@ -116,6 +118,8 @@ export const timur = person("timur", { role: "admin", crmRoleId: salesCaller.id,
 export const nadia = person("nadia", { role: "admin", crmRoleId: clientExporter.id });
 /** Старший смены (scope all, orders.edit + team.manage): сверяет оплаты, свою запись — нет. */
 export const sasha = person("sasha", { role: "admin", crmRoleId: supervisor.id });
+/** Отдел сервиса: видит и ведёт сделки только воронки оплаченных (p-paid). */
+export const sveta = person("sveta", { role: "admin", crmRoleId: serviceDesk.id });
 export const withTwoFactor = { totpEnabledAt: new Date(), totpSecret: "secret" };
 
 const sessions = new Map<string, User>();

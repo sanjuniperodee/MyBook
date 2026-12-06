@@ -68,6 +68,7 @@ export class WebCrmController {
         scope: context.scope,
         permissions: [...context.permissions],
         isOwner: context.isOwner,
+        pipelines: context.pipelines ? [...context.pipelines] : null,
       },
       gate,
     };

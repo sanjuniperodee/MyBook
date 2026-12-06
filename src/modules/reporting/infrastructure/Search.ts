@@ -3,7 +3,7 @@ import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { books, crmConversations, crmDeals, crmStages, orders, users } from "@/shared/infrastructure/db/schema";
 import { executor } from "@/shared/infrastructure/database";
 import { visibleTo, type Viewer } from "./MyDay";
-import { ownClientBooks, ownClientOrders } from "./conditions";
+import { inPipelines, ownClientBooks, ownClientOrders } from "./conditions";
 import { extraPhoneMatch, phoneMatch, tagMatch } from "./phoneSearch";
 
 /** Поиск по CRM: заказы, клиенты, книги, сделки, переписка — с учётом видимости «только свои». */
@@ -68,6 +68,7 @@ export async function search(term: string, viewer: Viewer, sections: { orders: b
                 num && term.length < 8 ? eq(crmDeals.number, num) : undefined,
               ),
               visibleTo(viewer, crmDeals.assigneeId),
+              inPipelines(viewer, crmDeals.stageId),
             ),
           )
           .orderBy(desc(crmDeals.updatedAt))

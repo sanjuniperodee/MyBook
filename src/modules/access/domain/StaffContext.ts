@@ -19,7 +19,14 @@ export class StaffContext {
     readonly permissions: ReadonlySet<Permission>,
     readonly isOwner: boolean,
     private readonly login: LoginFormat,
+    /** Воронки, сделки которых сотрудник видит; null — все. */
+    readonly pipelines: readonly string[] | null = null,
   ) {}
+
+  /** Сделки воронки видны сотруднику: у роли нет ограничения по воронкам или воронка в её списке. */
+  seesPipeline(pipelineId: string | null | undefined) {
+    return this.pipelines === null || (!!pipelineId && this.pipelines.includes(pipelineId));
+  }
 
   can(...perms: Permission[]) {
     return perms.every((p) => this.permissions.has(p));

@@ -138,11 +138,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Контекст 5A-1 — все 45 маршрутов) > веб-CRM (3 маршрута), включая redirect, notFound и не-сотрудника, совпадают байт в байт 1`] = `
 {
-  "body": "{"staff":{"roleName":"Руководитель","roleKey":"owner","scope":"all","permissions":["deals.view","deals.edit","deals.delete","prices.discount_unlimited","orders.reprice_paid","chats.view","chats.send","catalog.manage","calls.view","calls.make","calls.recordings","clients.view","clients.edit","clients.create","clients.contacts","clients.reveal","clients.export","orders.view","orders.edit","orders.files","orders.payment_void","tasks.all","boards.manage","promo.manage","promo.give","gifts.manage","reviews.manage","analytics.view","finance.view","finance.manage","team.manage","settings.manage","audit.view"],"isOwner":true},"gate":null}",
+  "body": "{"staff":{"roleName":"Руководитель","roleKey":"owner","scope":"all","permissions":["deals.view","deals.edit","deals.delete","prices.discount_unlimited","orders.reprice_paid","chats.view","chats.send","catalog.manage","calls.view","calls.make","calls.recordings","clients.view","clients.edit","clients.create","clients.contacts","clients.reveal","clients.export","orders.view","orders.edit","orders.files","orders.payment_void","tasks.all","boards.manage","promo.manage","promo.give","gifts.manage","reviews.manage","analytics.view","finance.view","finance.manage","team.manage","settings.manage","audit.view"],"isOwner":true,"pipelines":null},"gate":null}",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""1jLWjbqXtcDNg6dFmlDWvHR4Gac"",
+    "etag": ""VwTcHmD8h2GPTT3Ky3BvhV-2gbc"",
   },
   "request": "GET /api/v1/web/crm/staff",
   "status": 200,
@@ -154,7 +154,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""1jLWjbqXtcDNg6dFmlDWvHR4Gac"",
+    "etag": ""VwTcHmD8h2GPTT3Ky3BvhV-2gbc"",
   },
   "request": "GET /api/v1/web/crm/staff",
   "status": 304,

@@ -16,7 +16,7 @@ import { redirect } from "@/shared/infrastructure/http/request";
 import { z } from "zod";
 import { aiFlagValue, isAiCrmFlag, parseStaffChatNames } from "@/shared/domain/aiCrm";
 import { uuid } from "@/server/input";
-import { assertStaff, assertWorkable, audit, can, canAssignOthers, canSeeAssigned, ForbiddenError, type Staff } from "@/server/access";
+import { assertStaff, assertWorkable, audit, can, canAssignOthers, canSeeAssigned, ForbiddenError, seesStage, type Staff } from "@/server/access";
 import { notify, staffNotifier } from "@/modules/workspace";
 import { staffLabel } from "@/shared/domain/staff";
 import { normalizePhone } from "@/shared/domain/phone";
@@ -78,6 +78,8 @@ async function loadDeal(staff: Staff, id: string) {
   const deal = await container().sales.deals.findById(uuid.parse(id));
   if (!deal) throw new Error("Сделка не найдена");
   assertWorkable(staff, deal.assigneeId);
+  // Воронки роли: сделка чужой воронки — как будто её нет.
+  if (!(await seesStage(staff, deal.stageId))) throw new ForbiddenError();
   return deal;
 }
 
@@ -111,6 +113,8 @@ export async function createDealAction(_: DealFormState, form: FormData): Promis
   let assigneeId = d.assigneeId || staff.user.id;
   if (assigneeId !== staff.user.id && !canAssignOthers(staff)) assigneeId = staff.user.id;
   // Сделка «вручную» или с тарифом договорённости и бюджетом — договорённость: клиент купит по этой цене (лимит скидки).
+  // Воронки роли: новая сделка — только на этап своей воронки (без этапа сделка встаёт в первую воронку — её роль может не видеть).
+  if (staff.context.pipelines && !(await seesStage(staff, d.stageId || null))) return { error: "Выберите этап своей воронки" };
   const limit = await discountLimit(staff);
   let deal;
   try {
@@ -289,7 +293,7 @@ export async function moveDealAction(dealId: string, stageId: string, lostReason
   return refusable(async () => {
     const deal = await loadDeal(staff, dealId);
     const stage = await container().sales.deals.stage(uuid.parse(stageId));
-    if (!stage) return { ok: false, message: "Этап не найден" };
+    if (!stage || !(await seesStage(staff, stage.id))) return { ok: false, message: "Этап не найден" };
     if (stage.kind === "lost" && !lostReason?.trim()) return { ok: false, message: "Укажите причину отказа" };
     // Неразобранную заявку бросили на её же этап — это «Принять»: move() на том же этапе ничего не меняет.
     if (deal.unsorted && stage.id === deal.stageId) {
@@ -565,7 +569,7 @@ export async function bulkDealsAction(ids: string[], input: z.input<typeof bulkS
   if (req.op === "assign" && req.userId !== staff.user.id && !canAssignOthers(staff)) return refuse(new ForbiddenError().message);
   if (req.op === "stage") {
     const stage = await container().sales.deals.stage(req.stageId);
-    if (!stage) return refuse("Этап не найден");
+    if (!stage || !(await seesStage(staff, stage.id))) return refuse("Этап не найден");
     if (stage.kind === "lost" && !req.reason) return refuse("Укажите причину отказа");
   }
   // Новый ответственный — действующий сотрудник (как у одиночного назначения), проверяем один раз на всю пачку.
@@ -577,7 +581,7 @@ export async function bulkDealsAction(ids: string[], input: z.input<typeof bulkS
   const deals = new Map((await container().sales.deals.findByIds(list)).map((d) => [d.id, d]));
   for (const id of list) {
     const deal = deals.get(id);
-    if (!deal || (staff.scope !== "all" && deal.assigneeId !== staff.user.id)) {
+    if (!deal || (staff.scope !== "all" && deal.assigneeId !== staff.user.id) || !(await seesStage(staff, deal.stageId))) {
       skipped++;
       continue;
     }

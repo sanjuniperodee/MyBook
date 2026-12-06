@@ -13,6 +13,8 @@ export const crmRoles = pgTable("crm_roles", {
   permissions: text("permissions").array().notNull().default(sql`'{}'::text[]`),
   /** all — видит все сделки/клиентов/чаты; own — только где он ответственный (и неразобранное). */
   scope: text("scope", { enum: ["all", "own"] }).notNull().default("all"),
+  /** Воронки, сделки которых роль видит (id crm_pipelines); null — все воронки. */
+  pipelines: text("pipelines").array(),
   ...timestamps,
 });
 

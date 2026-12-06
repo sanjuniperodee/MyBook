@@ -10,7 +10,7 @@
 
 | Модуль | Что делает | Файлов / строк | Вызовов `container()` |
 |---|---|---:|---:|
-| [access](#access) | Access: сотрудники, роли и права, правила безопасности, журнал. | 16 / 859 | 53 |
+| [access](#access) | Access: сотрудники, роли и права, правила безопасности, журнал. | 16 / 879 | 53 |
 | [assistant](#assistant) | AI-помощник (Claude, ChatGPT, DeepSeek или свой OpenAI-совместимый сервер). | 27 / 2749 | 23 |
 | [authoring](#authoring) | Authoring: книги, вопросы, оглавление своей книги, фото, письма близких. | 43 / 8607 | 44 |
 | [automation](#automation) | Автоматизации (цифровая воронка CRM). | 17 / 2038 | 10 |
@@ -25,8 +25,8 @@
 | [ordering](#ordering) | Заказы. Остальной код видит только его. | 50 / 6083 | 94 |
 | [production](#production) | Производство: вёрстка PDF книги и сертификатов, предпросмотры полос и обложек, файлы для типографии, очередь сборки. В container — previews (BookPreviewService) и printFiles. | 44 / 5734 | 0 |
 | [referrals](#referrals) | Приглашения: код для друзей, награда за их заказы и покупки из чата. | 10 / 358 | 2 |
-| [reporting](#reporting) | Отчёты CRM — сторона чтения (CQRS): сводные выборки по нескольким контекстам для страниц (дашборд, аналитика, поиск, «Мой день»). Только чтение, без бизнес-правил: команды идут через модули контекстов. | 48 / 4692 | 60 |
-| [sales](#sales) | Продажи: сделки, воронки, этапы, дубли, воронка по действиям на сайте. | 35 / 3752 | 122 |
+| [reporting](#reporting) | Отчёты CRM — сторона чтения (CQRS): сводные выборки по нескольким контекстам для страниц (дашборд, аналитика, поиск, «Мой день»). Только чтение, без бизнес-правил: команды идут через модули контекстов. | 48 / 4708 | 60 |
+| [sales](#sales) | Продажи: сделки, воронки, этапы, дубли, воронка по действиям на сайте. | 35 / 3752 | 125 |
 | [support](#support) | Обращения: проблемы и просьбы с формы /support, расшифровка голосовых, статусы, уведомление и закрытие по выкатке. | 7 / 748 | 14 |
 | [telephony](#telephony) | Телефония: журнал звонков из АТС, звонки из CRM, веб-телефон, записи, звонки WhatsApp. | 14 / 1171 | 28 |
 | [workspace](#workspace) | Рабочее пространство CRM: свои поля, шаблоны ответов, уведомления и push сотрудников. | 23 / 1670 | 17 |
@@ -39,7 +39,7 @@ Access: сотрудники, роли и права, правила безоп�
 - Фасад: `AccessModule` → `container().access`
 - Публичное: `resolver`, `team`, `roles`, `security`, `audit`, `queries`, `shifts`
 - Таблицы: `crm_roles`, `crm_audit`
-- Тесты (8): `access-audit.test.ts`, `backend/api-v1-crm-bot-kp-security.test.ts`, `backend/server-adapters-actions.test.ts`, `crm-v4.test.ts`, `crm.test.ts`, `errors.test.ts`, `identity-access.test.ts`, `workspace-ports.test.ts`
+- Тесты (9): `access-audit.test.ts`, `backend/api-v1-crm-bot-kp-security.test.ts`, `backend/server-adapters-actions.test.ts`, `crm-v4.test.ts`, `crm.test.ts`, `errors.test.ts`, `identity-access.test.ts`, `role-pipelines.test.ts`, `workspace-ports.test.ts`
 
 ## assistant
 
@@ -228,4 +228,4 @@ Identity: учётные записи, вход, пароли, второй фа
 - Фасад: `WorkspaceModule` → `container().workspace`
 - Публичное: `fields`, `templates`, `personalTemplates`, `inbox`, `pinnedChats`, `financeResolutions`, `expenses`, `settings`, `notifier`, `live`, `fieldsReader`, `schedule`
 - Таблицы: `crm_notifications`, `crm_templates`, `crm_fields`, `crm_mobile_devices`, `crm_ios_devices`, `crm_pinned_chats`, `crm_push_subscriptions`, `crm_settings`, `finance_issue_resolutions`, `finance_expenses`
-- Тесты (31): `ai-stages.test.ts`, `apns.test.ts`, `auto-shift.test.ts`, `backend/api-v1-crm-bot-kp-security.test.ts`, `backend/api-v1-crm-finance.test.ts`, `backend/api-v1-crm.test.ts`, `chat-mark-read.test.ts`, `client-ai-limits.test.ts`, `client-push-events.test.ts`, `deal-lifecycle.test.ts`, `deal-merge.test.ts`, `design-ai-stats.integration.test.ts`, `discount-limit.test.ts`, `fcm.test.ts`, `invoice-crm-actions.test.ts`, `ios-app.test.ts`, `ios-sign.test.ts`, `kaspi-shared-session.test.ts`, `lead-grab.test.ts`, `marketing-whatsapp.test.ts`, `notify-prefs.test.ts`, `notify-thread.test.ts`, `notify.integration.test.ts`, `payments-settings.integration.test.ts`, `photo-limit.test.ts`, `sales-guards.test.ts`, `scheduler.test.ts`, `seller-details.test.ts`, `settings-actions.test.ts`, `stage-order.test.ts`, `workspace.test.ts`
+- Тесты (32): `ai-stages.test.ts`, `apns.test.ts`, `auto-shift.test.ts`, `backend/api-v1-crm-bot-kp-security.test.ts`, `backend/api-v1-crm-finance.test.ts`, `backend/api-v1-crm.test.ts`, `chat-mark-read.test.ts`, `client-ai-limits.test.ts`, `client-push-events.test.ts`, `deal-lifecycle.test.ts`, `deal-merge.test.ts`, `design-ai-stats.integration.test.ts`, `discount-limit.test.ts`, `fcm.test.ts`, `invoice-crm-actions.test.ts`, `ios-app.test.ts`, `ios-sign.test.ts`, `kaspi-shared-session.test.ts`, `lead-grab.test.ts`, `marketing-whatsapp.test.ts`, `notify-prefs.test.ts`, `notify-thread.test.ts`, `notify.integration.test.ts`, `payments-settings.integration.test.ts`, `photo-limit.test.ts`, `role-pipelines.test.ts`, `sales-guards.test.ts`, `scheduler.test.ts`, `seller-details.test.ts`, `settings-actions.test.ts`, `stage-order.test.ts`, `workspace.test.ts`

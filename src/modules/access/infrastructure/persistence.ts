@@ -8,7 +8,7 @@ import type { Permission } from "@/shared/domain/permissions";
 import { Role, StaffMember, type RoleRepository, type StaffRepository } from "../domain";
 import type { AuditLog, RequestOrigin } from "../application/ports";
 
-const roleToDomain = (r: typeof crmRoles.$inferSelect) => Role.restore(r.id, { name: r.name, scope: r.scope, permissions: r.permissions as Permission[], key: r.key });
+const roleToDomain = (r: typeof crmRoles.$inferSelect) => Role.restore(r.id, { name: r.name, scope: r.scope, permissions: r.permissions as Permission[], key: r.key, pipelines: r.pipelines ?? null });
 
 export class DrizzleRoleRepository implements RoleRepository {
   nextId() {
@@ -29,11 +29,11 @@ export class DrizzleRoleRepository implements RoleRepository {
   }
   async add(role: Role) {
     const s = role.snapshot();
-    await executor().insert(crmRoles).values({ id: role.id, name: s.name, scope: s.scope, permissions: [...s.permissions], key: s.key });
+    await executor().insert(crmRoles).values({ id: role.id, name: s.name, scope: s.scope, permissions: [...s.permissions], key: s.key, pipelines: s.pipelines ?? null });
   }
   async save(role: Role) {
     const s = role.snapshot();
-    await executor().update(crmRoles).set({ name: s.name, scope: s.scope, permissions: [...s.permissions] }).where(eq(crmRoles.id, role.id));
+    await executor().update(crmRoles).set({ name: s.name, scope: s.scope, permissions: [...s.permissions], pipelines: s.pipelines ?? null }).where(eq(crmRoles.id, role.id));
   }
   async remove(roleId: string) {
     await executor().delete(crmRoles).where(eq(crmRoles.id, roleId));

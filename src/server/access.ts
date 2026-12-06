@@ -55,7 +55,7 @@ export async function localStaffAccess(user: User): Promise<StaffAccessDto> {
   const ctx = await resolver.resolve(account(user));
   if (!ctx) return { staff: null, gate: null };
   const gate = await resolver.gate(account(user), await trustedClientIp());
-  return { staff: { roleName: ctx.roleName, roleKey: ctx.roleKey, scope: ctx.scope, permissions: [...ctx.permissions], isOwner: ctx.isOwner }, gate };
+  return { staff: { roleName: ctx.roleName, roleKey: ctx.roleKey, scope: ctx.scope, permissions: [...ctx.permissions], isOwner: ctx.isOwner, pipelines: ctx.pipelines ? [...ctx.pipelines] : null }, gate };
 }
 
 const access = cache(async () => {
@@ -66,7 +66,7 @@ const access = cache(async () => {
   const dto = await crmStaffAccess(() => localStaffAccess(user));
   if (!dto.staff) return null;
   const s = dto.staff;
-  const context = new StaffContext(user.id, s.roleName, s.roleKey, s.scope, new Set(s.permissions as Permission[]), s.isOwner, { isPhoneEmail });
+  const context = new StaffContext(user.id, s.roleName, s.roleKey, s.scope, new Set(s.permissions as Permission[]), s.isOwner, { isPhoneEmail }, s.pipelines ?? null);
   const staff: Staff = { user, roleName: s.roleName, roleKey: s.roleKey, scope: s.scope, permissions: context.permissions, isOwner: s.isOwner, context };
   return { staff, gate: dto.gate as StaffGate };
 });
@@ -133,7 +133,7 @@ export function canSeeAssigned(staff: Staff, assigneeId: string | null | undefin
 
 /** Кто смотрит отчёт (для выборок reporting): id и видит ли чужие записи. */
 export function staffViewer(staff: Staff) {
-  return { userId: staff.user.id, seesAll: staff.scope === "all" };
+  return { userId: staff.user.id, seesAll: staff.scope === "all", pipelines: staff.context.pipelines };
 }
 
 /**
@@ -167,6 +167,31 @@ export async function canSeeBook(staff: Staff, bookId: string) {
 
 export function canAssignOthers(staff: Staff) {
   return staff.context.canAssignOthers;
+}
+
+/**
+ * Воронки роли (например, «Отдел сервиса» — только оплаченные): списки воронок и этапов, которые сотрудник видит. Без
+ * ограничения — как есть.
+ */
+export function visiblePipelines<T extends { id: string }>(staff: Staff, list: readonly T[]): T[] {
+  return list.filter((p) => staff.context.seesPipeline(p.id));
+}
+export function visibleStages<T extends { pipelineId: string }>(staff: Staff, list: readonly T[]): T[] {
+  return list.filter((s) => staff.context.seesPipeline(s.pipelineId));
+}
+
+/** Этап — в воронке, которую сотрудник видит (сделка на нём видна, на него можно перевести или создать сделку). */
+export async function seesStage(staff: Staff, stageId: string | null | undefined) {
+  if (!staff.context.pipelines) return true;
+  if (!stageId) return false;
+  const { container } = await loadContainer();
+  const stage = (await container().sales.queries.listStages()).find((s) => s.id === stageId);
+  return staff.context.seesPipeline(stage?.pipelineId);
+}
+
+/** Сделка видна: «только свои» — своя или неразобранная, и она в воронке роли. */
+export async function canSeeDeal(staff: Staff, deal: { assigneeId: string | null; stageId: string }) {
+  return canSeeAssigned(staff, deal.assigneeId) && (await seesStage(staff, deal.stageId));
 }
 
 /** Чужая запись у роли «только свои» — как будто её нет. */

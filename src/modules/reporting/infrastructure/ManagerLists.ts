@@ -5,7 +5,7 @@ import { crmDealsClientId, crmDealsId } from "@/shared/infrastructure/db/refs";
 import { executor } from "@/shared/infrastructure/database";
 import { progressCols, readySql } from "@/shared/infrastructure/db/bookProgress";
 import { MANAGER_LIST_KEYS, PAID_STALLED_DAYS, PAY_TALK_PATTERN, PAY_TALK_QUIET_HOURS, TALKING_HOURS, type ManagerListKey } from "../ui/managerLists";
-import { visibleTo, type Viewer } from "./conditions";
+import { inPipelines, visibleTo, type Viewer } from "./conditions";
 
 /** Принято денег по сделке (возвраты вычтены). */
 const paid = sql`coalesce((select sum(case when p.kind = 'refund' then -p.amount else p.amount end) from crm_payments p where p.deal_id = ${crmDealsId}), 0)`;
@@ -46,7 +46,7 @@ export function managerListWhere(key: ManagerListKey): SQL {
 
 /** Сколько сделок в каждом списке — для «Моего дня»; видимость — как у сделок («только свои» — свои и ничьи). */
 export async function managerListCounts(viewer: Viewer): Promise<Record<ManagerListKey, number>> {
-  const scope = visibleTo(viewer, crmDeals.assigneeId);
+  const scope = and(visibleTo(viewer, crmDeals.assigneeId), inPipelines(viewer, crmDeals.stageId));
   const [row] = await executor()
     .select(Object.fromEntries(MANAGER_LIST_KEYS.map((k) => [k, sql<number>`(count(*) filter (where ${managerListWhere(k)}))::int`])) as Record<ManagerListKey, SQL<number>>)
     .from(crmDeals)

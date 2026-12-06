@@ -1,6 +1,6 @@
 import "server-only";
 import { container } from "@/server/container";
-import { can, canSeeAssigned, canWork, contactView, type Staff } from "@/server/access";
+import { can, canSeeAssigned, canWork, contactView, type Staff, canSeeDeal } from "@/server/access";
 import { staffLabel } from "@/shared/domain/staff";
 import { formatPhone } from "@/shared/domain/phone";
 import { formatPrice } from "@/config/site";
@@ -22,7 +22,7 @@ export async function loadTaskDetail(staff: Staff, id: string) {
   const c = container();
   const [deal, admins, provider] = await Promise.all([t.dealId ? c.reporting.dealById(t.dealId) : null, c.access.queries.allStaff(), can(staff, "calls.make") ? c.telephony.phone.currentProvider() : null]);
   const names = new Map(admins.map((a) => [a.id, staffLabel(a)]));
-  const dealVisible = !!deal && can(staff, "deals.view") && canSeeAssigned(staff, deal.assigneeId);
+  const dealVisible = !!deal && can(staff, "deals.view") && (await canSeeDeal(staff, deal));
   const card = dealVisible ? await c.reporting.dealCard(deal!, { calls: false, chats: can(staff, "chats.view") }) : null;
   const stage = dealVisible ? ((await c.sales.queries.listStages()).find((x) => x.id === deal!.stageId) ?? null) : null;
   const clientId = t.clientId ?? deal?.clientId ?? null;

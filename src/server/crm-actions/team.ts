@@ -102,7 +102,16 @@ export async function saveRoleAction(_: TeamState, form: FormData): Promise<Team
     })
     .safeParse({ id: form.get("id") ?? "", name: form.get("name"), scope: form.get("scope") });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const r = await run(() => container().access.roles.save(staff.context, staff.user.crmRoleId, { id: parsed.data.id || undefined, name: parsed.data.name, scope: parsed.data.scope, permissions: form.getAll("permissions").map(String) }));
+  // Воронки роли: «все» — null; «выбранные» — только существующие воронки, хотя бы одна. Формы без поля — не меняем.
+  let pipelines: string[] | null | undefined;
+  const mode = form.get("pipelinesMode");
+  if (mode === "all") pipelines = null;
+  else if (mode === "some") {
+    const known = new Set((await container().sales.queries.listPipelines()).map((p) => p.id));
+    pipelines = [...new Set(form.getAll("pipelines").map(String))].filter((id) => known.has(id));
+    if (!pipelines.length) return { error: "Отметьте хотя бы одну воронку или выберите «Все воронки»" };
+  }
+  const r = await run(() => container().access.roles.save(staff.context, staff.user.crmRoleId, { id: parsed.data.id || undefined, name: parsed.data.name, scope: parsed.data.scope, permissions: form.getAll("permissions").map(String), pipelines }));
   if (!r.ok) return { error: r.error };
   return { ok: "Роль сохранена" };
 }

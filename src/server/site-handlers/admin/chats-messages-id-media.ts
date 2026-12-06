@@ -1,5 +1,5 @@
 import { api, apiStaff, HttpError } from "@/server/api";
-import { canSeeAssigned, ForbiddenError } from "@/server/access";
+import { canSeeAssigned, ForbiddenError, canSeeDeal } from "@/server/access";
 import { container } from "@/server/container";
 import { idParams } from "@/server/input";
 import { GowaError, MediaUnavailableError } from "@/modules/messaging";
@@ -22,7 +22,7 @@ export const GET = fileRoute("wa-media", api(async (req, { params }: { params: P
   const { assigneeId, dealId } = attachment.conversation;
   if (!canSeeAssigned(staff, assigneeId)) {
     const deal = dealId ? await container().sales.deals.findById(dealId) : null;
-    if (!deal || !canSeeAssigned(staff, deal.assigneeId)) throw new ForbiddenError();
+    if (!deal || !(await canSeeDeal(staff, deal))) throw new ForbiddenError();
   }
   const range = req.headers.get("range");
   let file;

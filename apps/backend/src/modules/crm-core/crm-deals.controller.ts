@@ -40,6 +40,14 @@ export class CrmDealsController {
     return { staff, token, ip: clientIp(req, this.config.edgeIpSecret), locale };
   }
 
+  /** Сделка видна сотруднику: «только свои» — своя или неразобранная, и она в воронке роли (как canSeeDeal на сайте). */
+  private async seesDeal(staff: StaffMember, deal: { assigneeId: string | null; stageId: string }) {
+    if (!staff.context.canSee(deal.assigneeId)) return false;
+    if (!staff.context.pipelines) return true;
+    const stage = (await this.deals.listStages()).find((s) => s.id === deal.stageId);
+    return staff.context.seesPipeline(stage?.pipelineId);
+  }
+
   private async findDealOrThrow(dealId: string) {
     const deal = await this.deals.findDeal(dealId);
     if (!deal) throw new ApiError(404, "notFound");
@@ -51,7 +59,7 @@ export class CrmDealsController {
   async dealForm(@CurrentStaff() staff: StaffMember, @Input() input: Parsed<"crmDealForm">): Promise<Output<"crmDealForm">> {
     const deal = await this.findDealOrThrow(input.dealId);
     // Чужую сделку роли «только свои» не показываем, как и на сайте.
-    if (!staff.context.canSee(deal.assigneeId)) throw new ApiError(404, "notFound");
+    if (!(await this.seesDeal(staff, deal))) throw new ApiError(404, "notFound");
     const [defs, plan, gifts, maxDiscount] = await Promise.all([
       this.deals.listFields("deal"),
       this.deals.agreedPlan(deal.id),
@@ -169,13 +177,16 @@ export class CrmDealsController {
   @Permissions("deals.view")
   async dealExtras(@CurrentStaff() staff: StaffMember, @Input() input: Parsed<"crmDealExtras">): Promise<Output<"crmDealExtras">> {
     const deal = await this.deals.dealById(input.dealId);
-    if (!deal || !staff.context.canSee(deal.assigneeId)) throw new ApiError(404, "notFound");
-    const [duplicates, suggestedId, pipelines, stages] = await Promise.all([
+    if (!deal || !(await this.seesDeal(staff, deal))) throw new ApiError(404, "notFound");
+    const [duplicates, suggestedId, allPipelines, allStages] = await Promise.all([
       this.deals.duplicates(deal),
       !deal.clientId && deal.contactPhone ? this.deals.findClientByPhone(deal.contactPhone) : null,
       this.deals.listPipelines(),
       this.deals.listStages(),
     ]);
+    // Воронки роли: перевести сделку можно только на этапы своих воронок.
+    const pipelines = allPipelines.filter((p) => staff.context.seesPipeline(p.id));
+    const stages = allStages.filter((s) => staff.context.seesPipeline(s.pipelineId));
     const suggested = suggestedId ? await this.deals.clientBrief(suggestedId) : null;
     const works = staff.context.canWork(deal.assigneeId);
     return {

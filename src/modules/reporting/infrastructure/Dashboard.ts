@@ -5,7 +5,7 @@ import { executor } from "@/shared/infrastructure/database";
 import { progressCols, textStepSql } from "@/shared/infrastructure/db/bookProgress";
 import { storeTimeZone } from "@/shared/domain/time";
 import { iso, localDay } from "./time";
-import { ownClientOrders, type Viewer } from "./conditions";
+import { inPipelines, ownClientOrders, type Viewer } from "./conditions";
 
 /**
  * Обзор магазина за период: выручка по дням, сравнение с прошлым периодом, воронка когорты, дедлайны, внимание. Задачи
@@ -71,6 +71,7 @@ export async function dashboard(period: number | { from: Date; to: Date; prev: {
         and (d.custom_fields->>'event_date') <= ${iso(localDay(14))}
         -- Роль «только свои» — свои сделки и неразобранные (как список сделок), без чужих клиентов и денег.
         ${viewer.seesAll ? sql`` : sql`and (d.assignee_id is null or d.assignee_id = ${viewer.userId})`}
+        ${viewer.pipelines ? sql`and ${inPipelines(viewer, sql`d.stage_id`)}` : sql``}
       order by due limit 8`),
     db
       .select()

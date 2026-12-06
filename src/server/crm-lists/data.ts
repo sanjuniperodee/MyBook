@@ -1,7 +1,7 @@
 import "server-only";
 import { admin } from "@/i18n/admin";
 import { container } from "@/server/container";
-import { assertVisible, can, canWork, contactView, staffViewer, type Staff } from "@/server/access";
+import { assertVisible, can, canWork, contactView, staffViewer, type Staff, visiblePipelines } from "@/server/access";
 import { HttpError } from "@/server/api";
 import { discountLimit } from "@/server/discount";
 import { payFormOptions } from "@/server/pay-form";
@@ -151,7 +151,7 @@ export async function mobileChatDetail(staff: Staff, id: string, limit = 50) {
 /** Воронка и сделки для экрана «Сделки»: этапы и карточки (с фильтрами «мои», ответственный, поиск). */
 export async function mobileDeals(staff: Staff, sp: Record<string, string | undefined>) {
   const c = container();
-  const pipelines = await c.sales.queries.listPipelines();
+  const pipelines = visiblePipelines(staff, await c.sales.queries.listPipelines());
   const pipeline = pipelines.find((x) => x.id === sp.p) ?? pipelines[0];
   if (!pipeline) return { pipelines: [], pipeline: null, stages: [], deals: [] };
   const selectFields = (await listFields("deal")).filter((f) => f.type === "select");

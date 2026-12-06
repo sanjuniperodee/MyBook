@@ -24,7 +24,7 @@ export class StaffResolver {
     const role = account.crmRoleId ? await this.roles.findById(account.crmRoleId) : null;
     // Сотрудник без роли — владелец (аккаунты, созданные до появления ролей).
     if (!role) return new StaffContext(account.id, "Руководитель", "owner", "all", new Set(allPermissions), true, this.login);
-    return new StaffContext(account.id, role.name, role.key, role.scope, new Set(role.permissions), role.isOwner, this.login);
+    return new StaffContext(account.id, role.name, role.key, role.scope, new Set(role.permissions), role.isOwner, this.login, role.pipelines);
   }
 
   async policy(): Promise<SecurityPolicy> {
@@ -165,18 +165,19 @@ export class RoleService {
     private readonly audit: AuditLog,
   ) {}
 
-  async save(actor: StaffContext, actorRoleId: string | null, input: { id?: string; name: string; scope: RoleScope; permissions: string[] }) {
+  /** pipelines: воронки роли (null — все; не задано — не менять). */
+  async save(actor: StaffContext, actorRoleId: string | null, input: { id?: string; name: string; scope: RoleScope; permissions: string[]; pipelines?: string[] | null }) {
     if (input.id) {
       const role = await this.roles.findById(input.id);
       if (!role) throw new AccessError("roleNotFound", "Роль не найдена");
       role.update(input, actorRoleId);
       await this.roles.save(role);
-      await this.audit.record({ actorId: actor.userId, action: "role.update", entity: "role", entityId: role.id, details: { name: role.name, scope: role.scope, permissions: role.permissions } });
+      await this.audit.record({ actorId: actor.userId, action: "role.update", entity: "role", entityId: role.id, details: { name: role.name, scope: role.scope, permissions: role.permissions, pipelines: role.pipelines } });
       return role;
     }
-    const role = Role.create(this.roles.nextId(), input.name, input.scope, input.permissions);
+    const role = Role.create(this.roles.nextId(), input.name, input.scope, input.permissions, input.pipelines);
     await this.roles.add(role);
-    await this.audit.record({ actorId: actor.userId, action: "role.create", entity: "role", entityId: role.id, details: { name: role.name, scope: role.scope, permissions: role.permissions } });
+    await this.audit.record({ actorId: actor.userId, action: "role.create", entity: "role", entityId: role.id, details: { name: role.name, scope: role.scope, permissions: role.permissions, pipelines: role.pipelines } });
     return role;
   }
 

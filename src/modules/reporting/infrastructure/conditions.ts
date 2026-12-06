@@ -14,6 +14,18 @@ import { localDay } from "./time";
 export interface Viewer {
   userId: string;
   seesAll: boolean;
+  /** Воронки, сделки которых сотрудник видит (роль «Отдел сервиса» — только оплаченные); null или нет — все. */
+  pipelines?: readonly string[] | null;
+}
+
+/**
+ * Сделки только воронок роли: этап сделки — из этих воронок. Без ограничения — undefined (условие не добавляется).
+ * Пустой список не бывает (роль без воронок — «все»), но и он ничего не показал бы.
+ */
+export function inPipelines(viewer: Viewer, stageColumn: AnyPgColumn | SQL): SQL | undefined {
+  if (!viewer.pipelines) return undefined;
+  if (!viewer.pipelines.length) return sql`false`;
+  return sql`${stageColumn} in (select s.id from crm_stages s where s.pipeline_id::text in (${sql.join(viewer.pipelines.map((id) => sql`${id}`), sql`, `)}))`;
 }
 
 /** Видимость для роли «только свои»: запись без ответственного или моя. */

@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { can, canSeeAssigned, canSeeOrder, staffViewer } from "@/server/access";
+import { can, canSeeAssigned, canSeeOrder, staffViewer, visiblePipelines, visibleStages } from "@/server/access";
 import { boardViewer } from "@/server/boards-api";
 import { container } from "@/server/container";
 import { uuid } from "@/server/input";
@@ -65,7 +65,11 @@ export const reads = {
     return { staff, progress };
   }),
 
-  "pages.roles": op(["team.manage"], none, async () => container().access.queries.rolesWithMembers()),
+  // Роли с числом сотрудников и воронки — для выбора «какие воронки видит роль».
+  "pages.roles": op(["team.manage"], none, async () => {
+    const [roles, pipelines] = await Promise.all([container().access.queries.rolesWithMembers(), container().sales.queries.listPipelines()]);
+    return { roles, pipelines: pipelines.map((p) => ({ id: p.id, name: p.name })) };
+  }),
 
   "pages.security": op("shell", z.object({ manage: z.boolean() }), async ({ manage }, staff) => {
     const [{ getSetting }, { trustedClientIp }] = await Promise.all([import("@/modules/workspace"), import("@/server/rateLimit")]);
@@ -184,10 +188,10 @@ export const reads = {
   "pages.newDeal": op(["deals.edit"], z.object({ clientId: uuid.nullable() }), async ({ clientId }, staff) => {
     const { discountLimit } = await import("@/server/discount");
     const [stages, admins, client, pipelines, maxDiscount] = await Promise.all([
-      container().sales.queries.listStages(),
+      container().sales.queries.listStages().then((l) => visibleStages(staff, l)),
       container().access.queries.allStaff(),
       clientId ? container().reporting.clientById(clientId) : null,
-      container().sales.queries.listPipelines(),
+      container().sales.queries.listPipelines().then((l) => visiblePipelines(staff, l)),
       discountLimit(staff),
     ]);
     return { stages, admins, client, pipelines, maxDiscount };
@@ -195,7 +199,7 @@ export const reads = {
 
   "pages.newClient": op(["clients.create"], none, async (_, staff) => {
     const { discountLimit } = await import("@/server/discount");
-    const [stages, pipelines, admins, maxDiscount] = await Promise.all([container().sales.queries.listStages(), container().sales.queries.listPipelines(), container().access.queries.allStaff(), discountLimit(staff)]);
+    const [stages, pipelines, admins, maxDiscount] = await Promise.all([container().sales.queries.listStages().then((l) => visibleStages(staff, l)), container().sales.queries.listPipelines().then((l) => visiblePipelines(staff, l)), container().access.queries.allStaff(), discountLimit(staff)]);
     return { stages, pipelines, admins, maxDiscount };
   }),
 

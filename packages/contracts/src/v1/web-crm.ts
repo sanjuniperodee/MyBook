@@ -18,6 +18,8 @@ export const WebCrmStaff = z
         scope: z.enum(["all", "own"]),
         permissions: z.array(z.string()),
         isOwner: z.boolean(),
+        /** Воронки, сделки которых сотрудник видит; null или нет — все. */
+        pipelines: z.array(z.string()).nullable().optional(),
       })
       .nullable(),
     gate: z.enum(["ip", "2fa"]).nullable(),

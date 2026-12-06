@@ -50139,6 +50139,19 @@
                   },
                   "isOwner": {
                     "type": "boolean"
+                  },
+                  "pipelines": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [

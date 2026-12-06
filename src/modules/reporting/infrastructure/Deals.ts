@@ -7,7 +7,7 @@ import { crmDealsClientId, crmDealsId } from "@/shared/infrastructure/db/refs";
 import { answeredSql, totalSql, wordsSql } from "@/shared/infrastructure/db/bookProgress";
 import { executor } from "@/shared/infrastructure/database";
 import { visibleTo, type Viewer } from "./MyDay";
-import { noOpenTask } from "./conditions";
+import { inPipelines, noOpenTask } from "./conditions";
 import { storeTimeZone } from "@/shared/domain/time";
 import { dealAdvancedFilters } from "../ui/dealFilters";
 import { managerListKey } from "../ui/managerLists";
@@ -22,7 +22,7 @@ type SelectFields = { key: string; options: string[] }[];
 /** Условия выборки сделок воронки — общие для списка, доски и итогов в шапке (dealTotals). */
 function dealWhere(viewer: Viewer, pipeline: { id: string }, sp: DealParams, selectFields: SelectFields, view: "board" | "list"): SQL[] {
   const w: SQL[] = [eq(crmStages.pipelineId, pipeline.id)];
-  const scope = visibleTo(viewer, crmDeals.assigneeId);
+  const scope = and(visibleTo(viewer, crmDeals.assigneeId), inPipelines(viewer, crmDeals.stageId));
   if (scope) w.push(scope);
   if (sp.mine === "1") w.push(eq(crmDeals.assigneeId, viewer.userId));
   else if (sp.a === "none") w.push(isNull(crmDeals.assigneeId));
@@ -154,7 +154,7 @@ export async function dealTotals(viewer: Viewer, pipeline: { id: string }, sp: D
 
 /** Теги открытых сделок воронки, которые видит сотрудник, со счётчиками — частые первыми (облако тегов в фильтре). */
 export async function dealTagCounts(viewer: Viewer, pipeline: { id: string }, limit = 24): Promise<{ tag: string; n: number }[]> {
-  const scope = visibleTo(viewer, crmDeals.assigneeId);
+  const scope = and(visibleTo(viewer, crmDeals.assigneeId), inPipelines(viewer, crmDeals.stageId));
   const r = await executor().execute<{ tag: string; n: number }>(sql`
     select t as tag, count(*)::int as n
     from crm_deals join crm_stages s on s.id = crm_deals.stage_id, unnest(crm_deals.tags) t

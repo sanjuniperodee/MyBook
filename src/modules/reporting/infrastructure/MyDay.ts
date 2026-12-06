@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { crmCalls, crmConversations, crmDeals, crmStages, crmTasks, orders, users } from "@/shared/infrastructure/db/schema";
 import { executor } from "@/shared/infrastructure/database";
-import { missedCalls, noOpenTask, todayTasks, visibleTo, waitingChats, type Viewer } from "./conditions";
+import { inPipelines, missedCalls, noOpenTask, todayTasks, visibleTo, waitingChats, type Viewer } from "./conditions";
 
 export { visibleTo, type Viewer } from "./conditions";
 
@@ -64,7 +64,7 @@ export async function myDay(viewer: Viewer, sections: { chats: boolean; calls: b
       ? db
           .select({ n: count })
           .from(crmDeals)
-          .where(and(eq(crmDeals.unsorted, true), visibleTo(viewer, crmDeals.assigneeId)))
+          .where(and(eq(crmDeals.unsorted, true), visibleTo(viewer, crmDeals.assigneeId), inPipelines(viewer, crmDeals.stageId)))
       : zero,
   ]);
   return { tasks, waiting, missed, deals, unsorted, counts: { tasks: taskCount.n, overdueTasks: taskCount.overdue, waiting: waitingCount.n, missed: missedCount.n } };
