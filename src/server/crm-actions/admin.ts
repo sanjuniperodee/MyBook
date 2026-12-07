@@ -13,6 +13,8 @@ import { getPlan, type PlanId } from "@/config/site";
 import { discountLimit } from "@/server/discount";
 import { DiscountError, DiscountPolicy } from "@/shared/domain/discount";
 import { REMINDER_COOLDOWN_DAYS, type ReminderResult } from "@/modules/notifications";
+import { CLIENT_FILES_MAX_BYTES, ClientFilesError, fitA4Block, inspectClientFiles } from "@/modules/production";
+import { isLocale } from "@/i18n/config";
 
 export interface AdminState {
   error?: string;
@@ -90,6 +92,63 @@ export async function generateFilesAction(orderId: string) {
   const staff = await assertStaff("orders.files");
   await assertOrderVisible(staff, uuid.parse(orderId));
   await container().ordering.orders.regeneratePrintFiles(uuid.parse(orderId), staffActor(staff));
+}
+
+
+const clientFilesInput = z.object({ dealId: uuid, title: z.string().trim().min(1, "Укажите название книги").max(200) });
+
+/**
+ * Заказ из готовых файлов клиента (книга свёрстана не у нас): к сделке с договорённостью (клиент, печатный тариф, цена)
+ * сотрудник загружает PDF блока и развёртки обложки. Заводится книга клиента под эти файлы (своя книга, право по сделке
+ * сразу на неё), заказ — со следующим номером, по договорённости сделки, макет — загруженные файлы (печатаются как есть).
+ */
+export async function createOrderFromFilesAction(dealId: string, form: FormData): Promise<AdminState & { orderId?: string; number?: number }> {
+  const staff = await assertStaff("orders.edit");
+  if (!can(staff, "deals.edit")) throw new ForbiddenError();
+  const parsed = clientFilesInput.safeParse({ dealId, title: form.get("title") });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { title } = parsed.data;
+  await guardDeal(staff, parsed.data.dealId);
+  const block = form.get("block");
+  const cover = form.get("cover");
+  if (!(block instanceof Blob) || !block.size) return { error: "Загрузите PDF блока" };
+  if (!(cover instanceof Blob) || !cover.size) return { error: "Загрузите PDF обложки (развёртку)" };
+  if (block.size + cover.size > CLIENT_FILES_MAX_BYTES) return { error: `Файлы больше ${CLIENT_FILES_MAX_BYTES / 1024 / 1024} МБ вместе — сожмите PDF (картинки 300 dpi) и загрузите снова` };
+  const c = container();
+  const deal = await c.sales.deals.findById(parsed.data.dealId);
+  if (!deal) return { error: "Сделка не найдена" };
+  if (!deal.clientId) return { error: "У сделки нет клиента на сайте — сначала «Клиент из сделки»" };
+  if (deal.orderId) return { error: "У сделки уже есть заказ" };
+  const plan = getPlan((await c.sales.agreedPlan.get(deal.id)) ?? "");
+  if (!plan) return { error: "Выберите в сделке тариф договорённости" };
+  if (!plan.printed) return { error: "Тариф сделки — без печати: выберите печатный" };
+  const client = await c.clients.clients.find(deal.clientId);
+  if (!client) return { error: "Клиент не найден" };
+  const files = { block: Buffer.from(await block.arrayBuffer()), cover: Buffer.from(await cover.arrayBuffer()) };
+  // Файлы — до книги и права: не подошли — в сделке ничего не появляется.
+  try {
+    await inspectClientFiles({ block: (await fitA4Block(files.block, "a5")).block, cover: files.cover }, "a5");
+  } catch (err) {
+    if (ClientFilesError.is(err)) return { error: err.message };
+    throw err;
+  }
+  const language = isLocale(client.locale) ? client.locale : "ru";
+  const book = await c.authoring.books.startForFiles(client.id, { title, authorName: client.name || title, language, plan: plan.id });
+  const right = await c.authoring.tariffs.issueForBook({ userId: client.id, dealId: deal.id, plan: plan.id, bookId: book.id, staffId: staff.user.id, note: "Заказ из готовых файлов клиента" });
+  if (!right.ok) return { error: right.message };
+  try {
+    const order = await c.ordering.orders.placeFromFiles(
+      { userId: client.id, bookId: book.id, title, format: "a5", dealId: deal.id, contact: { name: client.name || title, phone: client.phone ?? "", email: client.email.endsWith(".invalid") ? "" : client.email }, files },
+      staffActor(staff),
+    );
+    await audit(staff, "order.from_client_files", "order", order.id, { deal: deal.number, book: book.id, pages: order.snapshot().printSpec?.pageCount ?? null });
+    return { ok: `Заказ №${order.number} создан из готовых файлов`, orderId: order.id, number: order.number };
+  } catch (err) {
+    if (ClientFilesError.is(err)) return { error: err.message };
+    const error = staffActionError(err, OrderingError);
+    if (error === null) throw err;
+    return { error };
+  }
 }
 
 /** Временно открыть книгу для правок клиентом (например, по просьбе исправить опечатку). */

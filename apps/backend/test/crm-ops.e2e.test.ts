@@ -755,6 +755,48 @@ describe("Контекст 5A-1: веб-CRM (3 маршрута)", () => {
   });
 });
 
+describe("веб-CRM: заказ из готовых файлов (multipart)", () => {
+  const url = "/api/v1/web/crm/deals/11111111-1111-4111-8111-111111111111/order-files";
+  const pdfBytes = Buffer.alloc(11 * 1024 * 1024, 1); // больше предела JSON-тела
+
+  const upload = (parts: [string, string | null, Buffer | string][]) => {
+    const boundary = "----OrderFilesBoundary";
+    const body = Buffer.concat([
+      ...parts.map(([name, filename, data]) =>
+        Buffer.concat([
+          Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${name}"${filename ? `; filename="${filename}"\r\nContent-Type: application/pdf` : ""}\r\n\r\n`),
+          Buffer.from(data),
+          Buffer.from("\r\n"),
+        ]),
+      ),
+      Buffer.from(`--${boundary}--\r\n`),
+    ]);
+    return { body, type: `multipart/form-data; boundary=${boundary}` };
+  };
+
+  it("передаёт название и оба файла действию CRM; не-сотруднику и чужому полю — отказ", async () => {
+    const { body, type } = upload([["title", null, "Дзюдо"], ["block", "a.pdf", pdfBytes], ["cover", "c.pdf", "%PDF"]]);
+    const ok = await app.inject({ method: "POST", url, headers: { ...authOf(OWNER), origin: ORIGIN, "content-type": type }, payload: body });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toEqual({ data: { ok: true } });
+    const [, op, args] = mocks.runCrmAction.mock.calls.at(-1)!;
+    expect(op).toBe("admin.createOrderFromFilesAction");
+    const [dealId, form] = args as [string, FormData];
+    expect(dealId).toBe("11111111-1111-4111-8111-111111111111");
+    expect(form.get("title")).toBe("Дзюдо");
+    expect((form.get("block") as File).size).toBe(pdfBytes.length);
+    expect((form.get("cover") as File).size).toBe(4);
+
+    mocks.runCrmAction.mockClear();
+    const stranger = await app.inject({ method: "POST", url, headers: { ...authOf(REGULAR_USER), origin: ORIGIN, "content-type": type }, payload: body });
+    expect(stranger.statusCode).toBe(403);
+    const wrong = upload([["title", null, "x"], ["other", "a.pdf", "1"]]);
+    const bad = await app.inject({ method: "POST", url, headers: { ...authOf(OWNER), origin: ORIGIN, "content-type": wrong.type }, payload: wrong.body });
+    expect(bad.statusCode).toBe(400);
+    expect(mocks.runCrmAction).not.toHaveBeenCalled();
+  });
+});
+
 describe("Контекст 5A-1: книги (2) и поддержка (4)", () => {
   it("crmBooks, crmBooksRemind проверяют права clients.view / clients.edit и отдают 200 / ETag / 403", async () => {
     const ownerH = { ...authOf(OWNER), origin: ORIGIN };

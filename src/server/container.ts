@@ -515,6 +515,7 @@ export class Container {
       printFiles: {
         prepare: (job, opts) => this.printFiles.prepare(job, opts),
         fingerprint: (bookId) => this.printFiles.fingerprint(bookId),
+        importClientFiles: (job, files) => this.printFiles.importClientFiles(job, files),
         warmUp: (job) => this.monitoring.pulses.track("print.warmup", () => this.printFiles.warmUp(job), (r) => (r.status === "failed" ? opsText(OPS_TEXT.printFailed, { n: job.number }) : null)),
       },
       giftPdf: { render: renderGiftPdf },

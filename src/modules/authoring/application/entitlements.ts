@@ -80,6 +80,22 @@ export class EntitlementsService {
     });
   }
 
+  /**
+   * Право сразу на конкретную книгу (заказ из готовых файлов: книгу завёл сотрудник): выдаётся вручную по сделке и
+   * занимается этой книгой — оплата счёта сделки потом второе право не выдаст.
+   */
+  async issueForBook(input: { userId: string; dealId: string; plan: string; bookId: string; staffId: string; note: string }): Promise<EntitlementResult<{ entitlementId: string }>> {
+    const plan = getPlan(input.plan);
+    if (!plan) return { ok: false, message: "Неизвестный тариф" };
+    return this.uow.run(async () => {
+      if (await this.entitlements.findByBook(input.bookId)) return { ok: false, message: "К книге уже привязано право" };
+      const e = await this.entitlements.issue({ userId: input.userId, plan: plan.id, source: "manager", dealId: input.dealId, invoiceId: null, issuedBy: input.staffId, note: input.note.trim().slice(0, 500) });
+      if (!e) return { ok: false, message: "Право не выдано" };
+      await this.entitlements.attach(e.id, input.bookId, this.clock.now());
+      return { ok: true as const, entitlementId: e.id };
+    });
+  }
+
   /** Отозвать неиспользованное право (выдано по ошибке, возврат денег). */
   async revoke(id: string): Promise<EntitlementResult> {
     return this.uow.run(async () => {

@@ -3,10 +3,12 @@ import type { FastifyRequest } from "fastify";
 import type { Output, Parsed } from "@mybook/contracts";
 import type { Locale } from "@/i18n/config";
 import type { CurrentUser as AuthUser } from "@/modules/identity";
+import { CLIENT_FILES_MAX_BYTES } from "@/modules/production";
 import { decodeWire, encodeWire } from "@/shared/wire";
 import { CurrentUser } from "../../core/auth/current-user.decorator";
 import { STAFF_ACCESS, type StaffAccessPort, type StaffMember } from "../../core/auth/staff";
 import { APP_CONFIG, type AppConfig } from "../../core/config/app-config";
+import { ApiError } from "../../core/errors/api-error";
 import { clientIp } from "../../core/http/client-ip";
 import { Input, RequestLocale, SessionToken } from "../../core/http/decorators";
 import { Endpoint } from "../../core/http/endpoint";
@@ -18,8 +20,31 @@ const digestOf = (err: unknown): string => {
   return typeof digest === "string" ? digest : "";
 };
 
+/** Форма заказа из готовых файлов: поле title и файлы block, cover; лишнее и слишком большое — ошибка запроса. */
+async function readOrderFiles(req: FastifyRequest): Promise<FormData> {
+  if (!req.isMultipart()) throw new ApiError(415, "badRequest");
+  const form = new FormData();
+  try {
+    for await (const part of req.parts({ limits: { files: 2, fields: 1, parts: 3, fileSize: CLIENT_FILES_MAX_BYTES, fieldSize: 1024 } })) {
+      if (part.type === "file") {
+        if (part.fieldname !== "block" && part.fieldname !== "cover") throw new ApiError(400, "badRequest");
+        const data = await part.toBuffer();
+        form.append(part.fieldname, new File([new Uint8Array(data)], `${part.fieldname}.pdf`, { type: "application/pdf" }));
+      } else {
+        if (part.fieldname !== "title" || typeof part.value !== "string") throw new ApiError(400, "badRequest");
+        form.append("title", part.value);
+      }
+    }
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    const code = err && typeof err === "object" ? Reflect.get(err, "code") : null;
+    throw new ApiError(code === "FST_REQ_FILE_TOO_LARGE" ? 413 : 400, "badRequest");
+  }
+  return form;
+}
+
 /**
- * Веб-CRM (`/admin`) в API v1 (3 маршрута, `auth: "user"`): права сотрудника для каркаса (`webCrmStaff`),
+ * Веб-CRM (`/admin`) в API v1 (4 маршрута, `auth: "user"`): права сотрудника для каркаса (`webCrmStaff`),
  * сборщики страниц (`webCrmRead` → `runCrmOp`) и server actions (`webCrmAct` → `runCrmAction`).
  * Разрешение сотрудника и gate (`ip` / `2fa`) передаются в `runInLegacyRequest`, чтобы `assertStaff` и
  * `assertStaffShell` работали 1-в-1 с сайтом без обращений к `next/headers`.
@@ -84,6 +109,25 @@ export class WebCrmController {
   ): Promise<Output<"webCrmRead">> {
     const call = await this.resolveCallContext(req, user, token, locale);
     const result = await this.ports.runCrmOp(call, input.op, decodeWire(input.body.args));
+    return { data: await encodeWire(result) };
+  }
+
+  /**
+   * Те же аргументы, что у admin.createOrderFromFilesAction, но multipart: печатные PDF не помещаются в JSON-тело
+   * (10 МБ). Тело читается только у сотрудника и с ограничениями; права и zod — у самого действия.
+   */
+  @Endpoint("webCrmOrderFiles")
+  async orderFiles(
+    @CurrentUser() user: AuthUser,
+    @SessionToken() token: string | null,
+    @RequestLocale() locale: Locale,
+    @Req() req: FastifyRequest,
+    @Input() input: Parsed<"webCrmOrderFiles">,
+  ): Promise<Output<"webCrmOrderFiles">> {
+    const call = await this.resolveCallContext(req, user, token, locale);
+    if (!call.staff) throw new ApiError(403, "forbidden");
+    const form = await readOrderFiles(req);
+    const result = await this.ports.runCrmAction(call, "admin.createOrderFromFilesAction", [input.id, form]);
     return { data: await encodeWire(result) };
   }
 

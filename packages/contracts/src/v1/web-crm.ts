@@ -55,6 +55,15 @@ export const webCrmRoutes = {
     body: WebCrmCall,
     response: WebCrmReply,
   }),
+  webCrmOrderFiles: route({
+    method: "POST",
+    path: "/api/v1/web/crm/deals/{id}/order-files",
+    auth: "user",
+    tag: "web-crm",
+    summary: "Заказ из готовых файлов клиента (multipart: title, block, cover — PDF, вместе до 60 МБ): те же проверки и ответ, что у admin.createOrderFromFilesAction",
+    params: z.object({ id: z.string().uuid() }),
+    response: WebCrmReply,
+  }),
   webCrmAct: route({
     method: "POST",
     path: "/api/v1/web/crm/act/{op}",

@@ -126,6 +126,28 @@ export class BooksService {
     );
   }
 
+  /**
+   * Книга под заказ из готовых файлов клиента (книга свёрстана не у нас): своя книга с чистого листа на тарифе сделки,
+   * без вопросов, — только чтобы у заказа была книга (название, формат, кабинет клиента). Право на книгу не занимается:
+   * его выдаёт и привязывает EntitlementsService.issueForBook в той же сделке.
+   */
+  async startForFiles(userId: string, input: { title: string; authorName: string; language: Locale; plan: string }) {
+    const theme = this.themes.get("blank", input.language);
+    return this.uow.run(async () => {
+      const now = this.clock.now();
+      const { book, questions, chapters } = Book.start(
+        this.books.nextId(),
+        { userId, language: input.language, authorName: input.authorName, authorGender: "f", recipientName: "", recipientGender: "f", title: input.title, plan: input.plan },
+        theme,
+        now,
+        () => this.ids.uuid(),
+      );
+      await this.books.add(book, questions, chapters);
+      this.uow.track(book);
+      return book;
+    });
+  }
+
   /** Настройки из редактора (включая смену языка книги). */
   async updateSettings(
     bookId: string,

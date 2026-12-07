@@ -58,6 +58,11 @@ export interface PrintFiles {
   fingerprint(bookId: string): Promise<string | null>;
   /** После оплаты: готовит файлы заранее; сбой не бросается, а пишется в лог. spec — параметры собранного сейчас пакета для печати. */
   warmUp(job: PrintJob): Promise<{ status: "rendered" | "cached" | "failed"; spec: OrderPrintSpec | null }>;
+  /**
+   * Заказ из готовых файлов клиента: проверить PDF блока и развёртки обложки под формат книги и положить их в файлы заказа
+   * (печатаются как есть, книга поверх них не собирается). Не подходят — ClientFilesError (Production) с текстом для менеджера.
+   */
+  importClientFiles?(job: PrintJob & { title: string; format: string; planName?: string }, files: { block: Buffer; cover: Buffer }): Promise<OrderPrintSpec>;
 }
 
 /** Что напечатано на подарочном сертификате. */

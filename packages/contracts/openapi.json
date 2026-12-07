@@ -15936,6 +15936,50 @@
         "x-auth": "user"
       }
     },
+    "/api/v1/web/crm/deals/{id}/order-files": {
+      "post": {
+        "operationId": "webCrmOrderFiles",
+        "tags": [
+          "web-crm"
+        ],
+        "summary": "Заказ из готовых файлов клиента (multipart: title, block, cover — PDF, вместе до 60 МБ): те же проверки и ответ, что у admin.createOrderFromFilesAction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebCrmReply"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка: текст для экрана и код",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "x-auth": "user"
+      }
+    },
     "/api/v1/web/crm/act/{op}": {
       "post": {
         "operationId": "webCrmAct",

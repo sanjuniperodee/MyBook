@@ -670,6 +670,15 @@ export class Order extends AggregateRoot<OrderProps> {
   }
 
   /**
+   * Заказ из готовых файлов клиента (книга свёрстана не у нас): макет — сами загруженные файлы, их версия (отпечаток
+   * files:…) считается согласованной — клиент прислал их готовыми. Открыть книгу для правок — сбросит, как обычно.
+   */
+  acceptClientFiles(fingerprint: string, pageCount: number, actor: string, now: Date) {
+    this.props.layoutApproval = { ...this.props.layoutApproval, approvedAt: now, fingerprint, revokedAt: null };
+    this.log(null, `Заказ из готовых файлов клиента: блок ${pageCount} стр. и развёртка обложки загружены сотрудником, печатаются как есть (версия ${fingerprint})`, actor, now);
+  }
+
+  /**
    * Согласие клиента больше не действует — книгу открыли для правок: печатные файлы закрыты, пока клиент не согласует
    * заново (даже если ничего не поменяет).
    */

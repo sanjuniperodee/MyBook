@@ -14,6 +14,7 @@ export {
   type RenderQueue,
   type ScreenDraft,
 } from "./application/PrintFilesService";
+export { CLIENT_FILES_MAX_BYTES, ClientFilesError, fitA4Block, inspectClientFiles, type ClientFilesInfo } from "./application/clientFiles";
 export { RenderProgress, type RenderEvent, type RenderKind, type RenderReport, type RenderSnapshot, type RenderStage } from "./application/RenderProgress";
 export { pdfRenderQueue, reactPdfRenderer, storageFileStore } from "./infrastructure/adapters";
 export { pdfPageRaster } from "./infrastructure/pageRaster";

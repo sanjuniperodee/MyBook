@@ -48,6 +48,19 @@ export interface UpgradeOffer {
   credit: number;
 }
 
+/** Заказ из готовых файлов клиента: сотрудник загружает PDF блока и обложки к сделке с договорённостью. */
+export interface PlaceFromFilesCommand {
+  userId: string;
+  /** Пустая книга клиента под эти файлы (Authoring.startForFiles): название и формат — для заказа и техзадания. */
+  bookId: string;
+  title: string;
+  format: string;
+  /** Сделка договорённости: заказ оформляется только по ней (её тариф и цена). */
+  dealId: string;
+  contact: OrderContact;
+  files: { block: Buffer; cover: Buffer };
+}
+
 export interface UpdateOrderCommand {
   orderId: string;
   status: OrderStatus;
@@ -67,7 +80,7 @@ export class OrdersService {
     private readonly promos: PromoCodeRepository,
     private readonly books: BookGateway,
     private readonly people: PeopleGateway,
-    private readonly printFiles: Pick<PrintFiles, "prepare">,
+    private readonly printFiles: Pick<PrintFiles, "prepare" | "importClientFiles">,
     private readonly payments: PaymentSettings,
     private readonly agreements: AgreementGateway,
     private readonly uow: UnitOfWork,
@@ -195,6 +208,64 @@ export class OrdersService {
 
     // Заказ полностью оплачен промокодом, сертификатом или предоплатой по договорённости — сразу передаём в работу.
     if (order.isFree) await this.confirmPayment({ orderId: order.id, paymentId: promo?.code ?? (found ? `prepaid:${found.dealNumber}` : null) }, { label: found && !promo ? "prepaid" : "promo" });
+    return order;
+  }
+
+  /**
+   * Заказ из готовых файлов клиента (книга свёрстана не у нас): тариф, цена и предоплата — по договорённости сделки, как
+   * у заказа с сайта; файлы проверяются и ложатся в файлы заказа до оформления (не подошли — ClientFilesError, заказа
+   * нет), макет считается согласованным — это и есть присланные файлы. Номер — следующий по порядку. Доставку менеджер
+   * указывает потом в карточке заказа.
+   */
+  async placeFromFiles(cmd: PlaceFromFilesCommand, actor: Actor): Promise<Order> {
+    if (!this.printFiles.importClientFiles) throw new OrderingError("notReady", "Загрузка готовых файлов не подключена");
+    const seen = await this.agreements.agreementFor(cmd.userId);
+    if (!seen || seen.dealId !== cmd.dealId) throw new OrderingError("notReady", "У клиента другая открытая сделка с договорённостью — оформите заказ из неё");
+    const plan = getPlan(seen.plan ?? "");
+    if (!plan) throw new OrderingError("notReady", "В сделке не выбран тариф договорённости");
+    if (!plan.printed) throw new OrderingError("notReady", "Тариф сделки — без печати: готовые файлы печатать не по чему");
+    if (await this.orders.hasOtherActiveOrders(cmd.bookId)) throw new OrderingError("alreadyOrdered");
+    const identity = await this.orders.nextIdentity();
+    const quantity = Math.max(1, seen.copies ?? 1);
+    const spec = await this.printFiles.importClientFiles({ orderId: identity.id, bookId: cmd.bookId, number: identity.number, plan: plan.id, quantity, title: cmd.title, format: cmd.format, planName: planName(plan.id) }, cmd.files);
+    const now = this.clock.now();
+    const order = await this.uow.run(async () => {
+      let found = seen;
+      if (this.dealInvoices) {
+        await this.dealInvoices.closeForOrder(seen.dealId, identity.number);
+        found = (await this.agreements.agreementFor(cmd.userId)) ?? seen;
+      }
+      const terms = checkoutTerms({ plan: plan.id, agreement: { agreedTotal: found.agreedTotal, prepaid: found.prepaid, plan: plan.id, gifts: found.gifts, copies: found.copies }, mode: "agreed" });
+      const order = Order.place(
+        {
+          ...identity,
+          agreement: terms.agreement,
+          agreementDealId: found.dealId,
+          credit: null,
+          userId: cmd.userId,
+          bookId: cmd.bookId,
+          plan: plan.id,
+          quantity,
+          delivery: { method: null, city: null, address: null, postalCode: null },
+          addons: [],
+          contact: cmd.contact,
+          promo: null,
+          currency: this.payments.currency(),
+          paymentProvider: this.payments.provider(),
+          estimatedPages: spec.pageCount,
+          formatMoney: formatPrice,
+        },
+        now,
+      );
+      order.recordPrintSpec(spec);
+      order.acceptClientFiles(spec.fingerprint!, spec.pageCount, actor.label, now);
+      if (!(await this.books.lockForOrder(cmd.bookId))) throw new OrderingError("alreadyOrdered");
+      await this.orders.add(order);
+      if (this.agreements.attachOrder) await this.agreements.attachOrder(found.dealId, order.id);
+      this.uow.track(order);
+      return order;
+    });
+    if (order.isFree) await this.confirmPayment({ orderId: order.id, paymentId: `prepaid:${seen.dealNumber}` }, { label: "prepaid" });
     return order;
   }
 

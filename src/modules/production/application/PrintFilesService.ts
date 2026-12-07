@@ -1,6 +1,7 @@
 import { systemClock, type Clock, type Logger, type StoredFile, type StoredFileRequest } from "@/shared/application";
 import { buildImageBase, type BookBuild, type BookBuildManifest, type BookBuildState, type BuildProgress, type PageImageWidth } from "@/lib/book/book-build";
 import { RenderProgress, type RenderKind, type RenderReport } from "./RenderProgress";
+import { clientFilesSpecText, fitA4Block, inspectClientFiles } from "./clientFiles";
 
 export type PrintFileKind = "block" | "cover" | "layout" | "spec" | "reading";
 
@@ -147,8 +148,50 @@ export class PrintFilesService {
     return (await this.files.exists(key)) ? (await this.files.get(key)).toString("utf8").trim() : null;
   }
 
-  /** Отпечаток версии книги для печати сейчас — с ним сверяется согласие клиента. */
-  fingerprint(bookId: string): Promise<string | null> {
+  /**
+   * Заказ из готовых файлов клиента (importClientFiles): книга свёрстана не у нас, файлы для печати — загруженные. По
+   * отметке книга заказа никогда не пересобирается поверх них (ни «Сгенерировать заново», ни прогрев после оплаты).
+   */
+  private clientFilesKey(orderId: string) {
+    return `orders/${orderId}/client-files.json`;
+  }
+
+  /** Отпечаток загруженных файлов у книги заказа: им сверяется согласование макета вместо вёрстки книги. */
+  private bookFilesKey(bookId: string) {
+    return `books/${bookId}/client-files.fp`;
+  }
+
+  /** Файлы заказа загружены готовыми (книга свёрстана не у нас). */
+  isClientFiles(orderId: string): Promise<boolean> {
+    return this.files.exists(this.clientFilesKey(orderId));
+  }
+
+  /**
+   * Готовые PDF клиента в файлы заказа: проверка формата и развёртки (ClientFilesError), запись block.pdf, cover.pdf и
+   * техзадания, отметка «файлы клиента». Каркас layout.pdf соберётся по ним при первом запросе. Параметры печати — с
+   * отпечатком файлов (files:…), он же — отпечаток книги заказа для согласования макета.
+   */
+  async importClientFiles(job: PrintJob & { title: string; format: string; planName?: string }, files: { block: Buffer; cover: Buffer }): Promise<PrintSpec> {
+    const fitted = await fitA4Block(files.block, job.format);
+    const block = fitted.block;
+    const info = { ...(await inspectClientFiles({ block, cover: files.cover }, job.format)), ...(fitted.scale ? { scaledFromA4: fitted.scale } : {}) };
+    const { createHash } = await import("node:crypto");
+    const fingerprint = `files:${createHash("sha256").update(block).update(files.cover).digest("hex").slice(0, 16)}`;
+    await this.files.put(this.key(job.orderId, "block"), block);
+    await this.files.put(this.key(job.orderId, "cover"), files.cover);
+    await this.files.put(this.key(job.orderId, "spec"), Buffer.from(clientFilesSpecText(info, { number: job.number, title: job.title, planName: job.planName, quantity: job.quantity }), "utf8"));
+    await this.files.deletePrefix(this.key(job.orderId, "layout"));
+    await this.files.deletePrefix(this.key(job.orderId, "reading"));
+    await this.files.put(this.fpKey(job.orderId, "package"), Buffer.from(fingerprint));
+    await this.files.put(this.bookFilesKey(job.bookId), Buffer.from(fingerprint));
+    await this.files.put(this.clientFilesKey(job.orderId), Buffer.from(JSON.stringify({ pageCount: info.pageCount, fingerprint, importedAt: new Date().toISOString() })));
+    return { format: info.format.id, pageCount: info.pageCount, spineMm: info.spineMm, coverWidthMm: info.coverWidthMm, coverHeightMm: info.coverHeightMm, generatedAt: new Date().toISOString(), fingerprint };
+  }
+
+  /** Отпечаток версии книги для печати сейчас — с ним сверяется согласие клиента. У книги из готовых файлов — отпечаток файлов. */
+  async fingerprint(bookId: string): Promise<string | null> {
+    const key = this.bookFilesKey(bookId);
+    if (await this.files.exists(key)) return (await this.files.get(key)).toString("utf8").trim();
     return this.renderer.printFingerprint(bookId);
   }
 
@@ -160,6 +203,8 @@ export class PrintFilesService {
 
   /** Сгенерировать файлы для печати (или взять готовые). Возвращает параметры печати, если рендерили. */
   async prepare(job: PrintJob, opts: PrintFileOptions = {}): Promise<PrintSpec | null> {
+    // Файлы клиента не собираются из книги: они уже лежат и печатаются как есть.
+    if (await this.isClientFiles(job.orderId)) return null;
     const keys = { block: this.key(job.orderId, "block"), cover: this.key(job.orderId, "cover"), spec: this.key(job.orderId, "spec") };
     // Нужна определённая версия (согласованная клиентом) — пакет из другой версии или без отметки версии не готов.
     const ready = async () =>
@@ -195,6 +240,8 @@ export class PrintFilesService {
 
   async getFile(job: PrintJob, kind: PrintFileKind, opts: PrintFileOptions = {}): Promise<Buffer> {
     const key = this.key(job.orderId, kind);
+    // Читательская версия заказа из файлов клиента — его блок.
+    if (kind === "reading" && (await this.isClientFiles(job.orderId))) return this.files.get(this.key(job.orderId, "block"));
     if (kind === "reading") {
       if (await this.readingReady(job, opts)) return this.files.get(key);
       return this.render(`reading:${job.orderId}`, "reading", async (report) => {
@@ -224,6 +271,7 @@ export class PrintFilesService {
   async ensure(job: PrintJob, kind: PrintFileKind, opts: PrintFileOptions = {}): Promise<void> {
     const key = this.key(job.orderId, kind);
     if (kind === "reading") {
+      if (await this.isClientFiles(job.orderId)) return;
       if (!(await this.readingReady(job, opts))) await this.getFile(job, kind, opts);
       return;
     }
@@ -234,6 +282,7 @@ export class PrintFilesService {
   /** Ключ готового файла в хранилище (собирает, если нужно, как ensure). */
   async fileKey(job: PrintJob, kind: PrintFileKind, opts: PrintFileOptions = {}): Promise<string> {
     await this.ensure(job, kind, opts);
+    if (kind === "reading" && (await this.isClientFiles(job.orderId))) return this.key(job.orderId, "block");
     return this.key(job.orderId, kind);
   }
 
