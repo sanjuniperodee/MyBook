@@ -1,5 +1,7 @@
 export const env = {
-  appUrl: (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, ""),
+  // APP_URL есть только на сервере: в браузер Next передаёт лишь NEXT_PUBLIC_*. С 26.11 кабинет, редактор и CRM
+  // считаются в браузере — там адрес сайта берётся из самой страницы, иначе ссылка писем близких вела на localhost:3000.
+  appUrl: (process.env.APP_URL ?? (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000")).replace(/\/$/, ""),
   storageDir: process.env.STORAGE_DIR ?? "./storage",
   /** Каталог вложений своего шлюза WhatsApp (statics/media GOWA); пусто — рядом с хранилищем, как ставит deploy/sidecars.sh. */
   whatsappMediaDir: process.env.WHATSAPP_MEDIA_DIR ?? "",
