@@ -1,6 +1,6 @@
 import "server-only";
 import type { Clock, EventBus, Mailer, StoredFileRequest, UnitOfWork } from "@/shared/application";
-import { BookOrderingService, BookOutlineService, BooksService, EntitlementsService, LayoutRev2Service, LettersService, PhotosService, QuestionsService, type LayoutUpgrade, type OrdersLookup } from "./application";
+import { BookOrderingService, BookOutlineService, BooksService, BookTransferService, EntitlementsService, LayoutRev2Service, LettersService, PhotosService, QuestionsService, type LayoutUpgrade, type OrdersLookup } from "./application";
 import { checkReadiness, UPGRADE_ON_TOUCH } from "./domain";
 import type { LetterSubmitted } from "./domain";
 import { contentThemes, randomIds, sharpImages, storageFiles } from "./infrastructure/adapters";
@@ -40,6 +40,8 @@ export class AuthoringModule {
   readonly entitlements = new DrizzleEntitlementRepository();
   /** Выдача, отзыв, смена тарифа и привязка прав (CRM, оплата счёта). */
   readonly tariffs: EntitlementsService;
+  /** Передача черновика книги другому клиенту (CRM). */
+  readonly transfer: BookTransferService;
 
   /** Файл фото (оригинал или миниатюра) из хранилища — права проверяет вызывающий через queries.photoFor(). */
   photoFile(storageKey: string) {
@@ -65,6 +67,7 @@ export class AuthoringModule {
     this.layoutRev = new LayoutRev2Service(new DrizzleLayoutRevStore(), deps.uow);
     const layout: LayoutUpgrade = { onTouch: UPGRADE_ON_TOUCH, upgrade: (bookId) => this.layoutRev.upgradeInPlace(bookId) };
     this.books = new BooksService(books, questions, contentThemes, deps.orders, storageFiles, randomIds, deps.uow, deps.clock, chapters, layout, { entitlements: this.entitlements, launched: tariffsLaunched, exempt: isActiveStaff });
+    this.transfer = new BookTransferService(books, this.entitlements, deps.orders, deps.uow);
     this.tariffs = new EntitlementsService(this.entitlements, books, deps.uow, deps.clock, async (bookId) => {
       const book = await this.queries.book(bookId);
       if (!book) return null;

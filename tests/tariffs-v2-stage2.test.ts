@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { applyCatalog, tariffsLaunched } from "@/config/site";
-import { BooksService, EntitlementsService, PhotosService } from "@/modules/authoring/application";
+import { BookTransferService, BooksService, EntitlementsService, PhotosService } from "@/modules/authoring/application";
 import { AuthoringError, checkReadiness, type BookStats } from "@/modules/authoring/domain";
 import { bookPlanLock, legacyBookPlans } from "@/shared/domain/entitlements";
 import { setup as setupOrdering } from "./doubles/ordering";
@@ -82,6 +82,42 @@ describe("тарифы v2: новая книга только по праву", 
     const { service, rights } = setup();
     rights.give("u1", "hardcover", { source: "legacy" });
     expect((await service.start("u1", { theme: "blank", ...wizard })).plan).toBe("hardcover");
+  });
+});
+
+describe("передача черновика книги другому клиенту (CRM)", () => {
+  function transferSetup(hasOrders = false) {
+    const { books, rights, uow, service } = setup(["staff1"]);
+    const transfer = new BookTransferService(books, rights, { bookHasOrders: async () => hasOrders }, uow);
+    return { books, rights, service, transfer };
+  }
+
+  it("сотрудник завёл книгу у себя — передаёт клиенту: меняется только владелец, содержимое на месте", async () => {
+    applyCatalog(LAUNCH);
+    const { books, service, transfer } = transferSetup();
+    const book = await service.start("staff1", { theme: "love", ...wizard });
+    expect(await transfer.transfer(book.id, "u7")).toEqual({ ok: true, fromUserId: "staff1" });
+    const moved = await books.findById(book.id);
+    expect(moved?.userId).toBe("u7");
+    expect(moved?.title).toBe(book.title);
+    expect(moved?.plan).toBeNull();
+  });
+
+  it("нельзя: тому же клиенту, заказанную, с заказами, с правом на книгу, несуществующую", async () => {
+    applyCatalog(LAUNCH);
+    const { books, rights, service, transfer } = transferSetup();
+    const draft = await service.start("staff1", { theme: "love", ...wizard });
+    expect(await transfer.transfer(draft.id, "staff1")).toMatchObject({ ok: false, message: expect.stringContaining("уже у этого клиента") });
+    expect(await transfer.transfer("nope", "u7")).toMatchObject({ ok: false, message: "Книга не найдена" });
+    // Право клиента привязано к книге — передавать нельзя (право и тариф — прежнего владельца).
+    rights.give("u1", "basic");
+    const paid = await service.start("u1", { theme: "love", ...wizard });
+    expect(await transfer.transfer(paid.id, "u7")).toMatchObject({ ok: false, message: expect.stringContaining("право на книгу") });
+    expect((await books.findById(paid.id))?.userId).toBe("u1");
+    const withOrders = new BookTransferService(books, rights, { bookHasOrders: async () => true }, new FakeUow());
+    books.rows.set(draft.id, draft);
+    expect(await withOrders.transfer(draft.id, "u7")).toMatchObject({ ok: false, message: expect.stringContaining("заказы") });
+    expect((await books.findById(draft.id))?.userId).toBe("staff1");
   });
 });
 

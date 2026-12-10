@@ -25,6 +25,8 @@ export interface BookRepository {
   setStatus(bookId: string, status: "draft" | "ordered"): Promise<void>;
   /** Тариф книги (тарифы v2): только выдача права и смена тарифа — save его не пишет. */
   setPlan(bookId: string, plan: string | null): Promise<void>;
+  /** Владелец книги: только передача черновика другому клиенту (BookTransferService) — save его не пишет. */
+  setOwner(bookId: string, userId: string): Promise<void>;
 }
 
 /**

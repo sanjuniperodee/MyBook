@@ -163,6 +163,7 @@ describe("нет русских строк вне словарей", () => {
     "server/helpBook.ts", // книга клиента для помощника в кабинете — инструкция модели, клиент её не видит
     "components/help/pick.ts", // «где клиент» для помощника: что это за элемент — модели и менеджеру в CRM
     "modules/authoring/application/entitlements.ts", // права на книгу (тарифы v2): ответы и ошибки — сотруднику CRM
+    "modules/authoring/application/transfer.ts", // передача черновика книги другому клиенту: ответы — сотруднику CRM
     "server/subscriptions.ts", // связи контекстов: заметки и задачи в сделке — сотрудникам CRM
     "modules/authoring/domain/proofMessage.ts", // корректура книги из CRM: сообщение уходит от менеджера в его чат WhatsApp, как его обычные ответы
   ]);
