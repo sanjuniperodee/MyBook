@@ -11,11 +11,12 @@ afterEach(() => applyCatalog(null));
 
 const wizard = { language: "ru" as const, authorName: "Алия", authorGender: "f" as const, recipientName: "Марат", recipientGender: "m" as const, title: "Наша книга" };
 
-function setup() {
+function setup(staff: readonly string[] = []) {
   const books = new MemBooks();
   const rights = new MemEntitlements();
   const uow = new FakeUow();
-  const service = new BooksService(books, noQuestions, themes, { bookHasOrders: async () => false }, new MemFiles(), ids, uow, { now: () => now }, noChapters, undefined, { entitlements: rights, launched: tariffsLaunched });
+  const exempt = async (userId: string) => staff.includes(userId);
+  const service = new BooksService(books, noQuestions, themes, { bookHasOrders: async () => false }, new MemFiles(), ids, uow, { now: () => now }, noChapters, undefined, { entitlements: rights, launched: tariffsLaunched, exempt });
   return { books, rights, uow, service };
 }
 
@@ -65,6 +66,15 @@ describe("тарифы v2: новая книга только по праву", 
     const book = await service.start("u1", { theme: "love", ...wizard, entitlementId: premium.id });
     expect(book.plan).toBe("premium");
     expect(rights.rows.find((r) => r.plan === "standard")?.bookId).toBeNull();
+  });
+
+  it("сотрудник (тесты менеджеров): любая книга без права и без тарифа — без ограничений, свои права не тратит", async () => {
+    applyCatalog(LAUNCH);
+    const { service, rights } = setup(["staff1"]);
+    rights.give("staff1", "standard");
+    for (const theme of ["love", "blank", "autobiography"]) expect((await service.start("staff1", { theme, ...wizard })).plan).toBeNull();
+    expect(rights.rows[0].bookId).toBeNull();
+    expect(await code(service.start("u1", { theme: "love", ...wizard }))).toBe("noEntitlement");
   });
 
   it("legacy-право (перенос оплаченных сделок) — по-прежнему любая книга", async () => {

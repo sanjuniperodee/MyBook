@@ -25,11 +25,12 @@ export interface WizardEntitlement {
   plan: string;
 }
 
-export function buildBookWizardView(locale: Locale, m: Messages, defaultAuthor: string, now: Date = new Date(nowMs()), entitlements: readonly WizardEntitlement[] = []): z.output<typeof BookWizard> {
+/** staff — сотрудник: мастер как до тарифов v2 (любая книга без права, BooksService.start пропускает проверку). */
+export function buildBookWizardView(locale: Locale, m: Messages, defaultAuthor: string, now: Date = new Date(nowMs()), entitlements: readonly WizardEntitlement[] = [], staff = false): z.output<typeof BookWizard> {
   const t = m.books.wizard;
   return {
     tariff: {
-      launched: tariffsLaunched(),
+      launched: tariffsLaunched() && !staff,
       entitlements: entitlements.map((e) => ({ id: e.id, plan: e.plan, planName: planName(e.plan, locale), kinds: [...entitlementKinds(e)] })),
       contactUrl: site.contacts.whatsapp,
       noEntitlement: m.api.noEntitlement,

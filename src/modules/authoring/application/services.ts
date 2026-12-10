@@ -51,6 +51,8 @@ async function loadBook(books: BookRepository, bookId: string, viewer: BookViewe
 export interface TariffGate {
   entitlements: EntitlementRepository;
   launched(): boolean;
+  /** Сотрудник (менеджер, для своих тестов): книга без права и без тарифа — без ограничений, как до тарифов v2. */
+  exempt?(userId: string): Promise<boolean>;
 }
 
 export class BooksService {
@@ -74,7 +76,8 @@ export class BooksService {
    * Новая книга. Тема проверяется: незнакомая — unknownTheme (молчаливый откат на «любимому» — только для показа).
    * Тарифы v2 запущены (tariffs.launched) — книгу начинают только по свободному праву клиента (entitlementId или самое
    * раннее подходящее), в той же транзакции право занимается, книга получает его тариф. Нет права — noEntitlement, есть,
-   * но вид книги не входит в тариф (своя книга — только Премиум) — kindNotInPlan. До запуска — как раньше, без тарифа.
+   * но вид книги не входит в тариф (своя книга — только Премиум) — kindNotInPlan. До запуска и у сотрудника (tariffs.exempt,
+   * тестовые книги менеджеров) — как раньше: без права и без тарифа, то есть без ограничений.
    */
   async start(userId: string, input: Omit<StartInput, "userId" | "plan"> & { theme: string; entitlementId?: string }) {
     if (!this.themes.isTheme(input.theme)) throw new AuthoringError("unknownTheme");
@@ -82,7 +85,7 @@ export class BooksService {
     const theme = this.themes.get(input.theme, input.language);
     return this.uow.run(async () => {
       let entitlement: Entitlement | null = null;
-      if (this.tariffs?.launched()) {
+      if (this.tariffs?.launched() && !(await this.tariffs.exempt?.(userId))) {
         const claimed = await this.tariffs.entitlements.claim(userId, (e) => entitlementKinds(e).includes(theme.kind), entitlementId);
         if (!("entitlement" in claimed)) throw new AuthoringError(claimed.reason === "kind" ? "kindNotInPlan" : "noEntitlement");
         entitlement = claimed.entitlement;

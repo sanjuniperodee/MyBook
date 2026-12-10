@@ -10,6 +10,7 @@ import { buildBookEditorView, toBookSummary, toTheme } from "@/modules/authoring
 import { buildBookWizardView, buildWizardDeadlineView } from "@/modules/authoring/ui/wizardView";
 import { isFree } from "@/modules/authoring/domain/Entitlement";
 import type { CurrentUser as AuthUser } from "@/modules/identity";
+import { isStaffUser } from "@/modules/identity/ui/session";
 import { isPrintedPlan, lastOrderPerBook } from "@/modules/ordering/ui/status";
 import { CurrentUser } from "../../core/auth/current-user.decorator";
 import { Input, RequestLocale } from "../../core/http/decorators";
@@ -75,7 +76,7 @@ export class BooksController {
     const locale = isLocale(rawLocale) ? rawLocale : "ru";
     // Тарифы v2: свободные права клиента — по ним мастер начинает книгу.
     const free = (await this.authoring.entitlements.listForUser(user.id)).filter(isFree);
-    return buildBookWizardView(locale, messagesFor(locale), user.name ?? "", undefined, free);
+    return buildBookWizardView(locale, messagesFor(locale), user.name ?? "", undefined, free, isStaffUser(user));
   }
 
   @Endpoint("wizardDeadline")

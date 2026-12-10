@@ -10,7 +10,7 @@ import { DrizzleLayoutRevStore } from "./infrastructure/layoutRevStore";
 import { photoStream, photoViewFile } from "./infrastructure/photoView";
 import { DrizzleAuthoringQueries } from "./infrastructure/queries";
 import { DrizzleDesignAiStore } from "./infrastructure/designAiStore";
-import { DrizzleEntitlementRepository } from "./infrastructure/entitlements";
+import { DrizzleEntitlementRepository, isActiveStaff } from "./infrastructure/entitlements";
 import { tariffsLaunched } from "@/config/site";
 
 export * from "./domain";
@@ -64,7 +64,7 @@ export class AuthoringModule {
     const chapters = new DrizzleChapterRepository();
     this.layoutRev = new LayoutRev2Service(new DrizzleLayoutRevStore(), deps.uow);
     const layout: LayoutUpgrade = { onTouch: UPGRADE_ON_TOUCH, upgrade: (bookId) => this.layoutRev.upgradeInPlace(bookId) };
-    this.books = new BooksService(books, questions, contentThemes, deps.orders, storageFiles, randomIds, deps.uow, deps.clock, chapters, layout, { entitlements: this.entitlements, launched: tariffsLaunched });
+    this.books = new BooksService(books, questions, contentThemes, deps.orders, storageFiles, randomIds, deps.uow, deps.clock, chapters, layout, { entitlements: this.entitlements, launched: tariffsLaunched, exempt: isActiveStaff });
     this.tariffs = new EntitlementsService(this.entitlements, books, deps.uow, deps.clock, async (bookId) => {
       const book = await this.queries.book(bookId);
       if (!book) return null;

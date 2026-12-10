@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, isNull, notExists, sql } from "drizzle-orm";
-import { bookEntitlements, books } from "@/shared/infrastructure/db/schema";
+import { bookEntitlements, books, users } from "@/shared/infrastructure/db/schema";
 import { executor } from "@/shared/infrastructure/database";
 import type { Entitlement, EntitlementRepository } from "../domain";
 
@@ -22,6 +22,13 @@ const toEntitlement = (r: Row): Entitlement => ({
 });
 
 const isUuid = (v: string) => /^[0-9a-f-]{36}$/i.test(v);
+
+/** Действующий сотрудник (роль admin, не отключён): книги начинает без права на книгу — для своих тестов. */
+export async function isActiveStaff(userId: string): Promise<boolean> {
+  if (!isUuid(userId)) return false;
+  const [r] = await executor().select({ role: users.role, staffDisabled: users.staffDisabled }).from(users).where(eq(users.id, userId)).limit(1);
+  return !!r && r.role === "admin" && !r.staffDisabled;
+}
 
 /** Права на книгу (тарифы v2) в book_entitlements. */
 export class DrizzleEntitlementRepository implements EntitlementRepository {
