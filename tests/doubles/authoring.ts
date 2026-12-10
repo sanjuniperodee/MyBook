@@ -120,6 +120,13 @@ export class MemBooks implements BookRepository {
     void _id;
     this.rows.set(id, Book.restore(id, { ...props, plan }));
   };
+  setOwner = async (id: string, userId: string) => {
+    const b = this.rows.get(id);
+    if (!b) return;
+    const { id: _id, ...props } = b.snapshot();
+    void _id;
+    this.rows.set(id, Book.restore(id, { ...props, userId }));
+  };
 }
 
 /** Права на книгу в памяти (тарифы v2). */

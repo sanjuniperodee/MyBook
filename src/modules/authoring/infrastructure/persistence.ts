@@ -96,6 +96,9 @@ export class DrizzleBookRepository implements BookRepository {
   async setPlan(bookId: string, plan: string | null) {
     await executor().update(books).set({ plan }).where(eq(books.id, bookId));
   }
+  async setOwner(bookId: string, userId: string) {
+    await executor().update(books).set({ userId, updatedAt: new Date() }).where(eq(books.id, bookId));
+  }
 }
 
 export class DrizzleQuestionRepository implements QuestionRepository {

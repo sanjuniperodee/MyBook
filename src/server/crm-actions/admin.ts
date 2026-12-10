@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { uuid } from "@/server/input";
-import { assertOrderVisible, assertStaff, assertVisible, audit, can, canSeeOrder, ForbiddenError, type Staff } from "@/server/access";
+import { assertOrderVisible, assertStaff, assertVisible, audit, can, canSeeAssigned, canSeeBook, canSeeOrder, ForbiddenError, type Staff } from "@/server/access";
 import { normalizePromoCode, OrderingError } from "@/modules/ordering";
 import { PRODUCTION_STAGES, productionMove } from "@/modules/ordering/domain/productionStage";
 import { ORDER_STATUSES as orderStatuses } from "@/shared/domain/orders";
@@ -619,3 +619,27 @@ export async function remindManyAction(clientIds: string[]): Promise<{ sent: num
 }
 
 
+
+/**
+ * Передать черновик книги другому клиенту: книгу завёл сотрудник у себя или клиент вошёл другим номером. Меняется только
+ * владелец — ответы, фото и обложка остаются. Только черновик без заказов и без права на книгу (BookTransferService).
+ * Кому: клиент сайта (не сотрудник), которого сотрудник видит; книгу видит тоже. Книги сотрудников (тестовые, заведённые
+ * у себя) передаёт только роль «все записи». В журнал — book.transfer.
+ */
+export async function transferBookAction(bookId: string, clientId: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const staff = await assertStaff("clients.edit");
+  const ids = z.object({ bookId: uuid, clientId: uuid }).safeParse({ bookId, clientId });
+  if (!ids.success) return { ok: false, message: "Книга или клиент не найдены" };
+  const c = container();
+  const book = await c.authoring.queries.book(ids.data.bookId);
+  if (!book || !(await canSeeBook(staff, book.id))) return { ok: false, message: "Книга не найдена" };
+  const [from, to] = await Promise.all([c.identity.accounts.account(book.userId), c.identity.accounts.account(ids.data.clientId)]);
+  if (from && from.role !== "user" && staff.scope !== "all") return { ok: false, message: "Книгу сотрудника передаёт только роль «все записи»" };
+  if (!to || to.isDeleted) return { ok: false, message: "Клиент не найден" };
+  if (to.role !== "user") return { ok: false, message: "Передать можно только клиенту сайта, не сотруднику" };
+  if (staff.scope !== "all" && !canSeeAssigned(staff, (await c.clients.clients.find(to.id))?.managerId)) return { ok: false, message: "Клиент не найден" };
+  const r = await c.authoring.transfer.transfer(book.id, to.id);
+  if (!r.ok) return r;
+  await audit(staff, "book.transfer", "book", book.id, { from: r.fromUserId, to: to.id, title: book.title });
+  return { ok: true };
+}
