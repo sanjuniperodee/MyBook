@@ -58,9 +58,17 @@ export function interiorGroups(content: BookContent, options: InteriorOptions, s
   const front: React.ReactNode[] = content.titlePage === false ? [] : [<TitlePage key="title" kit={kit} />, <Colophon key="colophon" kit={kit} />];
   if (content.dedication) front.push(<Dedication key="dedication" kit={kit} text={content.dedication} />);
   const toc = hasToc(content);
-  if (toc && !content.interior.tocAtEnd) front.push(<Toc key="toc" kit={kit} />);
-  groups.push({ key: FRONT_GROUP, pages: front });
+  const tocFront = toc && !content.interior.tocAtEnd;
+  // Оглавление выпало бы слева, а сразу за ним перед первой главой — пустая полоса (начальная полоса слева,
+  // content.openersLeft): пустую ставим перед оглавлением, и оно встаёт справа. Число полос и номера глав те же.
+  const firstKey = content.chapters[0]?.key;
+  const tocRecto = tocFront && !!content.openersLeft && !content.chapterStart && firstKey !== undefined && front.length % 2 === 1;
+  const blankBeforeToc = tocRecto && kit.flow.blankBefore.has(firstKey!);
+  if (blankBeforeToc) front.push(<BlankPage key={`blank-${firstKey}`} kit={kit} />);
+  if (tocFront) front.push(<Toc key="toc" kit={kit} />);
+  groups.push({ key: FRONT_GROUP, pages: front, ...(tocRecto ? { blank: firstKey } : {}) });
   const blank = (pages: React.ReactNode[], key: string) => {
+    if (blankBeforeToc && key === firstKey) return;
     if ((content.openersLeft || content.openersRight) && kit.flow.blankBefore.has(key)) pages.push(<BlankPage key={`blank-${key}`} kit={kit} />);
   };
 

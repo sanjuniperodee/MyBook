@@ -132,13 +132,18 @@ describe("блок с начальной полосой главы слева", 
       expect(res.pages[n]).toMatchObject({ kind: "text", chapterKey: key });
     }
     // Пустые полосы — только перед начальными полосами: каждая стоит справа и за ней сразу начальная полоса.
-    const blanks = res.pages.filter((p) => p.kind === "blank");
+    // Исключение — пустая перед оглавлением (11.12.2026, ниже): слева, за ней оглавление.
+    const blanks = res.pages.filter((p) => p.kind === "blank" && res.pages[p.n].kind !== "toc");
     for (const p of blanks) expect({ right: p.n % 2 === 1, next: res.pages[p.n].kind }).toEqual({ right: true, next: "opener" });
-    // Первая глава: с посвящением оглавление на 4-й — пустая 5-я, глава на 6-й; без посвящения оглавление на 3-й — глава на 4-й.
+    // Оглавление всегда справа. С посвящением: 4-я — пустая, оглавление на 5-й, глава на 6-й (полос столько же, сколько
+    // было с пустой после оглавления); без посвящения оглавление на 3-й — глава на 4-й.
     const first = res.chapterPages.intro;
+    const toc = res.pages.find((p) => p.kind === "toc")!;
+    expect(toc.n % 2).toBe(1);
     if (dedication) {
       expect(first).toBe(6);
-      expect(res.pages[4].kind).toBe("blank");
+      expect(res.pages[3].kind).toBe("blank");
+      expect(toc.n).toBe(5);
     } else expect(first).toBe(4);
   });
 
