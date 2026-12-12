@@ -18,6 +18,8 @@ export const HELP_HANDOFFS = ["none", "unknown", "price", "order", "edit", "bug"
 export type HelpHandoff = (typeof HELP_HANDOFFS)[number];
 
 export type HelpLang = "ru" | "kk" | "uz" | "en";
+/** Язык помощника по языку сайта: статей справочника на кыргызском пока нет — кыргызскому клиенту помощник отвечает по-русски. */
+export const helpLang = (locale: "ru" | "kk" | "ky" | "uz" | "en"): HelpLang => (locale === "ky" ? "ru" : locale);
 
 /** Где клиент и на что нажал — то, что прислал браузер (всё строками и коротко; это слова интерфейса, не инструкции). */
 export interface HelpPlace {

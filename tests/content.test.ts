@@ -81,7 +81,7 @@ describe("виды книг", () => {
   });
 
   it("каталог: шестнадцать тем, у каждой вид и получатель как в kinds; подарки — первые четырнадцать, любимому — первой", () => {
-    for (const lang of ["ru", "kk"] as const) {
+    for (const lang of ["ru", "kk", "ky"] as const) {
       const all = getThemes(lang);
       expect(all.map((t) => t.id)).toEqual(["love", "mom", "dad", "parents", "family", "grandma", "grandpa", "daughterinlaw", "child", "sibling", "friend", "teacher", "colleague", "boss", "autobiography", "blank"]);
       for (const t of all) expect([t.id, t.kind, t.recipient]).toEqual([t.id, bookKind(t.id), recipientPolicy(t.id)]);
@@ -91,7 +91,7 @@ describe("виды книг", () => {
   });
 
   it("своя книга: банка нет, название по умолчанию и первая глава есть на обоих языках, получатель необязателен", () => {
-    for (const lang of ["ru", "kk"] as const) {
+    for (const lang of ["ru", "kk", "ky"] as const) {
       const t = getTheme("blank", lang);
       expect(t.chapters).toEqual([]);
       expect(t.titleSuggestions[0]).toBeTruthy();
@@ -102,7 +102,7 @@ describe("виды книг", () => {
   });
 
   it("автобиография: получателя нет — ни подписи поля, ни [..|..] в банке; {..|..} — род рассказчика", () => {
-    for (const lang of ["ru", "kk"] as const) {
+    for (const lang of ["ru", "kk", "ky"] as const) {
       const t = getTheme("autobiography", lang);
       expect(t.recipientLabel).toBeUndefined();
       for (const ch of t.chapters) for (const s of [ch.title, ch.epigraph ?? "", ...ch.questions.flat()] as string[]) expect(s, `${lang}.${ch.key}`).not.toMatch(/\[[^\]]*\|[^\]]*\]/);
@@ -111,13 +111,13 @@ describe("виды книг", () => {
   });
 
   it("автобиография: не меньше 60 вопросов на обоих языках; подсказка первого вопроса объясняет запись со слов близкого", () => {
-    for (const lang of ["ru", "kk"] as const) expect(countQuestions(getTheme("autobiography", lang)), lang).toBeGreaterThanOrEqual(60);
+    for (const lang of ["ru", "kk", "ky"] as const) expect(countQuestions(getTheme("autobiography", lang)), lang).toBeGreaterThanOrEqual(60);
     expect(getTheme("autobiography", "ru").chapters[0].questions[0][2]).toContain("пишите его словами, от первого лица");
     expect(getTheme("autobiography", "kk").chapters[0].questions[0][2]).toBeTruthy();
   });
 
   it("учителю: подарок с банком на обоих языках, обращение «Вы» в заголовках, род учителя подставляется", () => {
-    for (const lang of ["ru", "kk"] as const) {
+    for (const lang of ["ru", "kk", "ky"] as const) {
       const t = getTheme("teacher", lang);
       expect([t.kind, t.recipient, t.defaultRecipientGender, t.defaultCover]).toEqual(["gift", "required", "f", "autumn"]);
       expect(countQuestions(t), lang).toBeGreaterThanOrEqual(45);
@@ -132,7 +132,7 @@ describe("виды книг", () => {
   });
 
   it("бабушке: подарок с банком на обоих языках, адресат всегда женского рода — без [..|..]", () => {
-    for (const lang of ["ru", "kk"] as const) {
+    for (const lang of ["ru", "kk", "ky"] as const) {
       const t = getTheme("grandma", lang);
       expect([t.kind, t.recipient, t.recipientGender]).toEqual(["gift", "required", "f"]);
       expect(countQuestions(t), lang).toBeGreaterThanOrEqual(45);
@@ -142,7 +142,7 @@ describe("виды книг", () => {
   });
 
   it("снохе: подарок с банком на обоих языках, адресат всегда женского рода — без [..|..], род автора подставляется", () => {
-    for (const lang of ["ru", "kk"] as const) {
+    for (const lang of ["ru", "kk", "ky"] as const) {
       const t = getTheme("daughterinlaw", lang);
       expect([t.kind, t.recipient, t.recipientGender]).toEqual(["gift", "required", "f"]);
       expect(countQuestions(t), lang).toBeGreaterThanOrEqual(40);
@@ -156,7 +156,7 @@ describe("виды книг", () => {
   });
 
   it("коллеге и руководителю: подарки с банком на обоих языках, род адресата подставляется", () => {
-    for (const lang of ["ru", "kk"] as const)
+    for (const lang of ["ru", "kk", "ky"] as const)
       for (const id of ["colleague", "boss"] as const) {
         const t = getTheme(id, lang);
         expect([t.kind, t.recipient], `${lang}.${id}`).toEqual(["gift", "required"]);
@@ -172,7 +172,7 @@ describe("виды книг", () => {
   });
 
   it("дедушке: подарок с банком на обоих языках, адресат всегда мужского рода — без [..|..]", () => {
-    for (const lang of ["ru", "kk"] as const) {
+    for (const lang of ["ru", "kk", "ky"] as const) {
       const t = getTheme("grandpa", lang);
       expect([t.kind, t.recipient, t.recipientGender]).toEqual(["gift", "required", "m"]);
       expect(countQuestions(t), lang).toBeGreaterThanOrEqual(45);
@@ -183,7 +183,7 @@ describe("виды книг", () => {
   });
 
   it("родителям: подарок вдвоём — без [..|..] и без вопроса о роде адресата, род автора подставляется", () => {
-    for (const lang of ["ru", "kk"] as const) {
+    for (const lang of ["ru", "kk", "ky"] as const) {
       const t = getTheme("parents", lang);
       expect([t.kind, t.recipient, t.recipientGender, t.recipientGenderChoice]).toEqual(["gift", "required", undefined, false]);
       expect(countQuestions(t), lang).toBeGreaterThan(40);
@@ -197,7 +197,7 @@ describe("виды книг", () => {
   });
 
   it("семье: подарок о всей семье — без [..|..] и без вопроса о роде адресата, род автора подставляется", () => {
-    for (const lang of ["ru", "kk"] as const) {
+    for (const lang of ["ru", "kk", "ky"] as const) {
       const t = getTheme("family", lang);
       expect([t.kind, t.recipient, t.recipientGender, t.recipientGenderChoice]).toEqual(["gift", "required", undefined, false]);
       expect(countQuestions(t), lang).toBeGreaterThan(40);
@@ -211,7 +211,7 @@ describe("виды книг", () => {
   });
 
   it("брату или сестре: подарок с банком на обоих языках, род адресата подставляется", () => {
-    for (const lang of ["ru", "kk"] as const) {
+    for (const lang of ["ru", "kk", "ky"] as const) {
       const t = getTheme("sibling", lang);
       expect([t.kind, t.recipient, t.recipientGender]).toEqual(["gift", "required", undefined]);
       expect(countQuestions(t), lang).toBeGreaterThanOrEqual(45);
@@ -224,7 +224,7 @@ describe("виды книг", () => {
   });
 
   it("дочери или сыну: подарок с банком на обоих языках, род ребёнка подставляется", () => {
-    for (const lang of ["ru", "kk"] as const) {
+    for (const lang of ["ru", "kk", "ky"] as const) {
       const t = getTheme("child", lang);
       expect([t.kind, t.recipient, t.recipientGender]).toEqual(["gift", "required", undefined]);
       expect(countQuestions(t), lang).toBeGreaterThanOrEqual(45);

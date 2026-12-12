@@ -48,7 +48,7 @@ describe("узбекский: адреса", () => {
 
   it("публичные языки — все три, узбекский не сводится к русскому", () => {
     expect(publicLocales).toEqual(["ru", "kk", "uz", "en"]);
-    expect(locales).toEqual(["ru", "kk", "uz", "en"]);
+    expect(locales).toEqual(["ru", "kk", "ky", "uz", "en"]);
     expect([toPublic("ru"), toPublic("kk"), toPublic("uz"), toPublic("en")]).toEqual(["ru", "kk", "uz", "en"]);
   });
 });

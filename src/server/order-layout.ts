@@ -47,7 +47,7 @@ export interface StaffLayoutView extends LayoutApprovalView {
   clientUrl: string;
 }
 
-const LOCALE_PREFIX: Record<Locale, string> = { ru: "", kk: "/kk", uz: "/uz", en: "/en" };
+const LOCALE_PREFIX: Record<Locale, string> = { ru: "", kk: "/kk", ky: "/ky", uz: "/uz", en: "/en" };
 
 /** Страница заказа в кабинете клиента на его языке — сотрудник копирует и отправляет сам (рассылки выключены). */
 export function clientOrderUrl(o: { id: string; user?: { locale?: string | null } | null }) {

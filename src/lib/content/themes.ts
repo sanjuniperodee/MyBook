@@ -25,6 +25,20 @@ import { parentChapters as parentChaptersKk } from "./kk/parent";
 import { parentsChapters as parentsChaptersKk } from "./kk/parents";
 import { siblingChapters as siblingChaptersKk } from "./kk/sibling";
 import { teacherChapters as teacherChaptersKk } from "./kk/teacher";
+import { autobiographyChapters as autobiographyChaptersKy } from "./ky/autobiography";
+import { childChapters as childChaptersKy } from "./ky/child";
+import { daughterinlawChapters as daughterinlawChaptersKy } from "./ky/daughterinlaw";
+import { familyChapters as familyChaptersKy } from "./ky/family";
+import { friendChapters as friendChaptersKy } from "./ky/friend";
+import { grandmaChapters as grandmaChaptersKy } from "./ky/grandma";
+import { grandpaChapters as grandpaChaptersKy } from "./ky/grandpa";
+import { loveChapters as loveChaptersKy } from "./ky/love";
+import { parentChapters as parentChaptersKy } from "./ky/parent";
+import { parentsChapters as parentsChaptersKy } from "./ky/parents";
+import { siblingChapters as siblingChaptersKy } from "./ky/sibling";
+import { teacherChapters as teacherChaptersKy } from "./ky/teacher";
+import { colleagueChapters as colleagueChaptersKy } from "./ky/colleague";
+import { bossChapters as bossChaptersKy } from "./ky/boss";
 import { autobiographyChapters as autobiographyChaptersUz } from "./uz/autobiography";
 import { childChapters as childChaptersUz } from "./uz/child";
 import { daughterinlawChapters as daughterinlawChaptersUz } from "./uz/daughterinlaw";
@@ -386,6 +400,152 @@ const text: Record<Locale, Record<ThemeId, ThemeText>> = {
       chapters: [],
     },
   },
+  // Кыргызский (кириллица): банк вопросов и подписи книги.
+  ky: {
+    love: {
+      name: "Сүйгөн адамга",
+      short: "Сүйгөнгө",
+      description: "Мамилеңиздин баяны: тааныштык, алгачкы жолугушуулар, кыялдар жана көптөн бери айткыңыз келген сөздөр.",
+      recipientLabel: "Сүйгөн адамдын аты",
+      recipientPlaceholder: "Мисалы, Айгүл",
+      titleSuggestions: ["Биздин тарых", "Сен — менин баарымсың", "Сүйүүбүздүн баяны", "Биз"],
+      chapters: loveChaptersKy,
+    },
+    mom: {
+      name: "Энеге",
+      short: "Энеге",
+      description: "Ыраазычылык китеби: балалык чактын эскерүүлөрү, энеңиз берген сабактар жана жылуу сөздөр.",
+      recipientLabel: "Энеңиздин аты",
+      recipientPlaceholder: "Мисалы, Гүлнара",
+      titleSuggestions: ["Эне, бул сага", "Менин энем", "Рахмат, эне", "Баары сенден башталат"],
+      chapters: parentChaptersKy,
+    },
+    dad: {
+      name: "Атага",
+      short: "Атага",
+      description: "Баланын баяны: атам менен өткөн балалык чак, анын кеңештери, күчү жана камкордугу.",
+      recipientLabel: "Атаңыздын аты",
+      recipientPlaceholder: "Мисалы, Бакыт",
+      titleSuggestions: ["Ата, бул сага", "Менин атам", "Рахмат, ата", "Менин баатырым"],
+      chapters: parentChaptersKy,
+    },
+    parents: {
+      name: "Ата-энеге",
+      short: "Ата-энеге",
+      description: "Эне менен атага чогуу арналган китеп: сиз чоңойгон үй, алардын тарыхы, сабактары, үй-бүлөлүк салттар жана экөөнө тең ыраазычылык.",
+      recipientLabel: "Ата-энеңиздин аттары",
+      recipientPlaceholder: "Мисалы, Гүлнара жана Бакыт",
+      titleSuggestions: ["Энеме жана атама", "Ата-энем, рахмат", "Кымбат ата-энем", "Биздин үй-бүлө"],
+      chapters: parentsChaptersKy,
+    },
+    family: {
+      name: "Үй-бүлөгө",
+      short: "Үй-бүлөгө",
+      description: "Бүт үй-бүлөгө арналган китеп: тек-тамыр жана санжыра, үй жана салттар, улуулар менен кичүүлөр, майрамдар, сыноолор жана силерди бириктирип турган нерсе.",
+      recipientLabel: "Үй-бүлөнүн аталышы",
+      recipientPlaceholder: "Мисалы, Асановдордун үй-бүлөсү",
+      titleSuggestions: ["Биздин үй-бүлөнүн баяны", "Үй-бүлөлүк китеп", "Биздин санжыра", "Чогуу жашаган үйүбүз"],
+      chapters: familyChaptersKy,
+    },
+    grandma: {
+      name: "Чоң энеге",
+      short: "Чоң энеге",
+      description: "Неберелерден китеп: чоң эненин үйү жана дасторконю, жомоктору жана камкордугу, анын жашоосу, акылмандыгы жана ыраазычылык сөздөрү.",
+      recipientLabel: "Чоң энеңиздин аты",
+      recipientPlaceholder: "Мисалы, Роза",
+      titleSuggestions: ["Чоң эне, бул сага", "Менин чоң энем", "Рахмат, чоң эне", "Чоң эненин үйү"],
+      chapters: grandmaChaptersKy,
+    },
+    grandpa: {
+      name: "Чоң атага",
+      short: "Чоң атага",
+      description: "Неберелерден китеп: чоң атанын үйү жана устаканасы, анын иши жана жолдору, чоң ата менен чоң эненин сүйүүсү, акылмандыгы жана ыраазычылык сөздөрү.",
+      recipientLabel: "Чоң атаңыздын аты",
+      recipientPlaceholder: "Мисалы, Кайрат",
+      titleSuggestions: ["Чоң ата, бул сага", "Менин чоң атам", "Рахмат, чоң ата", "Чоң атамдын үйү"],
+      chapters: grandpaChaptersKy,
+    },
+    daughterinlaw: {
+      name: "Келинге",
+      short: "Келинге",
+      description: "Кайненесинен, кайната же жубайынан келинге арналган китеп: үй-бүлөгө кантип келгени, алгачкы таасир, жакшы сапаттары жана эмгеги, үй-бүлөлүк салттар, ыраазычылык жана каалоолор.",
+      recipientLabel: "Келиндин аты",
+      recipientPlaceholder: "Мисалы, Айгерим",
+      titleSuggestions: ["Сага, биздин келин", "Үй-бүлөгө кош келдиң", "Биз менен болгонуңа рахмат", "Биздин Айгерим"],
+      chapters: daughterinlawChaptersKy,
+    },
+    child: {
+      name: "Кызга же уулга",
+      short: "Балага",
+      description: "Энеден же атадан китеп: баланы кантип күттүңүз, алгачкы жылдар, чоңойгон окуялар жана өмүр бою айткыңыз келген сөздөр.",
+      recipientLabel: "Кызыңыздын же уулуңуздун аты",
+      recipientPlaceholder: "Мисалы, Амина",
+      titleSuggestions: ["Сага, балам", "Сен — биздин бактыбыз", "Балалык чагыңдын баяны", "Сага каттар"],
+      chapters: childChaptersKy,
+    },
+    sibling: {
+      name: "Бир тууганга",
+      short: "Бир тууганга",
+      description: "Чогуу кантип чоңойгонуңуз тууралуу китеп: экөөнө бир бөлмө, урушуу жана элдешүү, үй-бүлөлүк окуялар жана өмүр бою байланыштырып турган нерсе.",
+      recipientLabel: "Бир тууганыңыздын аты",
+      recipientPlaceholder: "Мисалы, Айдана",
+      titleSuggestions: ["Биз чогуу чоңойдук", "Сен жана мен", "Биздин балалык чак", "Жакын жаным"],
+      chapters: siblingChaptersKy,
+    },
+    friend: {
+      name: "Дос же курбуга",
+      short: "Дос",
+      description: "Достук тууралуу китеп: акылсыз укмуштуу окуялар, өзүбүзгө гана түшүнүктүү тамашалар жана жанымда болгонуң үчүн ыраазычылык.",
+      recipientLabel: "Досуңуздун же курбуңуздун аты",
+      recipientPlaceholder: "Мисалы, Дана",
+      titleSuggestions: ["Достугубуз тууралуу китеп", "Түбөлүк достор", "Сен жана мен", "Жөн гана биз"],
+      chapters: friendChaptersKy,
+    },
+    teacher: {
+      name: "Мугалимге",
+      short: "Мугалимге",
+      description: "Мугалимге ыраазычылык китеби: алгачкы сабактар, мектеп окуялары жана өмүр бою эсте калган сөздөр. Өзүңүз же бүт класс менен чогуу жазсаңыз болот.",
+      recipientLabel: "Мугалимиңиздин аты",
+      recipientPlaceholder: "Мисалы, Саамайы эже",
+      titleSuggestions: ["Рахмат, мугалим", "Өмүрлүк сабактар", "Мугалимибизге", "Сиз бизге эң башкысын үйрөттүңүз"],
+      chapters: teacherChaptersKy,
+    },
+    colleague: {
+      name: "Кесиптешке",
+      short: "Кесиптешке",
+      description: "Жамаатан же кесиптештен китеп: кантип таанышканыңыз, иш күндөрү жана жалпы жеңиштер, бөлүмдүн окуялары менен тамашалары, оор күндөр жана ыраазычылык сөздөрү.",
+      recipientLabel: "Кесиптештин аты",
+      recipientPlaceholder: "Мисалы, Динара",
+      titleSuggestions: ["Эң мыкты кесиптешке", "Жамаатыбызда болгонуңа рахмат", "Биздин бөлүмдүн адамы", "Сени менен иштөө — ырахат"],
+      chapters: colleagueChaptersKy,
+    },
+    boss: {
+      name: "Жетекчиге",
+      short: "Жетекчиге",
+      description: "Жамаатан же кызматкерден жетекчиге жана директорго китеп: кантип чогуу иштей баштаганыңыз, ал кандай жетектейт, эмнени үйрөттү, оор жана маанилүү күндөр жана ыраазычылык сөздөрү.",
+      recipientLabel: "Жетекчинин аты",
+      recipientPlaceholder: "Мисалы, Эрмек Маратович",
+      titleSuggestions: ["Рахмат, жетекчибиз", "Директорубузга", "Сиз менен — жамаат", "Сиз бизге эң башкысын үйрөттүңүз"],
+      chapters: bossChaptersKy,
+    },
+    autobiography: {
+      name: "Өмүр баян",
+      short: "Өмүр баян",
+      description: "Өмүрүңүз тууралуу китеп: тегиңиз, балалык чак, сүйүү, эмгек, сыноолор жана балдарыңызга, неберелериңизге айткыңыз келген сөздөр. Жакын адамдын айтканы боюнча да жазсаңыз болот.",
+      titleSuggestions: ["Менин өмүрүмдүн баяны", "Менин өмүрүм", "Өмүрүмдүн китеби", "Неберелериме"],
+      chapters: autobiographyChaptersKy,
+    },
+    blank: {
+      name: "Өз китебиңиз",
+      short: "Өз китебиңиз",
+      description: "Таза барактан башталган китеп: бөлүмдөрдү өзүңүз ойлоп табасыз, даяр суроолорсуз, өз тартибиңизде жазасыз.",
+      recipientLabel: "Кимге арналган — милдеттүү эмес",
+      recipientPlaceholder: "Мисалы, балдарыма",
+      titleSuggestions: ["Менин китебим", "Жазуулар", "Баяндар", "Эскерүүлөр китеби"],
+      firstChapterTitle: "Башталыш",
+      chapters: [],
+    },
+  },
   // Узбекский (латиница): банк вопросов и подписи книги. Апостроф в o‘, g‘ — U+2018, тутук — U+2019 (в шрифтах сайта и PDF они есть).
   uz: {
     love: {
@@ -554,7 +714,7 @@ const text: Record<Locale, Record<ThemeId, ThemeText>> = {
 };
 
 /** Глава для вопросов, у которых нет темы (пользовательские и из удалённых глав). */
-const miscTitle: Record<Locale, string> = { ru: "Разное", kk: "Әртүрлі", uz: "Turli", en: "Miscellaneous" };
+const miscTitle: Record<Locale, string> = { ru: "Разное", kk: "Әртүрлі", ky: "Ар кандай", uz: "Turli", en: "Miscellaneous" };
 
 const cache = new Map<string, ThemeDef>();
 
@@ -611,5 +771,5 @@ export function chapterTitle(theme: ThemeDef, key: string, lang: Locale = "ru"):
 
 /** Все тексты темы на обоих языках — для проверки полноты перевода в тестах. */
 export function themeChaptersByLocale(id: ThemeId): Record<Locale, ChapterDef[]> {
-  return { ru: text.ru[id].chapters, kk: text.kk[id].chapters, uz: text.uz[id].chapters, en: text.en[id].chapters };
+  return { ru: text.ru[id].chapters, kk: text.kk[id].chapters, ky: text.ky[id].chapters, uz: text.uz[id].chapters, en: text.en[id].chapters };
 }

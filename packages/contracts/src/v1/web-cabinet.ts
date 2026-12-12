@@ -7,7 +7,7 @@ import { Ok, iso, route, schemas, uuid, type RouteDef } from "./core";
 import { CreatedBook } from "./books";
 import { ShelfDeadline } from "./cabinet";
 
-export const WebLocale = z.enum(["ru", "kk", "uz", "en"]);
+export const WebLocale = z.enum(["ru", "kk", "ky", "uz", "en"]);
 const Gender = z.enum(["m", "f"]);
 const OrderStatusSchema = z.enum(["pending_payment", "paid", "in_production", "shipped", "delivered", "cancelled"]);
 const OrderStatusToneSchema = z.enum(["warning", "success", "info", "accent", "neutral", "danger"]);

@@ -15,3 +15,5 @@ export const kkCount = (n: number, word: string) => `${n.toLocaleString("ru-RU")
 export const enCount = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 /** В узбекском после числа форма одна: «3 ta savol». Разделители разрядов те же, что в русском. */
 export const uzCount = (n: number, word: string) => `${n.toLocaleString("ru-RU")} ${word}`;
+/** В кыргызском после числа форма одна: «3 суроо». Разделители разрядов те же, что в русском. */
+export const kyCount = (n: number, word: string) => `${n.toLocaleString("ru-RU")} ${word}`;

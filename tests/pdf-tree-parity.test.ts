@@ -26,7 +26,7 @@ import { useFixtureStorage } from "./fixtures/photos";
 // печатном PDF. В браузере то же сверяет scripts/visual/parity.ts.
 
 /** Разбивка строк по fontkit — как createLineBreaker в браузере (ширины — продвижения глифов с кернингом). */
-function nodeBreaker(language: "ru" | "kk" | "uz" | "en"): LineBreaker {
+function nodeBreaker(language: "ru" | "kk" | "ky" | "uz" | "en"): LineBreaker {
   const fonts = new Map<string, { layout: (s: string) => { advanceWidth: number }; unitsPerEm: number }>();
   const measure = (spec: TextSpec) => {
     const def = fontFaces[spec.font];

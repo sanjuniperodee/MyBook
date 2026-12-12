@@ -89,7 +89,7 @@ describe("адреса", () => {
     expect(localizePath("/kk/books", "kk")).toBe("/kk/books");
   });
   it("hreflang: все версии ссылаются друг на друга", () => {
-    expect(alternates("/gift", "kk")).toEqual({ canonical: "/kk/gift", languages: { ru: "/gift", kk: "/kk/gift", uz: "/uz/gift", en: "/en/gift", "x-default": "/gift" } });
+    expect(alternates("/gift", "kk")).toEqual({ canonical: "/kk/gift", languages: { ru: "/gift", kk: "/kk/gift", ky: "/ky/gift", uz: "/uz/gift", en: "/en/gift", "x-default": "/gift" } });
     expect(alternates("/gift", "uz").canonical).toBe("/uz/gift");
   });
   it("у каждой посадочной страницы есть тексты на всех трёх языках", () => {

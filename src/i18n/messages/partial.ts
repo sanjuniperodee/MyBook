@@ -10,6 +10,12 @@ import { card as kkGiftCard } from "./kk/gift-card";
 import { share as kkLetterShare } from "./kk/letter-share";
 import { orderStatus as kkOrderStatus, orderStatusDigital as kkOrderStatusDigital } from "./kk/order-status";
 import { plans as kkPlans } from "./kk/plans";
+import { date as kyDate, errors as kyErrors } from "./ky/basics";
+import { book as kyBook } from "./ky/book";
+import { card as kyGiftCard } from "./ky/gift-card";
+import { share as kyLetterShare } from "./ky/letter-share";
+import { orderStatus as kyOrderStatus, orderStatusDigital as kyOrderStatusDigital } from "./ky/order-status";
+import { plans as kyPlans } from "./ky/plans";
 import { date as uzDate, errors as uzErrors } from "./uz/basics";
 import { book as uzBook } from "./uz/book";
 import { card as uzGiftCard } from "./uz/gift-card";
@@ -32,6 +38,7 @@ import { plans as ruPlans } from "./ru/plans";
 const parts = {
   ru: { book: ruBook, errors: ruErrors, date: ruDate, giftCard: ruGiftCard, letterShare: ruLetterShare, plans: ruPlans, orderStatus: ruOrderStatus, orderStatusDigital: ruOrderStatusDigital },
   kk: { book: kkBook, errors: kkErrors, date: kkDate, giftCard: kkGiftCard, letterShare: kkLetterShare, plans: kkPlans, orderStatus: kkOrderStatus, orderStatusDigital: kkOrderStatusDigital },
+  ky: { book: kyBook, errors: kyErrors, date: kyDate, giftCard: kyGiftCard, letterShare: kyLetterShare, plans: kyPlans, orderStatus: kyOrderStatus, orderStatusDigital: kyOrderStatusDigital },
   uz: { book: uzBook, errors: uzErrors, date: uzDate, giftCard: uzGiftCard, letterShare: uzLetterShare, plans: uzPlans, orderStatus: uzOrderStatus, orderStatusDigital: uzOrderStatusDigital },
   en: { book: enBook, errors: enErrors, date: enDate, giftCard: enGiftCard, letterShare: enLetterShare, plans: enPlans, orderStatus: enOrderStatus, orderStatusDigital: enOrderStatusDigital },
 } satisfies Record<Locale, unknown>;

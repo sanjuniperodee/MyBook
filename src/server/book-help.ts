@@ -4,7 +4,7 @@ import { rateLimit } from "@/server/rateLimit";
 import { hitClientAi } from "@/server/clientAiLimits";
 import { container } from "@/server/container";
 import { bookEditor, helpBookFacts } from "@/server/helpBook";
-import { splitPlace, type HelpPlace } from "@/modules/messaging/domain/cabinetHelp";
+import { helpLang, splitPlace, type HelpPlace } from "@/modules/messaging/domain/cabinetHelp";
 import { HelpActionError, type HelpThreadMessage } from "@/modules/messaging";
 import { HELP_EDITS_LOCKED } from "@/modules/messaging/domain/cabinetHelpActions";
 import type { Locale } from "@/i18n/config";
@@ -62,7 +62,7 @@ export async function helpAsk(book: HelpBook, user: { id: string; name: string |
     question: input.text,
     place: input.place,
     placeDetails: anchor && facts ? facts.detail(anchor) : undefined,
-    uiLang: locale,
+    uiLang: helpLang(locale),
     human: input.human,
     // Правки за клиента — только с сайта (там карточка «Применить»), и только пока книга не заказана.
     edit: !opts.actions || !facts ? undefined : book.status !== "draft" ? { unavailable: HELP_EDITS_LOCKED } : facts.edit,
@@ -79,7 +79,7 @@ export async function helpApply(book: HelpBook, user: { id: string }, input: { p
   if (book.userId !== user.id) throw new HttpError(403, "forbidden");
   if (!(await rateLimit(`help-apply:${user.id}`, 1, 1_500))) throw new HttpError(429, "helpRate");
   try {
-    const result = await container().messaging.help.apply({ user: { id: user.id }, book: { id: book.id }, proposalId: input.proposal, decline: input.decline, uiLang: locale, editor: bookEditor(book.id, user.id) });
+    const result = await container().messaging.help.apply({ user: { id: user.id }, book: { id: book.id }, proposalId: input.proposal, decline: input.decline, uiLang: helpLang(locale), editor: bookEditor(book.id, user.id) });
     return { outcome: result.outcome, proposal: result.proposal ?? null, messages: helpView(result.messages) };
   } catch (err) {
     if (err instanceof HelpActionError) throw err.code === "bookLocked" ? new HttpError(409, "bookLocked") : new HttpError(404, "helpActionGone");

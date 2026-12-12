@@ -17,6 +17,7 @@ const LocaleContext = createContext<Locale>("ru");
 const dictionaries: Record<Locale, React.ComponentType<{ children: React.ReactNode }>> = {
   ru: dynamic(() => import("./dictionary/ru")),
   kk: dynamic(() => import("./dictionary/kk")),
+  ky: dynamic(() => import("./dictionary/ky")),
   uz: dynamic(() => import("./dictionary/uz")),
   en: dynamic(() => import("./dictionary/en")),
 };

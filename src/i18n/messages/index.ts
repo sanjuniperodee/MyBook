@@ -1,6 +1,7 @@
 import type { Locale } from "../config";
 import { ru } from "./ru";
 import { kk } from "./kk";
+import { ky } from "./ky";
 import { uz } from "./uz";
 import { en } from "./en";
 
@@ -13,7 +14,7 @@ export type Messages = typeof ru;
  */
 export type ClientMessages = Omit<Messages, "mail" | "legal" | "api" | "access" | "answerFile">;
 
-const dictionaries: Record<Locale, Messages> = { ru, kk, uz, en };
+const dictionaries: Record<Locale, Messages> = { ru, kk, ky, uz, en };
 
 export function messagesFor(locale: Locale): Messages {
   return dictionaries[locale];

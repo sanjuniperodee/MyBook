@@ -53,7 +53,7 @@ export const CrmInvoiceBody = z
     dealId: z.union([uuid, z.literal("")]).optional(),
     conversationId: z.union([uuid, z.literal("")]).optional(),
     clientName: z.string().max(100).optional(),
-    locale: z.enum(["ru", "kk", "uz", "en"]).optional(),
+    locale: z.enum(["ru", "kk", "ky", "uz", "en"]).optional(),
     channel: z.string(),
     plan: z.string(),
     agreedTotal: z.number().int(),

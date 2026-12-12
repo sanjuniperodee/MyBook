@@ -76,7 +76,7 @@ export const AccountDeleted = DeletionInfo.extend({
 }).register(schemas, { id: "AccountDeleted" });
 
 const LocaleQuery = z.object({
-  locale: z.enum(["ru", "kk", "uz", "en"]).optional(),
+  locale: z.enum(["ru", "kk", "ky", "uz", "en"]).optional(),
 });
 
 /** Настройки push приложения CRM: iPhone — готов ли ключ APNs; Android — проект Firebase (без него FCM-токен не выдаётся). */
@@ -170,7 +170,7 @@ export const RemindersBody = z
   .strict()
   .register(schemas, { id: "RemindersBody" });
 export const LocaleBody = z
-  .object({ locale: z.enum(["ru", "kk", "uz", "en"]) })
+  .object({ locale: z.enum(["ru", "kk", "ky", "uz", "en"]) })
   .strict()
   .register(schemas, { id: "LocaleBody" });
 

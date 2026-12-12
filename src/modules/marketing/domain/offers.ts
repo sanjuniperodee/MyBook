@@ -28,6 +28,11 @@ export const offerTexts = {
     book: (title: string, url: string) => `«${title}» кітабыңызды осы жерден жалғастыра аласыз: ${url}`,
     discount: (p: number, code: string, until: string, url: string) => `Сізге жеке ${p}% жеңілдік — ${code} промокоды, жарамдылық мерзімі — ${until}. Сілтеме арқылы жеңілдік өзі қосылады: ${url}`,
   },
+  ky: {
+    order: (n: number, url: string) => `Сиздин №${n} буйрутмаңыз: ${url}\nОшол жерден төлөп, абалын көзөмөлдөй аласыз.`,
+    book: (title: string, url: string) => `«${title}» китебиңизди ушул жерден улантсаңыз болот: ${url}`,
+    discount: (p: number, code: string, until: string, url: string) => `Сизге жеке ${p}% арзандатуу — ${code} промокоду, ${until} чейин жарактуу. Шилтеме аркылуу арзандатуу өзү кошулат: ${url}`,
+  },
   uz: {
     order: (n: number, url: string) => `Sizning №${n} buyurtmangiz: ${url}\nO‘sha yerda to‘lash va holatini kuzatish mumkin.`,
     book: (title: string, url: string) => `«${title}» kitobingizni shu yerda davom ettirishingiz mumkin: ${url}`,

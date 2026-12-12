@@ -1,20 +1,24 @@
 /**
- * Языки сайта. Русский — по умолчанию и без префикса в адресе, казахский — под /kk/…, узбекский (латиница) — под /uz/…, английский — под /en/…
+ * Языки сайта. Русский — по умолчанию и без префикса в адресе, казахский — под /kk/…, кыргызский — под /ky/…, узбекский (латиница) — под /uz/…, английский — под /en/…
  * (отдельные адреса нужны поисковикам: hreflang и индексация всех версий).
  * Модуль общий для сервера, браузера и proxy — без зависимостей.
  */
-export const locales = ["ru", "kk", "uz", "en"] as const;
+export const locales = ["ru", "kk", "ky", "uz", "en"] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "ru";
 
-/** Языки публичного сайта: лендинг, /kniga, статьи, инструменты. Сейчас совпадают со всеми языками. */
-export const publicLocales = locales;
-export type PublicLocale = Locale;
+/**
+ * Языки публичных текстов: лендинг-статьи, /kniga, инструменты, рекламные страницы. Кыргызского здесь пока нет
+ * (интерфейс и банк вопросов переведены, а статьи и инструменты — ещё нет): toPublic(ky) отдаёт русский текст,
+ * hreflang и карта сайта кыргызские версии этих страниц не объявляют. Добавить перевод — убрать "ky" из исключения.
+ */
+export const publicLocales = locales.filter((l) => l !== "ky") as readonly Exclude<Locale, "ky">[];
+export type PublicLocale = Exclude<Locale, "ky">;
 /** Язык публичного текста (когда языка нет в публичных текстах, показывается русский). */
-export const toPublic = (locale: Locale): PublicLocale => locale;
+export const toPublic = (locale: Locale): PublicLocale => (locale === "ky" ? "ru" : locale);
 /** Префикс адреса, под которым живёт язык (русский — без префикса). */
-const PREFIX: Record<Exclude<Locale, "ru">, string> = { kk: "/kk", uz: "/uz", en: "/en" };
-/** Есть ли у этого пути (без префикса языка) версия на языке: у всех страниц сайта есть все три языка. */
+const PREFIX: Record<Exclude<Locale, "ru">, string> = { kk: "/kk", ky: "/ky", uz: "/uz", en: "/en" };
+/** Есть ли у этого пути (без префикса языка) версия на языке: у всех страниц сайта есть все языки. */
 export const hasLocalePath = (path: string, locale: Locale) => path.startsWith("/") && locales.includes(locale);
 
 /** Выбор пользователя; proxy по нему возвращает человека на его язык. */
@@ -25,6 +29,7 @@ export const LOCALE_HEADER = "x-mb-locale";
 export const localeMeta: Record<Locale, { label: string; short: string; intl: string; og: string; speech: string }> = {
   ru: { label: "Русский", short: "Рус", intl: "ru-RU", og: "ru_RU", speech: "ru-RU" },
   kk: { label: "Қазақша", short: "Қаз", intl: "kk-KZ", og: "kk_KZ", speech: "kk-KZ" },
+  ky: { label: "Кыргызча", short: "Кыр", intl: "ky-KG", og: "ky_KG", speech: "ky-KG" },
   uz: { label: "Oʻzbekcha", short: "Oʻz", intl: "uz-UZ", og: "uz_UZ", speech: "uz-UZ" },
   en: { label: "English", short: "En", intl: "en-GB", og: "en_GB", speech: "en-US" },
 };
@@ -46,7 +51,7 @@ export function localizePath(href: string, locale: Locale): string {
 
 /** Разбирает адрес из браузера: «/kk/books» → { locale: "kk", path: "/books" }. */
 export function splitLocale(pathname: string): { locale: Locale; path: string } {
-  for (const l of ["kk", "uz", "en"] as const) {
+  for (const l of ["kk", "ky", "uz", "en"] as const) {
     const prefix = PREFIX[l];
     if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return { locale: l, path: pathname.slice(prefix.length) || "/" };
   }
