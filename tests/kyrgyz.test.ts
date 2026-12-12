@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { localeMeta, localizePath, locales, publicLocales, splitLocale, toPublic } from "@/i18n/config";
 import { messagesFor } from "@/i18n/messages";
@@ -104,5 +106,23 @@ describe("кыргызский: словарь интерфейса", () => {
     expect(ky.landing).not.toBe(ru.landing);
     expect(ky.legal).not.toBe(ru.legal);
     expect(ky.common.lang.label).toBeTruthy();
+  });
+});
+
+describe("кыргызский: файлы", () => {
+  it("все файлы ky — корректный UTF-8 без символа замены (Turbopack на битом UTF-8 не собирает сайт)", () => {
+    const dirs = ["src/i18n/messages/ky", "src/lib/content/ky"];
+    const bad: string[] = [];
+    for (const dir of dirs)
+      for (const f of readdirSync(dir)) {
+        const bytes = readFileSync(path.join(dir, f));
+        try {
+          new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        } catch {
+          bad.push(`${dir}/${f}`);
+        }
+        if (bytes.toString("utf8").includes("\uFFFD")) bad.push(`${dir}/${f}: U+FFFD`);
+      }
+    expect(bad).toEqual([]);
   });
 });
