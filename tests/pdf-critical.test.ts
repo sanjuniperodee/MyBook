@@ -211,16 +211,19 @@ describe.each(books.map((b) => [b.key, b] as const))("блок %s", (_key, fb) =
     const { dedication, showToc } = fb.bundle.book;
     const hasDedication = !!dedication.trim();
     const next = 2 + Number(hasDedication);
+    // Оглавление — справа (с 0 — чётный индекс): с посвящением перед ним пустая (11.12.2026), глава — следом.
     // Начальная полоса — слева (с 0 — нечётный индекс): после нечётного числа полос перед ней пустая.
-    const opener = next + Number(showToc);
-    expect(frontMatter(b)).toEqual({ dedication: hasDedication ? 2 : -1, toc: showToc ? next : -1, opener: opener % 2 ? opener : opener + 1 });
+    const toc = next + (next % 2);
+    const opener = showToc ? toc + 1 : next;
+    expect(frontMatter(b)).toEqual({ dedication: hasDedication ? 2 : -1, toc: showToc ? toc : -1, opener: opener % 2 ? opener : opener + 1 });
   });
 
   it("начальные полосы глав и альбома — слева, напротив первой полосы своей главы; пустые полосы — только перед ними", () => {
     const { pages, chapterPages } = b.res;
     const report = Object.entries(chapterPages).map(([key, n]) => ({ key, left: n % 2 === 0, next: ["text", "photo", "gallery"].includes(pages[n]?.kind) }));
     expect(report).toEqual(report.map(({ key }) => ({ key, left: true, next: true })));
-    const blanks = pages.filter((p) => p.kind === "blank").map((p) => ({ n: p.n, right: p.n % 2 === 1, next: pages[p.n]?.kind }));
+    // Исключение — пустая перед оглавлением (оно встаёт справа): слева, за ней оглавление.
+    const blanks = pages.filter((p) => p.kind === "blank" && pages[p.n]?.kind !== "toc").map((p) => ({ n: p.n, right: p.n % 2 === 1, next: pages[p.n]?.kind }));
     expect(blanks).toEqual(blanks.map(({ n }) => ({ n, right: true, next: "opener" })));
   });
 });
