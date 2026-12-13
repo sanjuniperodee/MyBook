@@ -121,7 +121,7 @@ export class Container {
       settings: this.workspace.settings,
       sales: {
         nextRoundRobin: () => this.sales.routing.next(),
-        assign: async (dealId, userId) => void (await this.sales.deals.assign(dealId, userId)),
+        assign: async (dealId, userId) => void (await this.sales.deals.assign(dealId, userId, { reason: "automation" })),
         move: async (dealId, stageId) => void (await this.sales.deals.move(dealId, stageId, null)),
         findOpenDealId: async (clientId) => (await this.sales.deals.findOpen({ clientId }))?.id ?? null,
         createDeal: (input) => this.sales.deals.create(input),
@@ -175,7 +175,7 @@ export class Container {
           // Новая заявка: ещё в «Неразобранном», без ответственного или на первом этапе воронки.
           const fresh = d.unsorted || !d.assigneeId || (!!stage && first?.id === stage.id);
           if (!fresh) return { claimed: false, previous: null };
-          await this.sales.deals.assign(dealId, userId);
+          await this.sales.deals.assign(dealId, userId, { reason: "accept", actorId: userId });
           await this.sales.deals.acceptUnsorted(dealId, userId, how);
           return { claimed: true, previous: d.assigneeId };
         },

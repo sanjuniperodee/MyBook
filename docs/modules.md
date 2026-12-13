@@ -10,7 +10,7 @@
 
 | Модуль | Что делает | Файлов / строк | Вызовов `container()` |
 |---|---|---:|---:|
-| [access](#access) | Access: сотрудники, роли и права, правила безопасности, журнал. | 16 / 879 | 53 |
+| [access](#access) | Access: сотрудники, роли и права, правила безопасности, журнал. | 16 / 882 | 53 |
 | [assistant](#assistant) | AI-помощник (Claude, ChatGPT, DeepSeek или свой OpenAI-совместимый сервер). | 27 / 2749 | 23 |
 | [authoring](#authoring) | Authoring: книги, вопросы, оглавление своей книги, фото, письма близких. | 45 / 8741 | 44 |
 | [automation](#automation) | Автоматизации (цифровая воронка CRM). | 17 / 2038 | 10 |
@@ -25,8 +25,8 @@
 | [ordering](#ordering) | Заказы. Остальной код видит только его. | 50 / 6083 | 95 |
 | [production](#production) | Производство: вёрстка PDF книги и сертификатов, предпросмотры полос и обложек, файлы для типографии, очередь сборки. В container — previews (BookPreviewService) и printFiles. | 44 / 5747 | 0 |
 | [referrals](#referrals) | Приглашения: код для друзей, награда за их заказы и покупки из чата. | 10 / 358 | 2 |
-| [reporting](#reporting) | Отчёты CRM — сторона чтения (CQRS): сводные выборки по нескольким контекстам для страниц (дашборд, аналитика, поиск, «Мой день»). Только чтение, без бизнес-правил: команды идут через модули контекстов. | 48 / 4834 | 60 |
-| [sales](#sales) | Продажи: сделки, воронки, этапы, дубли, воронка по действиям на сайте. | 35 / 3806 | 125 |
+| [reporting](#reporting) | Отчёты CRM — сторона чтения (CQRS): сводные выборки по нескольким контекстам для страниц (дашборд, аналитика, поиск, «Мой день»). Только чтение, без бизнес-правил: команды идут через модули контекстов. | 48 / 4844 | 60 |
+| [sales](#sales) | Продажи: сделки, воронки, этапы, дубли, воронка по действиям на сайте. | 35 / 3858 | 130 |
 | [support](#support) | Обращения: проблемы и просьбы с формы /support, расшифровка голосовых, статусы, уведомление и закрытие по выкатке. | 7 / 748 | 14 |
 | [telephony](#telephony) | Телефония: журнал звонков из АТС, звонки из CRM, веб-телефон, записи, звонки WhatsApp. | 14 / 1171 | 28 |
 | [workspace](#workspace) | Рабочее пространство CRM: свои поля, шаблоны ответов, уведомления и push сотрудников. | 23 / 1674 | 17 |
@@ -197,7 +197,7 @@ Identity: учётные записи, вход, пароли, второй фа
 - Папка: `src/modules/sales` (domain, application, infrastructure, ui)
 - Фасад: `SalesModule` → `container().sales`
 - Публичное: `deals`, `routing`, `funnel`, `queries`, `pipelines`, `savedViews`, `plans`, `receipts`, `payments`, `aiProposals`, `intake`, `agreementFor`, `attachAgreementOrder`, `money`, `refundAfterOrder`, `agreedPlan`, `agreedCopies`, `agreedGifts`, `dealNote`, `expectedAmount`, `batch`, `setClientAttribution`, `changeAgreedGifts`, `splitIntoBatch`
-- Таблицы: `crm_pipelines`, `crm_stages`, `crm_deals`, `crm_payments`, `deal_invoices`, `book_entitlements`, `crm_receipts`, `crm_stage_history`, `crm_saved_views`, `crm_plans`, `crm_ai_proposals`
+- Таблицы: `crm_pipelines`, `crm_stages`, `crm_deals`, `crm_payments`, `deal_invoices`, `book_entitlements`, `crm_receipts`, `crm_stage_history`, `crm_assignee_history`, `crm_saved_views`, `crm_plans`, `crm_ai_proposals`
 - Тесты (27): `agreement-copies.test.ts`, `ai-price.test.ts`, `automation-stats.integration.test.ts`, `backend/api-v1-crm.test.ts`, `book-modes.integration.test.ts`, `crm.test.ts`, `deal-invoice-payments.integration.test.ts`, `deal-lifecycle.integration.test.ts`, `deal-lifecycle.test.ts`, `deal-merge.test.ts`, `deal-money.integration.test.ts`, `deal-note.test.ts`, `deal-repeat.integration.test.ts`, `discount-limit.test.ts`, `errors.test.ts`, `finance-batch.integration.test.ts`, `finance.integration.test.ts`, `payments-settings.integration.test.ts`, `receipts.test.ts`, `revenue.integration.test.ts`, `routing.integration.test.ts`, `sales-intake.test.ts`, `sales.test.ts`, `scheduler.test.ts`, `server-routes-payments.test.ts`, `time.test.ts`, `workspace-ports.test.ts`
 
 ## support

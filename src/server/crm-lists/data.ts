@@ -1,7 +1,7 @@
 import "server-only";
 import { admin } from "@/i18n/admin";
 import { container } from "@/server/container";
-import { assertVisible, can, canWork, contactView, staffViewer, type Staff, visiblePipelines } from "@/server/access";
+import { assertDealVisible, assertVisible, can, canWork, contactView, staffViewer, type Staff, visiblePipelines } from "@/server/access";
 import { HttpError } from "@/server/api";
 import { discountLimit } from "@/server/discount";
 import { payFormOptions } from "@/server/pay-form";
@@ -188,7 +188,8 @@ export async function mobileDealDetail(staff: Staff, id: string) {
   const c = container();
   const deal = await c.reporting.dealById(id);
   if (!deal) throw new HttpError(404, "notFound");
-  assertVisible(staff, deal.assigneeId);
+  // Карточку видит и продавец: после передачи отделу сервиса нить «кто продал → кто ведёт» остаётся у него.
+  assertDealVisible(staff, deal);
   const [stages, admins, card, payments, invoiceRows, maxDiscount, payForms] = await Promise.all([
     c.sales.queries.listStages(),
     c.access.queries.allStaff(),

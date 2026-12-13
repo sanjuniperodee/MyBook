@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, gte, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { crmCalls, crmConversations, crmTasks, orders, users } from "@/shared/infrastructure/db/schema";
+import { crmCalls, crmConversations, crmDeals, crmTasks, orders, users } from "@/shared/infrastructure/db/schema";
 import { booksUserId, crmDealsId, crmTasksId, ordersUserId } from "@/shared/infrastructure/db/refs";
 import { localDay } from "./time";
 
@@ -32,6 +32,16 @@ export function inPipelines(viewer: Viewer, stageColumn: AnyPgColumn | SQL): SQL
 export function visibleTo(viewer: Viewer, column: AnyPgColumn): SQL | undefined {
   if (viewer.seesAll) return undefined;
   return or(eq(column, viewer.userId), isNull(column));
+}
+
+/**
+ * Видимость сделок для роли «только свои»: моя, неразобранная — или та, которую я продал (seller_id). Купившего клиента
+ * после оплаты ведёт отдел сервиса, но продавец остаётся с нитью «кто продал → кто ведёт» и возвращает сделку себе.
+ */
+export function dealVisibleTo(viewer: Viewer): SQL | undefined {
+  if (viewer.seesAll) return undefined;
+  const me = viewer.userId;
+  return or(eq(crmDeals.assigneeId, me), isNull(crmDeals.assigneeId), eq(crmDeals.sellerId, me));
 }
 
 /**

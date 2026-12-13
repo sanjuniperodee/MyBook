@@ -29,6 +29,17 @@ describe("Role: воронки", () => {
     const ctx = new StaffContext("u", "Р", null, "all", new Set(), false, login, ["p-paid"]);
     expect([ctx.seesPipeline("p-paid"), ctx.seesPipeline("p-sales"), ctx.seesPipeline(null)]).toEqual([true, false, false]);
   });
+
+  it("StaffContext.canSee сделку видит и продавец: продал — видит, даже когда ведёт отдел сервиса", () => {
+    const login = { isPhoneEmail: () => false };
+    const own = new StaffContext("m1", "Менеджер продаж", "manager", "own", new Set(), false, login);
+    expect([own.canSee("m1"), own.canSee(null), own.canSee("m2")]).toEqual([true, true, false]);
+    // Нить «кто продал → кто ведёт»: сделку, переданную в сервис, продавец не теряет.
+    expect(own.canSee("zhanna", "m1")).toBe(true);
+    expect(own.canSee("zhanna", "m2")).toBe(false);
+    const all = new StaffContext("boss", "Руководитель", "owner", "all", new Set(), true, login);
+    expect(all.canSee("m2")).toBe(true);
+  });
 });
 
 describe("действия со сделками: воронки роли", () => {

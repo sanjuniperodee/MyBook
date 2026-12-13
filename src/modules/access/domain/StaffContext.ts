@@ -32,9 +32,12 @@ export class StaffContext {
     return perms.every((p) => this.permissions.has(p));
   }
 
-  /** Роль «только свои» видит свои записи и неразобранные (без ответственного). */
-  canSee(assigneeId: string | null | undefined) {
-    return this.scope === "all" || !assigneeId || assigneeId === this.userId;
+  /**
+   * Роль «только свои» видит свои записи и неразобранные (без ответственного). Для сделок — ещё и те, которые сотрудник
+   * продал (sellerId): нить «кто продал → кто ведёт» не теряется, когда купившего клиента забрал отдел сервиса.
+   */
+  canSee(assigneeId: string | null | undefined, sellerId?: string | null) {
+    return this.scope === "all" || !assigneeId || assigneeId === this.userId || (!!sellerId && sellerId === this.userId);
   }
 
   /** Менять запись: ответственный или роль «все записи». Неразобранные «только свои» видят, но себе не берут. */

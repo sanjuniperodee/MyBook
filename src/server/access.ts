@@ -127,8 +127,8 @@ export async function assertStaffShell(): Promise<Staff> {
   return staff;
 }
 
-export function canSeeAssigned(staff: Staff, assigneeId: string | null | undefined) {
-  return staff.context.canSee(assigneeId);
+export function canSeeAssigned(staff: Staff, assigneeId: string | null | undefined, sellerId?: string | null) {
+  return staff.context.canSee(assigneeId, sellerId);
 }
 
 /** Кто смотрит отчёт (для выборок reporting): id и видит ли чужие записи. */
@@ -189,14 +189,19 @@ export async function seesStage(staff: Staff, stageId: string | null | undefined
   return staff.context.seesPipeline(stage?.pipelineId);
 }
 
-/** Сделка видна: «только свои» — своя или неразобранная, и она в воронке роли. */
-export async function canSeeDeal(staff: Staff, deal: { assigneeId: string | null; stageId: string }) {
-  return canSeeAssigned(staff, deal.assigneeId) && (await seesStage(staff, deal.stageId));
+/** Сделка видна: «только свои» — своя, неразобранная или проданная этим сотрудником, и она в воронке роли. */
+export async function canSeeDeal(staff: Staff, deal: { assigneeId: string | null; stageId: string; sellerId?: string | null }) {
+  return canSeeAssigned(staff, deal.assigneeId, deal.sellerId) && (await seesStage(staff, deal.stageId));
 }
 
 /** Чужая запись у роли «только свои» — как будто её нет. */
 export function assertVisible(staff: Staff, assigneeId: string | null | undefined) {
   if (!canSeeAssigned(staff, assigneeId)) throw new ForbiddenError();
+}
+
+/** Карточка сделки видна и продавцу: он продал её до передачи отделу сервиса (нить «кто продал → кто ведёт»). */
+export function assertDealVisible(staff: Staff, deal: { assigneeId: string | null; sellerId?: string | null }) {
+  if (!canSeeAssigned(staff, deal.assigneeId, deal.sellerId)) throw new ForbiddenError();
 }
 
 /**

@@ -3,7 +3,7 @@ import type { CustomFieldValues } from "@/shared/domain/customFields";
 import { BOOK_STALLED_DAYS, type StageMilestone } from "@/shared/domain/stageMilestones";
 import { PAY_FORM_KEY } from "@/shared/domain/expenses";
 import { bookKind, progressOf } from "@/lib/content/kinds";
-import { checkDealPrice, repricedForPlan, Deal, Funnel, orderMilestones, SalesError, type AiMove, type DealPrice, type DealRepository, type FunnelRepository, type NoteKind, type RejectionKind } from "../domain";
+import { checkDealPrice, repricedForPlan, Deal, Funnel, orderMilestones, SalesError, type AiMove, type AssigneeChangeReason, type DealPrice, type DealRepository, type FunnelRepository, type NoteKind, type RejectionKind } from "../domain";
 import type { DealSource } from "@/shared/domain/dealSources";
 import { heldMoney, noAgreedPlans, noDealInvoices, type AgreedPlans, type BookProgress, type ClientDirectory, type DealInvoicesPort, type DealMoney, type OrderOrigin, type PaidFunnelPort, type SalesSettings, type StaffRouter, noPaidFunnel } from "./ports";
 
@@ -162,10 +162,10 @@ export class DealsService {
     return this.fresh(deal);
   }
 
-  /** Оплаченную сделку забирает отдел сервиса; продавец запоминается (Deal.handToService). */
-  async handToService(dealId: string, agentId: string) {
+  /** Оплаченную сделку забирает отдел сервиса; продавец запоминается (Deal.handToService). reason — после оплаты «paid», кнопкой «manual». */
+  async handToService(dealId: string, agentId: string, actorId: string | null = null, reason: AssigneeChangeReason = "paid") {
     const deal = await this.load(dealId);
-    deal.handToService(agentId, this.clock.now());
+    deal.handToService(agentId, this.clock.now(), reason, actorId);
     await this.uow.run(async () => {
       await this.deals.save(deal);
       if (deal.clientId) await this.clients.adoptManager(deal.clientId, agentId);
@@ -174,12 +174,32 @@ export class DealsService {
     return deal.snapshot();
   }
 
-  async assign(dealId: string, assigneeId: string | null) {
+  async assign(dealId: string, assigneeId: string | null, opts: { actorId?: string | null; reason?: AssigneeChangeReason } = {}) {
     const deal = await this.load(dealId);
-    deal.assign(assigneeId, this.clock.now());
+    deal.assign(assigneeId, this.clock.now(), opts.reason ?? "manual", opts.actorId ?? null);
     await this.uow.run(async () => {
       await this.deals.save(deal);
       if (deal.clientId && assigneeId) await this.clients.adoptManager(deal.clientId, assigneeId);
+      this.uow.track(deal);
+    });
+    return deal.snapshot();
+  }
+
+  /**
+   * Вернуть сделку продавцу: отдел сервиса больше не ведёт клиента (кнопка «Вернуть продавцу» или отмена заказа).
+   * Продавец (sellerId) не стирается — продажа остаётся за ним в отчётах. null — возвращать некому: продавца нет
+   * или он уже ведёт сделку.
+   */
+  async returnToSeller(dealId: string, actorId: string | null, reason: AssigneeChangeReason = "manual"): Promise<DealView | null> {
+    const deal = await this.load(dealId);
+    const seller = deal.sellerId;
+    if (!seller || seller === deal.assigneeId) return null;
+    deal.assign(seller, this.clock.now(), reason, actorId);
+    deal.note("Сделка возвращена продавцу", actorId);
+    await this.uow.run(async () => {
+      await this.deals.save(deal);
+      // Клиент — снова за продавцом: отдел сервиса отменил ведение (иначе клиент остался бы «закреплён» за сервисом).
+      if (deal.clientId) await this.clients.adoptManager(deal.clientId, seller);
       this.uow.track(deal);
     });
     return deal.snapshot();
@@ -596,6 +616,11 @@ export class SiteFunnelService {
     }
   }
 
+  /** Сотрудник отдела сервиса с наименьшей загрузкой (кнопка «Передать в сервис»): null — активных сотрудников сервиса нет. */
+  async serviceAgent(): Promise<{ id: string; name: string } | null> {
+    return (await this.paidFunnel.serviceAgent?.()) ?? null;
+  }
+
   /** Статус заказа изменился: сделка заказа — на этап этой вехи своей воронки (только вперёд), ещё не перешедшая — в воронку оплаченных. */
   async orderStatusChanged(orderId: string, status: string) {
     const milestone = orderMilestones(status).at(-1);
@@ -787,6 +812,7 @@ export class SiteFunnelService {
    * из чата), отвязывается от заказа и возвращается в работу: договорённость снова действует (agreementForClient), по ней
    * можно выставить счёт, а менеджер видит в ленте, что деньги остались и нужно решить — продолжать или вернуть.
    * Остальные — в «отказ»; деньги без договорённости (не указан тариф) — менеджеру в ленту: новый заказ их не учтёт.
+   * Сделку с продавцом автоматически возвращаем продавцу: отдел сервиса отменявшийся заказ больше не ведёт.
    */
   async orderCancelled(orderId: string, number?: number) {
     const funnel = await this.funnels.load();
@@ -800,12 +826,14 @@ export class SiteFunnelService {
         await this.deals.save(d);
         await this.service.move(d.id, reopen.id, null);
         await this.service.note(d, `Заказ${number ? ` №${number}` : ""} отменён. Предоплата ${held.toLocaleString("ru-RU")} ₸ осталась у нас — сделка снова в работе, клиент может оформить новый заказ по договорённости. Если он не продолжает — оформите возврат в блоке «Оплата».`, null);
-        continue;
+      } else {
+        const lost = funnel.firstOfKind("lost", pipelineId);
+        if (lost) await this.service.move(d.id, lost.id, null, "Заказ отменён");
+        if (money.paid > 0 && !money.agreement)
+          await this.service.note(d, `Заказ${number ? ` №${number}` : ""} отменён. По сделке принято ${money.paid.toLocaleString("ru-RU")} ₸, но договорённость не оформлена (не указан тариф) — новый заказ эти деньги не учтёт. Укажите тариф договорённости и верните сделку в работу или оформите возврат.`, null);
       }
-      const lost = funnel.firstOfKind("lost", pipelineId);
-      if (lost) await this.service.move(d.id, lost.id, null, "Заказ отменён");
-      if (money.paid > 0 && !money.agreement)
-        await this.service.note(d, `Заказ${number ? ` №${number}` : ""} отменён. По сделке принято ${money.paid.toLocaleString("ru-RU")} ₸, но договорённость не оформлена (не указан тариф) — новый заказ эти деньги не учтёт. Укажите тариф договорённости и верните сделку в работу или оформите возврат.`, null);
+      // Возврат продавцу: кто продал — тот и разгребает отмену (продавец не стирается, продажа в отчётах остаётся за ним).
+      await this.service.returnToSeller(d.id, null, "cancel");
     }
   }
 }

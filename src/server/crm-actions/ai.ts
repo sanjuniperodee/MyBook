@@ -178,7 +178,7 @@ export async function aiProposalApplyAction(proposalId: string): Promise<{ ok: t
       return { ok: false, message: "Ответственного уже сменили — предложение устарело" };
     }
     if (!(await container().sales.aiProposals.decide(p.id, "applied", staff.user.id))) return { ok: false, message: "По этому предложению уже решили" };
-    await container().sales.deals.assign(deal.id, a.staffId);
+    await container().sales.deals.assign(deal.id, a.staffId, { reason: "automation", actorId: staff.user.id });
     await container().sales.deals.note({ id: deal.id, clientId: deal.clientId }, aiNoteText(aiProposalTitle(p), p.reason, p.quote), staff.user.id);
   } else {
     const o = p.payload as AiOrderStatusPayload;

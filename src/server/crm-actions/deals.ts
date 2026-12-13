@@ -15,7 +15,7 @@ import { redirect } from "@/shared/infrastructure/http/request";
 import { z } from "zod";
 import { aiFlagValue, isAiCrmFlag, parseStaffChatNames } from "@/shared/domain/aiCrm";
 import { uuid } from "@/server/input";
-import { assertStaff, assertWorkable, audit, can, canAssignOthers, canSeeAssigned, ForbiddenError, seesStage, type Staff } from "@/server/access";
+import { assertStaff, assertWorkable, audit, can, canAssignOthers, canSeeAssigned, canSeeDeal, ForbiddenError, seesStage, type Staff } from "@/server/access";
 import { notify, staffNotifier } from "@/modules/workspace";
 import { staffLabel } from "@/shared/domain/staff";
 import { normalizePhone } from "@/shared/domain/phone";
@@ -308,7 +308,7 @@ export async function moveDealAction(dealId: string, stageId: string, lostReason
     }
     await container().sales.deals.move(deal.id, stage.id, staff.user.id, lostReason?.trim().slice(0, 200));
     // Ничью сделку двигает только руководитель — она становится его (менеджеры ничьи себе не берут).
-    if (!deal.assigneeId) await container().sales.deals.assign(deal.id, staff.user.id);
+    if (!deal.assigneeId) await container().sales.deals.assign(deal.id, staff.user.id, { actorId: staff.user.id });
     return { ok: true };
   });
 }
@@ -325,8 +325,48 @@ export async function assignDealAction(dealId: string, assigneeId: string | null
       await container().sales.deals.note(deal, `Ответственный: ${u.name || u.email}`, staff.user.id);
       if (next !== staff.user.id) await notify([next], { kind: "deal", title: `Вам передали сделку Д${deal.number}`, body: deal.title, link: `/admin/deals/${deal.id}` });
     }
-    await container().sales.deals.assign(deal.id, next);
+    await container().sales.deals.assign(deal.id, next, { actorId: staff.user.id });
     if (next !== deal.assigneeId) await audit(staff, "deal.assign", "deal", deal.id, { number: deal.number, from: deal.assigneeId, to: next });
+    return { ok: true };
+  });
+}
+
+/**
+ * Передать купившего клиента отделу сервиса: продавец (нынешний ответственный) запоминается как sellerId — продажа
+ * в отчётах остаётся за ним, сделка и клиент переходят к сотруднику сервиса с наименьшей загрузкой. Причина смены
+ * ответственного — «manual» (автоматика после оплаты зовёт handToService сама, с причиной «paid»).
+ */
+export async function handToServiceAction(dealId: string): Promise<DealActionResult> {
+  const staff = await assertStaff("deals.edit");
+  return refusable(async () => {
+    const deal = await loadDeal(staff, dealId);
+    if (!deal.assigneeId) return { ok: false, message: "Сделка без ответственного — сначала назначьте, тогда он останется продавцом" };
+    const agent = await container().sales.funnel.serviceAgent();
+    if (!agent) return { ok: false, message: "Нет активных сотрудников отдела сервиса" };
+    if (deal.assigneeId === agent.id) return { ok: false, message: "Сделку уже ведёт отдел сервиса" };
+    await container().sales.deals.note(deal, `Ответственный — отдел сервиса: ${agent.name}. Продажа остаётся за продавцом.`, staff.user.id);
+    await container().sales.deals.handToService(deal.id, agent.id, staff.user.id, "manual");
+    await notify([agent.id], { kind: "deal", title: `Вам передали сделку Д${deal.number}`, body: deal.title, link: `/admin/deals/${deal.id}` });
+    await audit(staff, "deal.hand_to_service", "deal", deal.id, { number: deal.number, agent: agent.id });
+    return { ok: true };
+  });
+}
+
+/**
+ * Вернуть сделку продавцу: отдел сервиса больше не ведёт клиента (продавец вернулся к своему заказу или заказ отменён).
+ * Может и сам продавец — нить «кто продал» остаётся за ним, — и роль «все записи». Продавец (sellerId) не стирается:
+ * выручка и планы — по-прежнему за ним.
+ */
+export async function returnToSellerAction(dealId: string): Promise<DealActionResult> {
+  const staff = await assertStaff("deals.edit");
+  return refusable(async () => {
+    const deal = await container().sales.deals.findById(uuid.parse(dealId));
+    if (!deal) return { ok: false, message: "Сделка не найдена" };
+    // Карточку видит продавец даже после передачи в сервис; «все записи» — любую. Others — отказ.
+    if (!(await canSeeDeal(staff, deal)) || (!canAssignOthers(staff) && deal.sellerId !== staff.user.id)) throw new ForbiddenError();
+    const out = await container().sales.deals.returnToSeller(deal.id, staff.user.id, "manual");
+    if (!out) return { ok: false, message: "Возвращать некому: продавец не записан или уже ведёт сделку" };
+    await audit(staff, "deal.return_to_seller", "deal", deal.id, { number: deal.number, seller: deal.sellerId });
     return { ok: true };
   });
 }
@@ -598,7 +638,7 @@ export async function bulkDealsAction(ids: string[], input: z.input<typeof bulkS
         await container().sales.deals.note(deal, `Ответственный: ${target.name || target.email}`, staff.user.id);
         handed.push({ id: deal.id, number: deal.number });
       }
-      await container().sales.deals.assign(deal.id, req.userId);
+      await container().sales.deals.assign(deal.id, req.userId, { actorId: staff.user.id });
     } else if (req.op === "tag") await container().sales.deals.addTag(deal.id, req.tag);
     else {
       try {

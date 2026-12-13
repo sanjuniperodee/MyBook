@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AggregateRoot, DomainEvent } from "@/shared/domain";
 import type { UnitOfWork } from "@/shared/application";
 import { getPlan } from "@/config/site";
-import { Deal, Funnel, mergeRefusal, orderMilestones, repricedForPlan, type DealRepository, type FunnelRepository, type Stage } from "@/modules/sales/domain";
+import { Deal, Funnel, mergeRefusal, orderMilestones, repricedForPlan, type AssigneeChange, type DealRepository, type FunnelRepository, type Stage } from "@/modules/sales/domain";
 import { DealsService, LeadRoutingService, SiteFunnelService, type PaidFunnelPort, type AgreedPlans, type ClientDirectory, type DealInvoicesPort, type DealMoney, type OrderOrigin } from "@/modules/sales/application";
 
 const now = new Date("2026-10-01T10:00:00Z");
@@ -233,9 +233,13 @@ class MemDeals implements DealRepository {
   };
   /** Лента сделок (записи агрегата и заметки сервисов) — по порядку. */
   notes: string[] = [];
+  /** История ответственных (crm_assignee_history): смена, записанная при каждом сохранении агрегата. */
+  history: AssigneeChange[] = [];
   private keep = (d: Deal) => {
     this.rows.set(d.id, d.snapshot());
-    this.notes.push(...d.pullJournal().notes.map((n) => n.text));
+    const journal = d.pullJournal();
+    this.notes.push(...journal.notes.map((n) => n.text));
+    this.history.push(...journal.assigneeChanges);
   };
   add = async (d: Deal) => this.keep(d);
   save = async (d: Deal) => this.keep(d);
@@ -294,10 +298,12 @@ function setup(autoFrom: "off" | "registered" | "book_started" = "book_started",
   const deals = new MemDeals();
   const uow = new FakeUow();
   const funnels: FunnelRepository = { load: async () => extra.funnel ?? funnel };
+  /** Кому клиента «закрепили» за ответственным (пары clientId → managerId) — по порядку. */
+  const adopted: [string, string][] = [];
   const clients: ClientDirectory = {
     findByPhone: async () => null,
     profile: async (id) => (id === "c1" ? { name: "Айгерим", email: "a@test.kz", phone: "77011234567", managerId: "m1", utm: { source: "instagram" } } : null),
-    adoptManager: async () => {},
+    adoptManager: async (clientId, managerId) => void adopted.push([clientId, managerId]),
     // Покупки клиента: выигранные сделки в памяти и оплаченные заказы без сделки (paidOrders).
     purchases: async (id) => [...deals.rows.values()].filter((d) => d.clientId === id && funnel.stage(d.stageId)?.kind === "won").length + (paidOrders.get(id) ?? 0),
   };
@@ -320,7 +326,7 @@ function setup(autoFrom: "off" | "registered" | "book_started" = "book_started",
   const sent: { to: string; title: string }[] = [];
   const notifier = { notify: async (ids: string[], n: { title: string }) => void ids.forEach((to) => sent.push({ to, title: n.title })), owners: async (n: { title: string }) => void sent.push({ to: "owners", title: n.title }) };
   const routing = new LeadRoutingService(deals, router, settings, notifier, uow, clock, logger);
-  return { deals, uow, service, site, router, routing, clock, sent, invoices, bookState, plans, mergeWindow, entryStages, paidOrders };
+  return { deals, uow, service, site, router, routing, clock, sent, invoices, bookState, plans, mergeWindow, entryStages, paidOrders, adopted };
 }
 
 describe("Повторный клиент и источник по промокоду (deals-24, contacts-15)", () => {
@@ -1053,5 +1059,70 @@ describe("купивший клиент — отделу сервиса", () => 
     const other = await u.service.create({ title: "Книга", source: "manual", clientId: "c1", assigneeId: "m1" });
     expect(await u.site.toPaidFunnel(other.id)).toBe(true);
     expect(u.deals.rows.get(other.id)).toMatchObject({ stageId: "pp-paid", assigneeId: "m1" });
+  });
+
+  it("история ответственных: смена пишется с причиной и автором; повторное назначение тем же — без записи", async () => {
+    const t = setup();
+    // Без клиента и без ответственного: заявка не разобрана (круг в тесте пуст — никто не подхватил).
+    const deal = await t.service.create({ title: "Книга", source: "whatsapp", contactPhone: "77009998877" });
+    expect(deal.assigneeId).toBeNull();
+    t.deals.history.length = 0;
+    await t.service.assign(deal.id, "m2", { actorId: "boss" });
+    expect(t.deals.history).toEqual([{ fromAssigneeId: null, toAssigneeId: "m2", reason: "manual", actorId: "boss", stageId: deal.stageId }]);
+    await t.service.assign(deal.id, "m2");
+    expect(t.deals.history).toHaveLength(1);
+  });
+
+  it("передача в сервис: кнопка — причина «manual» с автором; автоматика после оплаты — «paid» без автора", async () => {
+    const t = setup("book_started", undefined, undefined, { funnel: withPaid, paidFunnel: paidFunnel({ id: "zhanna", name: "Жанна" }) });
+    const deal = await t.service.create({ title: "Книга", source: "manual", clientId: "c1", assigneeId: "m1" });
+    t.deals.history.length = 0;
+    await t.service.handToService(deal.id, "zhanna", "m1", "manual");
+    expect(t.deals.rows.get(deal.id)).toMatchObject({ assigneeId: "zhanna", sellerId: "m1" });
+    expect(t.deals.history).toEqual([expect.objectContaining({ fromAssigneeId: "m1", toAssigneeId: "zhanna", reason: "manual", actorId: "m1" })]);
+
+    const auto = setup("book_started", undefined, undefined, { funnel: withPaid, paidFunnel: paidFunnel({ id: "zhanna", name: "Жанна" }) });
+    const paidDeal = await auto.service.create({ title: "Книга", source: "manual", clientId: "c1", assigneeId: "m1" });
+    auto.deals.history.length = 0;
+    await auto.site.toPaidFunnel(paidDeal.id);
+    expect(auto.deals.history).toEqual([expect.objectContaining({ fromAssigneeId: "m1", toAssigneeId: "zhanna", reason: "paid", actorId: null })]);
+  });
+
+  it("возврат продавцу: ответственный и клиент — за продавцом; продавец в сделке остаётся, в историю — причина", async () => {
+    const t = setup("book_started", undefined, undefined, { funnel: withPaid, paidFunnel: paidFunnel({ id: "zhanna", name: "Жанна" }) });
+    const deal = await t.service.create({ title: "Книга", source: "manual", clientId: "c1", assigneeId: "m1", amount: 20000 });
+    await t.site.toPaidFunnel(deal.id);
+    expect(t.deals.rows.get(deal.id)).toMatchObject({ assigneeId: "zhanna", sellerId: "m1" });
+    t.deals.history.length = 0;
+    const back = await t.service.returnToSeller(deal.id, "boss", "manual");
+    expect(back).toMatchObject({ assigneeId: "m1", sellerId: "m1" });
+    expect(t.deals.notes).toContain("Сделка возвращена продавцу");
+    expect(t.deals.history).toEqual([expect.objectContaining({ fromAssigneeId: "zhanna", toAssigneeId: "m1", reason: "manual", actorId: "boss" })]);
+    // Клиент — снова за продавцом: отдел сервиса больше не ведёт.
+    expect(t.adopted).toContainEqual(["c1", "m1"]);
+  });
+
+  it("возвращать некому: продавца нет или он уже ведёт сделку — null, ничего не меняется", async () => {
+    const t = setup();
+    const plain = await t.service.create({ title: "Книга", source: "manual", clientId: "c1", assigneeId: "m1" });
+    expect(await t.service.returnToSeller(plain.id, null)).toBeNull();
+    // Продали — передали в сервис — вернули себе: продавец уже ведёт сделку, возвращать некому.
+    const handed = await t.service.create({ title: "Книга", source: "manual", clientId: "c1", assigneeId: "m1" });
+    await t.service.handToService(handed.id, "m2");
+    await t.service.assign(handed.id, "m1");
+    expect(await t.service.returnToSeller(handed.id, null)).toBeNull();
+    expect(t.deals.rows.get(handed.id)).toMatchObject({ assigneeId: "m1", sellerId: "m1" });
+  });
+
+  it("отмена заказа — сделка автоматически возвращается продавцу (причина «cancel»), заказ отвязан", async () => {
+    const t = setup("book_started", async () => ({ paid: 10000, agreement: true }), undefined, { funnel: withPaid, paidFunnel: paidFunnel({ id: "zhanna", name: "Жанна" }) });
+    const deal = await t.service.create({ title: "Книга", source: "manual", clientId: "c1", assigneeId: "m1", amount: 20000 });
+    await t.site.orderCreated({ id: "o1", userId: "c1", number: 5, amount: 10000 });
+    await t.site.toPaidFunnel(deal.id);
+    expect(t.deals.rows.get(deal.id)).toMatchObject({ orderId: "o1", assigneeId: "zhanna", sellerId: "m1" });
+    await t.site.orderCancelled("o1", 5);
+    expect(t.deals.rows.get(deal.id)).toMatchObject({ orderId: null, assigneeId: "m1", sellerId: "m1" });
+    expect(t.deals.history.some((h) => h.reason === "cancel" && h.toAssigneeId === "m1")).toBe(true);
+    expect(t.deals.notes.some((n) => n.includes("Предоплата"))).toBe(true);
   });
 });

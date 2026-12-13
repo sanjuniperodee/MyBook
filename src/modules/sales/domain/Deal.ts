@@ -70,6 +70,22 @@ export interface StageChange {
   messageId?: string | null;
 }
 
+/**
+ * Причина смены ответственного (crm_assignee_history): manual — назначили вручную; paid — купившего клиента забрал
+ * отдел сервиса; cancel — заказ отменён, сделка возвращается продавцу; route — круг («нет ответа»); accept — заявку
+ * приняли из «Неразобранного»; automation — правило автоматизации.
+ */
+export type AssigneeChangeReason = "manual" | "paid" | "cancel" | "route" | "accept" | "automation";
+
+/** Смена ответственного — пишется в историю (crm_assignee_history): «кто продал → кто ведёт». */
+export interface AssigneeChange {
+  fromAssigneeId: string | null;
+  toAssigneeId: string | null;
+  reason: AssigneeChangeReason;
+  actorId: string | null;
+  stageId: string;
+}
+
 /** Смена этапа по выводу ИИ: причина, цитата и сообщение — в историю и ленту сделки. */
 export interface AiMove {
   reason: string;
@@ -87,6 +103,7 @@ export type RejectionKind = keyof typeof REJECTION_TAGS;
 export class Deal extends AggregateRoot<DealProps> {
   #notes: DealNote[] = [];
   #stageChanges: StageChange[] = [];
+  #assigneeChanges: AssigneeChange[] = [];
 
   static restore(id: string, props: DealProps) {
     return new Deal(id, props);
@@ -165,11 +182,12 @@ export class Deal extends AggregateRoot<DealProps> {
     return { dealId: this.id, number: this.props.number, clientId: this.props.clientId, assigneeId: this.props.assigneeId };
   }
 
-  /** Записи ленты и истории этапов, ещё не сохранённые репозиторием. */
+  /** Записи ленты, истории этапов и смен ответственных, ещё не сохранённые репозиторием. */
   pullJournal() {
-    const out = { notes: this.#notes, stageChanges: this.#stageChanges };
+    const out = { notes: this.#notes, stageChanges: this.#stageChanges, assigneeChanges: this.#assigneeChanges };
     this.#notes = [];
     this.#stageChanges = [];
+    this.#assigneeChanges = [];
     return out;
   }
 
@@ -209,19 +227,21 @@ export class Deal extends AggregateRoot<DealProps> {
 
   /**
    * Купившего клиента забирает отдел сервиса: продавец (нынешний ответственный) запоминается, если ещё не записан, и
-   * сделку ведёт сотрудник сервиса. Продажа в отчётах остаётся за продавцом.
+   * сделку ведёт сотрудник сервиса. Продажа в отчётах остаётся за продавцом. reason — почему передача (после оплаты —
+   * «paid», кнопкой — «manual»).
    */
-  handToService(agentId: string, now: Date) {
+  handToService(agentId: string, now: Date, reason: AssigneeChangeReason = "paid", actorId: string | null = null) {
     if (agentId === this.props.assigneeId) return;
     this.props.sellerId ??= this.props.assigneeId;
-    this.assign(agentId, now);
+    this.assign(agentId, now, reason, actorId);
   }
 
-  assign(assigneeId: string | null, now: Date) {
+  assign(assigneeId: string | null, now: Date, reason: AssigneeChangeReason = "manual", actorId: string | null = null) {
     if (assigneeId === this.props.assigneeId) return;
     const from = this.props.assigneeId;
     this.props.assigneeId = assigneeId;
     this.props.assignedAt = assigneeId ? now : null;
+    this.#assigneeChanges.push({ fromAssigneeId: from, toAssigneeId: assigneeId, reason, actorId, stageId: this.props.stageId });
     if (assigneeId) this.record(SalesEvents.dealAssigned({ ...this.ref(), fromAssigneeId: from, title: this.props.title }));
   }
 
@@ -232,7 +252,7 @@ export class Deal extends AggregateRoot<DealProps> {
 
   /** Круг отдал заявку менеджеру: он ответственный, а второй раз по «нет ответа» она ему не придёт. */
   route(assigneeId: string, now: Date) {
-    this.assign(assigneeId, now);
+    this.assign(assigneeId, now, "route");
     if (!this.props.routeTried.includes(assigneeId)) this.props.routeTried = [...this.props.routeTried, assigneeId];
   }
 
@@ -280,6 +300,7 @@ export class Deal extends AggregateRoot<DealProps> {
     this.props.unsorted = false;
     // Взял в работу (связался с клиентом) — предложение отклонить снимается.
     this.props.tags = this.props.tags.filter((t) => t !== REJECTION_TAGS.spam && t !== REJECTION_TAGS.reject);
+    if (!this.props.assigneeId) this.#assigneeChanges.push({ fromAssigneeId: null, toAssigneeId: authorId, reason: "accept", actorId: authorId, stageId: this.props.stageId });
     this.props.assigneeId ??= authorId;
     this.note(`Заявка принята в работу${how ? `: ${how}` : ""}`, authorId);
     return true;

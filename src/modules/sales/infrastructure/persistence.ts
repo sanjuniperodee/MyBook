@@ -1,7 +1,7 @@
 import "server-only";
 import type { StageWork } from "@/shared/domain/stageWork";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, gt, lt, ne, or, sql, type SQL } from "drizzle-orm";
-import { crmCalls, crmConversations, crmDeals, crmNotes, crmPipelines, crmPlans, crmSavedViews, crmStageHistory, crmStages, crmTasks, crmPayments, crmReceipts } from "@/shared/infrastructure/db/schema";
+import { crmCalls, crmConversations, crmDeals, crmNotes, crmPipelines, crmPlans, crmSavedViews, crmAssigneeHistory, crmStageHistory, crmStages, crmTasks, crmPayments, crmReceipts } from "@/shared/infrastructure/db/schema";
 import { phoneKey } from "@/shared/domain/phone";
 import { crmDealsId } from "@/shared/infrastructure/db/refs";
 import { storeTimeZone } from "@/shared/domain/time";
@@ -167,8 +167,9 @@ export class DrizzleDealRepository implements DealRepository {
   }
 
   private async writeJournal(deal: Deal) {
-    const { notes, stageChanges } = deal.pullJournal();
+    const { notes, stageChanges, assigneeChanges } = deal.pullJournal();
     if (stageChanges.length) await executor().insert(crmStageHistory).values(stageChanges.map((c) => ({ dealId: deal.id, ...c })));
+    if (assigneeChanges.length) await executor().insert(crmAssigneeHistory).values(assigneeChanges.map((c) => ({ dealId: deal.id, ...c })));
     if (notes.length) await executor().insert(crmNotes).values(notes.map((n) => ({ dealId: deal.id, clientId: deal.clientId, authorId: n.authorId, kind: n.kind, text: n.text })));
   }
 
@@ -230,6 +231,8 @@ export class DrizzleDealRepository implements DealRepository {
     await db.update(crmNotes).set({ dealId: target.id }).where(eq(crmNotes.dealId, source.id));
     // История этапов слитой сделки удалилась бы каскадом — и её путь по воронке пропал бы из аналитики.
     await db.update(crmStageHistory).set({ dealId: target.id }).where(eq(crmStageHistory.dealId, source.id));
+    // Нить ответственных (кто продал → кто вёл) тоже переходит к цели слияния.
+    await db.update(crmAssigneeHistory).set({ dealId: target.id }).where(eq(crmAssigneeHistory.dealId, source.id));
     // Деньги и чеки переходят вместе со сделкой: удаление слитой сделки иначе удаляет их каскадом.
     await db.update(crmPayments).set({ dealId: target.id }).where(eq(crmPayments.dealId, source.id));
     await db.update(crmReceipts).set({ dealId: target.id }).where(eq(crmReceipts.dealId, source.id));

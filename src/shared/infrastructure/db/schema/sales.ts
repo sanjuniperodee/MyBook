@@ -332,6 +332,29 @@ export const crmStageHistory = pgTable(
   (t) => [index("crm_stage_hist_deal_idx").on(t.dealId, t.createdAt), index("crm_stage_hist_to_idx").on(t.toStageId, t.createdAt)],
 );
 
+/**
+ * История смены ответственных: «нить» сделки — кто продал и кто довёл клиента до готовой книги — не теряется, когда
+ * сделку забирает отдел сервиса, возвращают продавцу при отмене заказа или она идёт по кругу.
+ */
+export const crmAssigneeHistory = pgTable(
+  "crm_assignee_history",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    dealId: uuid("deal_id")
+      .notNull()
+      .references(() => crmDeals.id, { onDelete: "cascade" }),
+    fromAssigneeId: uuid("from_assignee_id").references(() => users.id, { onDelete: "set null" }),
+    toAssigneeId: uuid("to_assignee_id").references(() => users.id, { onDelete: "set null" }),
+    /** Причина: manual — назначили вручную, paid — передали отделу сервиса после оплаты, cancel — отмена заказа, route — круг, accept — заявка принята, automation — правило. */
+    reason: text("reason").notNull(),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    /** Этап сделки на момент смены — видно, где нить оборвалась или передалась. */
+    stageId: uuid("stage_id").references(() => crmStages.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("crm_assignee_hist_deal_idx").on(t.dealId, t.createdAt)],
+);
+
 /** Сохранённые фильтры списков (свои и общие для команды). */
 export const crmSavedViews = pgTable(
   "crm_saved_views",

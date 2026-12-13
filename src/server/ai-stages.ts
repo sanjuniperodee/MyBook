@@ -304,7 +304,7 @@ export function aiStagesDeps(now = new Date()): AiStagesDeps {
       return (await c.access.queries.allStaff()).filter((x) => !x.disabled && x.name.trim()).map((x) => ({ id: x.id, name: x.name.trim(), chatNames: chat[x.id] ?? [] }));
     },
     assign: async (dealId, staffId, note) => {
-      const deal = await c.sales.deals.assign(dealId, staffId);
+      const deal = await c.sales.deals.assign(dealId, staffId, { reason: "automation" });
       await c.sales.deals.note({ id: dealId, clientId: deal.clientId }, note, null);
     },
     attribute: (ids, staffId) => c.messaging.attributeShopMessages(ids, staffId),
