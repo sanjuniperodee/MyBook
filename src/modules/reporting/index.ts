@@ -6,7 +6,7 @@ import { vcardClients } from "./infrastructure/Vcard";
 import { paymentsExport } from "./infrastructure/PaymentsExport";
 import { myDay } from "./infrastructure/MyDay";
 import { search } from "./infrastructure/Search";
-import { clientBrief, dealById, dealCard } from "./infrastructure/DealCard";
+import { clientBrief, dealAssigneeHistory, dealById, dealCard, staffRoleKey } from "./infrastructure/DealCard";
 import { clientById, clientCard } from "./infrastructure/ClientCard";
 import { conversationContext, inbox } from "./infrastructure/Inbox";
 import { callJournal, taskById, taskList } from "./infrastructure/Lists";
@@ -63,6 +63,9 @@ export class ReportingModule {
   readonly search = search;
   readonly dealById = dealById;
   readonly dealCard = dealCard;
+  /** «Нить» сделки: история смен ответственного; ключ роли — для кнопки «Передать в сервис». */
+  readonly dealAssigneeHistory = dealAssigneeHistory;
+  readonly staffRoleKey = staffRoleKey;
   readonly clientBrief = clientBrief;
   readonly clientById = clientById;
   readonly clientCard = clientCard;

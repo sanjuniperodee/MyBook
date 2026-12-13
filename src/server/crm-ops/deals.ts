@@ -100,7 +100,7 @@ export const reads = {
         return { ...r, merge: { cancels: mergeCancels([...invoiceRows, ...theirs], r.deal.id, closeOpen).map((i) => `${i.label} на ${formatPrice(i.snapshot().amount)}`) } };
       }),
     );
-    const [gifts, copies, refundAfterOrder, proposals] = await Promise.all([container().sales.agreedGifts.get(deal.id), container().sales.agreedCopies.get(deal.id), deal.orderId ? container().sales.refundAfterOrder(deal.id) : null, container().sales.aiProposals.pending(deal.id)]);
+    const [gifts, copies, refundAfterOrder, proposals, assigneeHistory, assigneeRoleKey] = await Promise.all([container().sales.agreedGifts.get(deal.id), container().sales.agreedCopies.get(deal.id), deal.orderId ? container().sales.refundAfterOrder(deal.id) : null, container().sales.aiProposals.pending(deal.id), container().reporting.dealAssigneeHistory(deal.id), container().reporting.staffRoleKey(deal.assigneeId)]);
     // Предложения ИИ: этап — пока сделка там же, где была при разборе (перевели иначе — предложение устарело).
     const aiProposals = proposals.filter((p) =>
       p.kind === "stage"
@@ -145,6 +145,9 @@ export const reads = {
       gifts,
       refundAfterOrder,
       aiProposals,
+      /** «Нить»: история смен ответственного (кто продал → кто ведёт) и ведёт ли сделку уже отдел сервиса. */
+      assigneeHistory,
+      assigneeIsService: assigneeRoleKey === "service",
     };
   }),
 };
