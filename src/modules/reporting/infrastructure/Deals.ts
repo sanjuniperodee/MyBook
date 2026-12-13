@@ -119,6 +119,8 @@ export async function dealList(viewer: Viewer, pipeline: { id: string }, sp: Dea
         // Принятые деньги по сделке (платежи менеджеров): на карточке видно, сколько уже получено.
         paid: sql<number>`coalesce((select sum(case when p.kind = 'refund' then -p.amount else p.amount end) from crm_payments p where p.deal_id = ${crmDealsId}), 0)::int`,
         unread: sql<number>`coalesce((select sum(c.unread) from crm_conversations c where c.deal_id = ${crmDealsId}), 0)::int`,
+        // Ключ роли ответственного: «service» — бейдж «отдел сервиса» в списке и на доске (кто ведёт сделку сейчас).
+        assigneeRoleKey: sql<string | null>`(select r.key from users u left join crm_roles r on u.crm_role_id = r.id where u.id = crm_deals.assignee_id)`,
         // Прогресс последней книги клиента: вид книги, ответы (разделы с текстом) и слова — progressOf считает по ним.
         book: sql<{ theme: string; answered: number; total: number; words: number } | null>`(
           select json_build_object('theme', b.theme, 'answered', ${answeredSql(sql`b.id`)}, 'total', ${totalSql(sql`b.id`)}, 'words', ${wordsSql(sql`b.id`)})
