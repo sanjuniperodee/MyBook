@@ -94,7 +94,7 @@ export type VcardExportRows = Awaited<ReturnType<ReportingModule["vcardClients"]
  */
 export interface CrmSitePorts {
   // ─── Чаты и материалы бота ──────────────────────────────────────────────
-  chatsInbox(ctx: CrmSiteRequestContext, input: { f: ChatFilter; q?: string }): Promise<unknown>;
+  chatsInbox(ctx: CrmSiteRequestContext, input: { f: ChatFilter; q?: string; offset?: number }): Promise<unknown>;
   findConversation(id: string): Promise<Conversation | null>;
   chatMessages(conversationId: string, limit: number, before?: Date): Promise<ChatMessage[]>;
   sensitiveFor(conv: Conversation, text: string): Promise<SensitiveFinding[]>;

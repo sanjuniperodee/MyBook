@@ -26,10 +26,10 @@ const chatTitle = (staff: Staff, c: { contactName: string; chatId: string; chann
 
 /** Сборщики «Чатов» CRM (ADR 0012, A5 — Раздел 5): строки списка и открытый диалог с контекстом, счетами и ботом. */
 export const reads = {
-  "chats.inbox": op(["chats.view"], z.object({ f: z.string().max(20), q: z.string().max(200).optional() }), async ({ f, q }, staff) => {
+  "chats.inbox": op(["chats.view"], z.object({ f: z.string().max(20), q: z.string().max(200).optional(), offset: z.number().int().min(0).max(100_000).optional() }), async ({ f, q, offset }, staff) => {
     const { getSetting } = await import("@/modules/workspace");
     const [list, admins, slaRaw, hoursRaw] = await Promise.all([
-      container().reporting.inbox(staffViewer(staff), f as Parameters<ReturnType<typeof container>["reporting"]["inbox"]>[1], q),
+      container().reporting.inbox(staffViewer(staff), f as Parameters<ReturnType<typeof container>["reporting"]["inbox"]>[1], q, offset),
       container().access.queries.allStaff(),
       getSetting("crm.slaMinutes"),
       getSetting("crm.workHours"),

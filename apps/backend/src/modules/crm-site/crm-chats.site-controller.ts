@@ -58,7 +58,9 @@ export class CrmChatsSiteController {
     const raw = sp.get("f") ?? "open";
     const f: ChatFilter = isChatFilter(raw) ? raw : "open";
     const q = sp.get("q")?.trim().slice(0, 200) || undefined;
-    const items = await this.ports.chatsInbox(callContext(req, this.config, staff, token, locale), { f, q });
+    // Пагинация списка: offset передаём в порт только когда он задан, чтобы запрос без него шёл байт в байт как раньше.
+    const offset = Math.min(100_000, Math.max(0, Math.trunc(Number(sp.get("offset")) || 0)));
+    const items = await this.ports.chatsInbox(callContext(req, this.config, staff, token, locale), offset > 0 ? { f, q, offset } : { f, q });
     return Response.json({ items }, { headers: { "Cache-Control": "no-store" } });
   }
 

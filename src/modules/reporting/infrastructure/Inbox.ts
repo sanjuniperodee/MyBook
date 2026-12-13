@@ -8,7 +8,7 @@ import { visibleTo, type Viewer } from "./MyDay";
 type InboxFilter = "open" | "mine" | "unread" | "waiting" | "closed";
 
 /** Список диалогов единого инбокса по фильтру и поиску (видимость «только свои»). Закреплённые сотрудником — сверху. */
-export async function inbox(viewer: Viewer, f: InboxFilter, q: string | undefined) {
+export async function inbox(viewer: Viewer, f: InboxFilter, q: string | undefined, offset = 0) {
   const w: SQL[] = [];
   const scope = visibleTo(viewer, crmConversations.assigneeId);
   if (scope) w.push(scope);
@@ -24,7 +24,8 @@ export async function inbox(viewer: Viewer, f: InboxFilter, q: string | undefine
     .leftJoin(crmPinnedChats, and(eq(crmPinnedChats.conversationId, crmConversations.id), eq(crmPinnedChats.userId, viewer.userId)))
     .where(and(...w))
     .orderBy(sql`${crmPinnedChats.pinnedAt} desc nulls last`, sql`${crmConversations.lastMessageAt} desc nulls last`)
-    .limit(150);
+    .limit(150)
+    .offset(offset);
 }
 
 /** Сделка и клиент рядом с диалогом. */

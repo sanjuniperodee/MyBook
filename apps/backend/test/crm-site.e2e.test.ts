@@ -129,7 +129,7 @@ describe("Контекст 5B: 28 не-денежных маршрутов са�
   beforeAll(async () => {
     vi.useFakeTimers({ now: FIXED_NOW, toFake: ["Date"] });
     const ports: CrmSitePorts = {
-      chatsInbox: async (_ctx, input) => [{ id: CHAT_ID, filter: input.f, q: input.q ?? null }],
+      chatsInbox: async (_ctx, input) => [{ id: CHAT_ID, filter: input.f, q: input.q ?? null, offset: input.offset ?? 0 }],
       findConversation: async (id) => {
         if (id === CHAT_ID) return makeConversation(CHAT_ID, SALES.id);
         if (id === OTHER_CHAT_ID) return makeConversation(OTHER_CHAT_ID, OWNER.id, DEAL_ID);
@@ -413,10 +413,16 @@ describe("Контекст 5B: 28 не-денежных маршрутов са�
     const inbox1 = await app.inject({ method: "GET", url: "/api/admin/chats/inbox?f=unread&q=Асель", headers: asSales });
     expect(inbox1.statusCode).toBe(200);
     expect(inbox1.headers["cache-control"]).toBe("no-store");
-    expect(inbox1.json()).toEqual({ items: [{ id: CHAT_ID, filter: "unread", q: "Асель" }] });
+    expect(inbox1.json()).toEqual({ items: [{ id: CHAT_ID, filter: "unread", q: "Асель", offset: 0 }] });
     const inboxSite = await app.inject({ method: "GET", url: "/api/v1/site/admin/chats/inbox?f=unknown", headers: asOwner });
     expect(inboxSite.statusCode).toBe(200);
-    expect(inboxSite.json()).toEqual({ items: [{ id: CHAT_ID, filter: "open", q: null }] });
+    expect(inboxSite.json()).toEqual({ items: [{ id: CHAT_ID, filter: "open", q: null, offset: 0 }] });
+    // Пагинация списка: offset>0 уходит в порт, offset<=0/мусор — как без него (в порт не попадает).
+    const inboxOffset = await app.inject({ method: "GET", url: "/api/admin/chats/inbox?f=open&offset=150", headers: asSales });
+    expect(inboxOffset.statusCode).toBe(200);
+    expect(inboxOffset.json()).toEqual({ items: [{ id: CHAT_ID, filter: "open", q: null, offset: 150 }] });
+    const inboxBadOffset = await app.inject({ method: "GET", url: "/api/admin/chats/inbox?f=open&offset=-7", headers: asSales });
+    expect(inboxBadOffset.json()).toEqual({ items: [{ id: CHAT_ID, filter: "open", q: null, offset: 0 }] });
     const inbox405 = await app.inject({ method: "POST", url: "/api/admin/chats/inbox", headers: asOwner });
     expect(inbox405.statusCode).toBe(405);
     expect(inbox405.headers.allow).toBe("GET");
