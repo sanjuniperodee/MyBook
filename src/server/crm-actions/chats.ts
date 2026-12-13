@@ -82,6 +82,26 @@ export async function assignConversationAction(conversationId: string, userId: s
   if (next !== conv.assigneeId) await audit(staff, "chat.assign", "conversation", conv.id, { from: conv.assigneeId, to: next });
 }
 
+/**
+ * «Взять в работу»: ничей диалог забирает себе нажавший. Ничаты видны всем, но менеджер «только свои» не может их
+ * менять — их раздаёт круг; эта кнопка — сознательный подъём руки: кто нажал первый, тот и ведёт. Свой диалог — ok,
+ * чужой — отказ текстом (тост), гонку выигрывает тот, чья запись успела.
+ */
+export async function takeConversationAction(conversationId: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const staff = await assertStaff("chats.view", "chats.send");
+  const conv = await loadConv(staff, conversationId).catch((err: unknown) => {
+    // Чужой диалог у «только свои» (гонка: его успели взять) — отказ текстом, как у кнопок сделок, а не исключение.
+    if (ForbiddenError.is(err)) return null;
+    throw err;
+  });
+  if (!conv) return { ok: false, message: "Диалог уже ведёт другой сотрудник" };
+  if (conv.assigneeId === staff.user.id) return { ok: true };
+  if (conv.assigneeId) return { ok: false, message: "Диалог уже ведёт другой сотрудник" };
+  await container().messaging.chats.assign(conv.id, staff.user.id);
+  await audit(staff, "chat.take", "conversation", conv.id, { contact: conv.contactName || conv.chatId });
+  return { ok: true };
+}
+
 /** Закрыть диалог (вопрос решён) — он уйдёт из «Открытых» и вернётся сам при новом сообщении клиента. */
 export async function setConversationStatusAction(conversationId: string, status: "open" | "closed") {
   const staff = await assertStaff("chats.view", "chats.send");

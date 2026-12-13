@@ -6,7 +6,7 @@ vi.mock("@/server/container", async () => (await import("./doubles/web")).contai
 vi.mock("@/shared/infrastructure/database", () => ({ rootDb: {}, executor: () => ({}) }));
 vi.mock("@/modules/workspace", () => ({ notify: async () => {}, notifyMentions: async () => {}, readChatNotifications: async () => false, staffNotifier: { notifyAllWith: async () => {} }, listFields: async () => [], readFieldValues: () => ({}) }));
 
-const { sendMessageAction, assignConversationAction, markReadAction } = await import("@/server/crm-actions/chats");
+const { sendMessageAction, assignConversationAction, markReadAction, takeConversationAction } = await import("@/server/crm-actions/chats");
 const { acceptDealAction, assignDealAction, moveDealAction, rejectDealAction } = await import("@/server/crm-actions/deals");
 
 const CONV = "0d0d0d0d-0000-4000-8000-0000000000c1";
@@ -100,5 +100,63 @@ describe("Заявки раздаёт круг: менеджер не берёт
     await assignDealAction(DEAL, "0d0d0d0d-0000-4000-8000-00000000aaaa");
     expect(sent).toBe(2);
     expect(assigned).toEqual(["0d0d0d0d-0000-4000-8000-00000000aaaa"]);
+  });
+});
+
+/**
+ * Чаты — не заявки: ничей диалог виден всем и берётся кнопкой «Взять в работу» (решение владельца). Сделки остаются
+ * на круге — выше; здесь только диалоги.
+ */
+describe("Ничей чат: «Взять в работу» за сотрудником", () => {
+  let assigneeId: string | null;
+  let assigned: (string | null)[];
+  let audited: string[];
+
+  beforeEach(() => {
+    resetRequest();
+    resetContainer();
+    assigneeId = null;
+    assigned = [];
+    audited = [];
+    const conv = () => ({ id: CONV, assigneeId, unread: 2, contactName: "Айгерим", chatId: "77011234567", lastMessageText: "", dealId: null, meta: {} });
+    fake.messaging = {
+      queries: { conversation: async () => conv() },
+      chats: {
+        assign: async (_id: string, to: string | null) => {
+          assigned.push(to);
+          assigneeId = to;
+        },
+      },
+    };
+    fake.access = { ...fake.access, queries: { activeStaff: async (id: string) => ({ id, name: id, email: `${id}@b.kz` }) }, audit: { record: async (row: { action: string }) => void audited.push(row.action) } };
+  });
+
+  it("менеджер «только свои» берёт ничат себе; повторное нажатие — ok без второй записи", async () => {
+    signIn(lena);
+    expect(await takeConversationAction(CONV)).toEqual({ ok: true });
+    expect(assigned).toEqual(["lena"]);
+    expect(audited).toEqual(["chat.take"]);
+    // Свой диалог — повторное нажатие ничего не меняет (гонка двух сотрудников не плодит записей).
+    expect(await takeConversationAction(CONV)).toEqual({ ok: true });
+    expect(assigned).toEqual(["lena"]);
+    expect(audited).toEqual(["chat.take"]);
+  });
+
+  it("занятой чужим диалог не взять: отказ текстом (гонку проигравший видит его же), запись не меняется", async () => {
+    assigneeId = "0d0d0d0d-0000-4000-8000-00000000aaaa";
+    signIn(owner);
+    expect(await takeConversationAction(CONV)).toEqual({ ok: false, message: "Диалог уже ведёт другой сотрудник" });
+    expect(assigned).toEqual([]);
+    expect(audited).toEqual([]);
+    // Гонка: менеджер видел ничат, но его успели взять — тот же отказ текстом, а не исключение.
+    signIn(lena);
+    expect(await takeConversationAction(CONV)).toEqual({ ok: false, message: "Диалог уже ведёт другой сотрудник" });
+    expect(assigned).toEqual([]);
+  });
+
+  it("руководитель («все записи») берёт ничат себе", async () => {
+    signIn(owner);
+    expect(await takeConversationAction(CONV)).toEqual({ ok: true });
+    expect(assigned).toEqual(["boss"]);
   });
 });
