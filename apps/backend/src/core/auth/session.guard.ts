@@ -6,13 +6,14 @@ import { APP_CONFIG, type AppConfig } from "../config/app-config";
 import { ApiError } from "../errors/api-error";
 import { contractRouteOf, PUBLIC_ROUTE } from "../http/endpoint";
 import { header } from "../http/request";
+import { isPageNavigation, LoginRedirect, loginLocation } from "../http/login-redirect";
 import { siteRouteOf } from "../http/site-route";
 import { SESSION_USERS, sessionToken, type SessionUsers } from "./session";
 
 /**
  * Вход по контракту или @SiteRoute (глобальный guard):
  * - auth "none" — без входа (CSRF проверяется только при явном csrf: true на @SiteRoute),
- * - auth "user" | "staff" — Origin (CSRF, если не отключён) и сессия, иначе 401.
+ * - auth "user" | "staff" — Origin (CSRF, если не отключён) и сессия, иначе 401 (переход браузера — 302 на вход, LoginRedirect).
  * Маршрут без @Endpoint/@SiteRoute открыт только с @Public() — по умолчанию закрыто.
  */
 @Injectable()
@@ -41,7 +42,11 @@ export class SessionGuard implements CanActivate {
     if (auth === "none") return true;
     const token = sessionToken(req);
     const user = token ? await this.sessions.user(token) : null;
-    if (!user) throw new ApiError(401, "unauthorized");
+    if (!user) {
+      // Открыли в браузере без входа — на страницу входа с возвратом сюда, а не голый JSON.
+      if (isPageNavigation(req)) throw new LoginRedirect(loginLocation(req));
+      throw new ApiError(401, "unauthorized");
+    }
     req.user = user;
     return true;
   }

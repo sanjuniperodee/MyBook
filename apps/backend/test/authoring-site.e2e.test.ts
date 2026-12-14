@@ -1,7 +1,7 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAiPacks, getMediaPacks } from "@/config/site";
-import { LOCALE_HEADER } from "@/i18n/config";
+import { LOCALE_COOKIE, LOCALE_HEADER } from "@/i18n/config";
 import { FILE_CHUNK_BYTES } from "@/lib/book/answer-files";
 import { fontFiles } from "@/lib/book/fonts";
 import { StaffContext } from "@/modules/access/domain/StaffContext";
@@ -672,6 +672,20 @@ describe("Контекст 2C — все 42 маршрута сайта Authorin
     expect(pdf.statusCode).toBe(200);
     expect(pdf.headers["content-type"]).toBe("application/pdf");
     expect(pdf.headers["content-disposition"]).toContain('inline; filename="preview.pdf"');
+
+    // Ссылку на PDF открыли в браузере без входа (Safari, из WhatsApp) — страница входа с возвратом, а не JSON 401;
+    // язык — из выбора посетителя (cookie). fetch сайта и приложения без входа — по-прежнему 401.
+    const previewUrl = `/api/books/${BOOK_ID}/preview`;
+    const nav = await app.inject({ method: "GET", url: previewUrl, headers: { "sec-fetch-mode": "navigate", accept: "text/html,application/xhtml+xml" } });
+    expect(nav.statusCode).toBe(302);
+    expect(nav.headers.location).toBe(`/login?next=${encodeURIComponent(previewUrl)}`);
+    expect(nav.headers["cache-control"]).toBe("no-store");
+    const navKk = await app.inject({ method: "GET", url: previewUrl, headers: { "sec-fetch-mode": "navigate", cookie: `${LOCALE_COOKIE}=kk` } });
+    expect(navKk.headers.location).toBe(`/kk/login?next=${encodeURIComponent(previewUrl)}`);
+    // Старый браузер без Sec-Fetch-*: страница — по Accept: text/html.
+    expect((await app.inject({ method: "GET", url: previewUrl, headers: { accept: "text/html" } })).statusCode).toBe(302);
+    expect((await app.inject({ method: "GET", url: previewUrl, headers: { "sec-fetch-mode": "cors", accept: "text/html" } })).statusCode).toBe(401);
+    expect((await app.inject({ method: "GET", url: previewUrl })).statusCode).toBe(401);
 
     // 25. page-raster + ETag/304 + 503 rasterizer + 400 + 404
     const p1 = await app.inject({ method: "GET", url: `/api/books/${BOOK_ID}/pages/${BUILD_FP}/1?w=1200`, headers: asOwner });
