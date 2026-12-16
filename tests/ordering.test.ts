@@ -226,6 +226,22 @@ describe("Ordering: оформление заказа", () => {
     await expect(place()).rejects.toMatchObject({ code: "alreadyOrdered" });
   });
 
+  it("отказ при оформлении не тратит номер заказа: номер берётся после всех проверок (15.12: №252–255 ушли на неудачные попытки)", async () => {
+    const { place, books, orders } = setup();
+    let drawn = 0;
+    const next = orders.nextIdentity.bind(orders);
+    orders.nextIdentity = async () => (drawn++, next());
+    // Книгу успели заказать в другой вкладке — блокировка не взята.
+    const lock = books.lockForOrder.bind(books);
+    books.lockForOrder = async () => false;
+    await expect(place()).rejects.toMatchObject({ code: "alreadyOrdered" });
+    expect(drawn).toBe(0);
+    books.lockForOrder = lock;
+    const o = await place();
+    expect(drawn).toBe(1);
+    expect(o.number).toBe(101);
+  });
+
   it("книга открыта для правок по оплаченному заказу — второй заказ не оформляется (заказ №37: «ждёт оплату» поверх оплаченного)", async () => {
     const { place, books, svc, orders } = setup();
     const first = await place();

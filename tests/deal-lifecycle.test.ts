@@ -144,17 +144,20 @@ describe("Заказ по договорённости: счета сделки 
       attachOrder: async (dealId: string, orderId: string) => (log.push(`attach:${dealId}:${orderId === base.orders.rows.keys().next().value}`), true),
     };
     const closed: { dealId: string; number: number }[] = [];
-    const dealInvoices = { closeForOrder: async (dealId: string, number: number) => (log.push("close"), closed.push({ dealId, number }), null) };
+    const dealInvoices = {
+      lockForOrder: async () => void log.push("lock"),
+      closeForOrder: async (dealId: string, number: number) => (log.push("close"), closed.push({ dealId, number }), null),
+    };
     const svc = new OrdersService(base.orders, base.promos, base.books, { activeStaff: async () => null, rememberPhoneIfMissing: async () => {} }, { prepare: async () => null }, { provider: () => "manual", currency: () => "KZT" }, agreements, uow, base.c, undefined, dealInvoices);
     const place = () => svc.place({ userId: "user-1", userPhone: "+77010000000", locale: "ru", bookId: "book-1", plan: "hardcover", quantity: 1, delivery: pickup, addons: [], contact: { name: "Айжан", phone: "+77010000000", email: "a@b.kz" } });
     return { ...base, uow, log, closed, place };
   }
 
-  it("в транзакции: сначала закрывается открытый счёт сделки, затем договорённость перечитывается (оплата, пришедшая только что, — в предоплате), заказ — к сделке", async () => {
+  it("в транзакции: сначала блокируется счёт сделки, затем договорённость перечитывается (оплата, пришедшая только что, — в предоплате), счёт закрывается номером заказа, заказ — к сделке", async () => {
     const t = placing(agreement(10000), agreement(15000));
     const o = await t.place();
     expect(t.closed).toEqual([{ dealId: "deal-1", number: o.number }]);
-    expect(t.log).toEqual(["agreement", "close", "agreement", "attach:deal-1:true"]);
+    expect(t.log).toEqual(["agreement", "lock", "agreement", "close", "attach:deal-1:true"]);
     // книга 30 000 → 20 000 по договорённости; внесено уже 15 000 (а не 10 000, как было до блокировки)
     expect(o.snapshot().price).toMatchObject({ prepaidAmount: 15000, amount: 5000 });
     const placed = t.uow.published.find((e) => e.type === "ordering.order_placed") as OrderPlaced;

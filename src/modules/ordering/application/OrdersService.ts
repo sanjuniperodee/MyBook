@@ -75,7 +75,7 @@ export class OrdersService {
     /** Журнал денег заказа: онлайн-оплаты записываются туда (по операции) — он и подтверждает заказ. */
     private readonly money?: Pick<OrderPaymentsService, "recordOnline">,
     /** Счета из чата по сделке договорённости: заказ закрывает открытый счёт в своей транзакции. */
-    private readonly dealInvoices?: Pick<DealInvoiceLifecycle, "closeForOrder">,
+    private readonly dealInvoices?: Pick<DealInvoiceLifecycle, "closeForOrder" | "lockForOrder">,
     /** Книга сейчас — для согласования макета и проверки перед печатью. */
     private readonly layout: LayoutSource = unknownLayout,
   ) {}
@@ -120,8 +120,7 @@ export class OrdersService {
 
     // Дозаказ печатной версии к электронной — договорённость менеджера не ищем; тариф и цену определяет checkoutTerms (как форма).
     const seen = upgrade ? null : await this.agreements.agreementFor(cmd.userId);
-    const identity = await this.orders.nextIdentity();
-    const build = (found: typeof seen) => {
+    const build = (found: typeof seen, identity: { id: string; number: number }) => {
       // По договорённости тариф фиксирован (даже если форму подменили); «с нуля» — клиент выбирает любой.
       // Тарифы v2: у книги новый тариф (по праву на книгу) — заказ только на нём, что бы ни прислала форма; цена по
       // договорённости сделки при этом действует (её сумма — за книгу этого тарифа).
@@ -166,16 +165,26 @@ export class OrdersService {
     let found = seen;
     const order = await this.uow.run(async () => {
       if (seen && this.dealInvoices) {
-        // Счета из чата — первыми (порядок блокировок: счета → … → сделки): открытый счёт сделки договорённости закрывается
-        // заказом, а договорённость перечитывается после блокировки — оплата, успевшая прийти по счёту, попадёт в предоплату.
-        await this.dealInvoices.closeForOrder(seen.dealId, identity.number);
+        // Счета из чата — первыми (порядок блокировок: счета → … → сделки): счёт сделки договорённости блокируется,
+        // а договорённость перечитывается после блокировки — оплата, успевшая прийти по счёту, попадёт в предоплату.
+        await this.dealInvoices.lockForOrder(seen.dealId);
         found = await this.agreements.agreementFor(cmd.userId);
-        if (found && found.dealId !== seen.dealId) await this.dealInvoices.closeForOrder(found.dealId, identity.number);
+        if (found && found.dealId !== seen.dealId) await this.dealInvoices.lockForOrder(found.dealId);
       }
-      const order = build(found);
+      // Все проверки — до номера заказа: номер из последовательности не возвращается и при откате, отказ после него
+      // оставлял дыру в нумерации (15.12: №252–255 ушли на неудачные попытки, «заказ пропал»). Пробная сборка проверяет
+      // тариф, цену и промокод; затем промокод и книга блокируются, и только потом берётся номер.
+      build(found, { id: "", number: 0 });
       if (promo && !(await this.promos.tryReserve(promo.id, now))) throw new OrderingError("promoGone");
       // Дозаказ печатной версии: книга уже закрыта электронным заказом — блокировать нечего.
       if (!(upgrade && book.status === "ordered") && !(await this.books.lockForOrder(cmd.bookId))) throw new OrderingError("alreadyOrdered");
+      const identity = await this.orders.nextIdentity();
+      const order = build(found, identity);
+      // Открытый счёт сделки договорённости закрывается заказом («оформлен заказ №N») — блокировка уже взята выше.
+      if (seen && this.dealInvoices) {
+        await this.dealInvoices.closeForOrder(seen.dealId, identity.number);
+        if (found && found.dealId !== seen.dealId) await this.dealInvoices.closeForOrder(found.dealId, identity.number);
+      }
       await this.orders.add(order);
       // Заказ — к сделке договорённости сразу: новый счёт по ней не выставить, оплата старого — «нужен возврат или зачёт».
       if (found && this.agreements.attachOrder) await this.agreements.attachOrder(found.dealId, order.id);
