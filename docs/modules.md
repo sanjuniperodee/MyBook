@@ -18,7 +18,7 @@
 | [clients](#clients) | Клиенты CRM: профиль клиента, задачи и заметки менеджеров. | 10 / 1202 | 29 |
 | [feedback](#feedback) | Отзывы: отзыв клиента о книге, благодарность автору, модерация и витрина. | 14 / 749 | 4 |
 | [identity](#identity) | Identity: учётные записи, вход, пароли, второй фактор. | 21 / 1357 | 15 |
-| [integrations](#integrations) | Запись правок из Sauda в MyBooks — через фасады других модулей (корень композиции). | 19 / 2841 | 4 |
+| [integrations](#integrations) | Запись правок из Sauda в MyBooks — через фасады других модулей (корень композиции). | 20 / 3036 | 6 |
 | [marketing](#marketing) | Маркетинг: каналы привлечения, короткие ссылки, предложения из чата. | 13 / 1297 | 13 |
 | [messaging](#messaging) | Переписка: единый инбокс, бот-квалификатор, виджет на сайте. | 63 / 18286 | 140 |
 | [monitoring](#monitoring) | Наблюдаемость: пульс фоновых заданий (планировщик, сверки, сборка файлов для печати), сводка очередей «Фон и очереди» и уведомление руководителей о потоке в сбое. | 6 / 758 | 2 |
@@ -120,7 +120,7 @@ Identity: учётные записи, вход, пароли, второй фа
 - Фасад: `IntegrationsModule` → `container().integrations`
 - Публичное: `sauda`
 - Таблицы: `sauda_links`, `sauda_outbound`, `sauda_inbound`, `sauda_provisions`
-- Тесты (3): `sauda-bridge.integration.test.ts`, `sauda-bridge.test.ts`, `sauda-domain.test.ts`
+- Тесты (4): `sauda-bridge.integration.test.ts`, `sauda-bridge.test.ts`, `sauda-connection.test.ts`, `sauda-domain.test.ts`
 
 ## marketing
 
