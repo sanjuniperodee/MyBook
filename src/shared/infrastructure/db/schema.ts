@@ -14,6 +14,7 @@ export * from "./schema/boards";
 export * from "./schema/clients";
 export * from "./schema/feedback";
 export * from "./schema/identity";
+export * from "./schema/integrations";
 export * from "./schema/marketing";
 export * from "./schema/messaging";
 export * from "./schema/monitoring";

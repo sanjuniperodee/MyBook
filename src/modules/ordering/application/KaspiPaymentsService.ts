@@ -1,6 +1,7 @@
 import { systemActor, type Clock, type Logger, type UnitOfWork } from "@/shared/application";
 import { kaspiPayForm } from "@/shared/domain/expenses";
 import {
+  EXTERNAL_PAY_PREFIX,
   kaspiOutcome,
   kaspiPhone,
   OrderingError,
@@ -20,7 +21,7 @@ import {
 import type { DealInvoicesService, InvoiceSales } from "./DealInvoicesService";
 import type { GiftsService } from "./GiftsService";
 import type { OrdersService } from "./OrdersService";
-import type { KaspiGateway } from "./ports";
+import type { ExternalOrderPay, KaspiGateway } from "./ports";
 
 /** Кто спрашивает о счёте: владелец заказа, держатель ссылки на сертификат или на счёт из чата (/pay/<token>). */
 export type InvoiceOwner = { userId: string } | { giftToken: string } | { dealInvoiceToken: string };
@@ -79,7 +80,36 @@ export class KaspiPaymentsService {
      * устройства — сессия на месте, но оплаты не пройдут. Не подключено — не учитывается.
      */
     private readonly watchDown: () => Promise<boolean> = async () => false,
+    /** Оплата заказов через внешнюю CRM (мост Sauda); не подключена или выключена — заказы платят через Kaspi MyBooks. */
+    private readonly external: ExternalOrderPay | null = null,
   ) {}
+
+  /** Заказы сейчас оплачиваются через внешнюю CRM (её счёт и QR на нашей странице). */
+  async externalOn(): Promise<boolean> {
+    return !!this.external && (await this.external.active().catch(() => false));
+  }
+
+  /** Показывать ли клиенту оплату заказа: через внешнюю CRM или через Kaspi MyBooks. */
+  async availableForOrders(): Promise<boolean> {
+    return (await this.externalOn()) || this.available();
+  }
+
+  /** Есть что сверять: Kaspi MyBooks подключён или заказы платят через внешнюю CRM. */
+  async reconcileOn(): Promise<boolean> {
+    return (await this.available()) || this.externalOn();
+  }
+
+  /**
+   * Внешняя CRM сообщила об оплате (вебхук моста, подпись уже проверена): статус спрашиваем у неё же и применяем тем же
+   * путём, что ответ Kaspi. unknown — не наша попытка.
+   */
+  async onExternalPaid(externalId: string): Promise<"ok" | "unknown"> {
+    const id = externalId.startsWith(EXTERNAL_PAY_PREFIX) ? externalId : `${EXTERNAL_PAY_PREFIX}${externalId}`;
+    const invoice = await this.invoices.findByExternalId("kaspi", id);
+    if (!invoice) return "unknown";
+    await this.refresh(invoice);
+    return "ok";
+  }
 
   /** Показывать ли клиенту оплату через Kaspi: включена, кассир подключён и Kaspi не отверг его сессию. */
   async available(): Promise<boolean> {
@@ -92,7 +122,7 @@ export class KaspiPaymentsService {
     const order = await this.orders.findOwned(orderId, userId);
     if (!order) throw new OrderingError("orderNotFound");
     if (order.status !== "pending_payment" || order.isFree) throw new OrderingError("notPayable");
-    return this.issue({ kind: "order", id: order.id }, order.amount, `MyBooks №${order.number}`, input);
+    return this.issue({ kind: "order", id: order.id }, order.amount, `MyBooks №${order.number}`, input, await this.externalOn());
   }
 
   async payGift(token: string, input: { method: KaspiMethod; phone?: string | null }) {
@@ -185,8 +215,11 @@ export class KaspiPaymentsService {
   async reconcile(windowMs: number, limit = 200): Promise<{ checked: number; paid: number }> {
     const now = this.clock.now();
     const due = await this.invoices.toReconcile(new Date(now.getTime() - windowMs), limit);
+    // Kaspi MyBooks выключен — сверяем только попытки во внешней CRM (оплата заказов через мост).
+    const kaspiOn = await this.available();
     let paid = 0;
     for (const invoice of due) {
+      if (!kaspiOn && !isExternal(invoice)) continue;
       try {
         const answer = await this.ask(invoice);
         if (answer?.paid) paid++;
@@ -232,6 +265,13 @@ export class KaspiPaymentsService {
   }
 
   // ─── внутреннее ──────────────────────────────────────────────────────────
+
+  /** Куда спрашивать о попытке: во внешнюю CRM (префикс ext:) или в kaspi-pos. */
+  private gateway(invoice: PaymentInvoice): Pick<KaspiGateway, "details" | "cancel"> {
+    if (!isExternal(invoice)) return this.kaspi;
+    if (!this.external) throw new OrderingError("kaspiUnavailable");
+    return this.external;
+  }
 
   private deals(): KaspiDealInvoices {
     if (!this.dealInvoices) throw new OrderingError("invoiceNotFound");
@@ -283,15 +323,15 @@ export class KaspiPaymentsService {
     if (!(await this.payable(invoice))) throw new OrderingError("notPayable");
   }
 
-  private async issue(target: PaymentTarget, amount: number, comment: string, input: { method: KaspiMethod; phone?: string | null }): Promise<PaymentInvoice> {
+  private async issue(target: PaymentTarget, amount: number, comment: string, input: { method: KaspiMethod; phone?: string | null }, external = false): Promise<PaymentInvoice> {
     const phone = input.method === "invoice" ? kaspiPhone(input.phone) : null;
     if (input.method === "invoice" && !phone) throw new OrderingError("phoneInvalid");
-    if (!(await this.available())) throw new OrderingError("kaspiNotConnected");
+    if (!external && !(await this.available())) throw new OrderingError("kaspiNotConnected");
     const now = this.clock.now();
     const last = await this.invoices.latestFor(target);
     if (last?.isOpen(now)) {
       // Повторное нажатие — тот же счёт. Другой способ или номер — прежний счёт отменяем, чтобы не оплатили дважды.
-      if (last.method === input.method && last.phone === phone && last.amount === amount) return last;
+      if (last.method === input.method && last.phone === phone && last.amount === amount && isExternal(last) === external) return last;
       if (target.kind === "deal_invoice") {
         // Счёт из чата: прежнюю попытку — только после ответа Kaspi. Оплачена — новый счёт не нужен; Kaspi молчит —
         // второй счёт не выставляем (иначе клиент может оплатить оба).
@@ -300,7 +340,13 @@ export class KaspiPaymentsService {
         if (closed === "unknown") throw new OrderingError("kaspiUnavailable");
       } else await this.close(last);
     }
-    const view = input.method === "invoice" ? await this.kaspi.createInvoice(phone!, amount, comment) : await this.kaspi.createQr(amount);
+    const view =
+      external && target.kind === "order"
+        ? await this.external!.issue({ orderId: target.id, amount, method: input.method, phone, comment })
+        : input.method === "invoice"
+          ? await this.kaspi.createInvoice(phone!, amount, comment)
+          : await this.kaspi.createQr(amount);
+    if (external && !view.externalId.startsWith(EXTERNAL_PAY_PREFIX)) throw new OrderingError("paymentRule", "внешняя попытка оплаты без префикса");
     const invoice = PaymentInvoice.issue(
       this.invoices.nextId(),
       { provider: "kaspi", target, method: input.method, externalId: view.externalId, phone, amount, checkoutUrl: view.checkoutUrl, qrToken: view.qrToken, expiresAt: view.expiresAt, providerStatus: view.status || null },
@@ -342,7 +388,7 @@ export class KaspiPaymentsService {
 
   /** Спросить Kaspi о попытке и применить ответ; null — Kaspi о ней ничего не сообщил. */
   private async ask(invoice: PaymentInvoice): Promise<Answer | null> {
-    const view = await this.kaspi.details(invoice.externalId, invoice.method);
+    const view = await this.gateway(invoice).details(invoice.externalId, invoice.method);
     if (!view) return null;
     const outcome = kaspiOutcome(view.status);
     return { outcome, paid: await this.settle(invoice, outcome, view.status, view.amount, view) };
@@ -409,7 +455,7 @@ export class KaspiPaymentsService {
       await this.closeChecked(invoice);
       return;
     }
-    if (invoice.method === "invoice") await this.kaspi.cancel(invoice.externalId).catch((err) => this.logger.warn("не удалось отменить счёт в Kaspi", { externalId: invoice.externalId, error: String(err) }));
+    if (invoice.method === "invoice" || isExternal(invoice)) await this.gateway(invoice).cancel(invoice.externalId).catch((err) => this.logger.warn("не удалось отменить счёт в Kaspi", { externalId: invoice.externalId, error: String(err) }));
     await this.uow.run(async () => {
       const fresh = await this.invoices.lockById(invoice.id);
       if (!fresh) return;
@@ -436,9 +482,9 @@ export class KaspiPaymentsService {
     if (fresh.status === "paid") return "paid";
     // Kaspi сам закрыл попытку (отказ, отмена, истечение) — отменять нечего.
     if (fresh.status !== "pending") return "closed";
-    if (fresh.method === "invoice") {
+    if (fresh.method === "invoice" || isExternal(fresh)) {
       try {
-        await this.kaspi.cancel(fresh.externalId);
+        await this.gateway(fresh).cancel(fresh.externalId);
       } catch (err) {
         this.logger.warn("не удалось отменить счёт в Kaspi", { externalId: fresh.externalId, error: String(err) });
         return "unknown";
@@ -465,6 +511,8 @@ export class KaspiPaymentsService {
     });
   }
 }
+
+const isExternal = (invoice: PaymentInvoice) => invoice.externalId.startsWith(EXTERNAL_PAY_PREFIX);
 
 /** Цель оплаты, которой нет в PaymentTarget (испорченная строка в базе): ошибка, а не «как заказ». */
 function unknownTarget(target: never): never {

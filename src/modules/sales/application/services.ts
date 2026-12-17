@@ -256,7 +256,7 @@ export class DealsService {
    * он или источник меняются, цена проверяется лимитом скидки сотрудника (null — без лимита; сверх — DiscountError, ничего
    * не сохраняется). Возвращает цену против прайса, если она менялась, — для журнала deal.discount; иначе null.
    */
-  async edit(dealId: string, patch: Parameters<Deal["edit"]>[0], actorId: string, maxDiscountPercent: number | null): Promise<DealPrice | null> {
+  async edit(dealId: string, patch: Parameters<Deal["edit"]>[0], actorId: string | null, maxDiscountPercent: number | null): Promise<DealPrice | null> {
     const deal = await this.load(dealId);
     const s = deal.snapshot();
     // По сделке заказ — цену уже взяли в заказ, бюджет её не меняет.

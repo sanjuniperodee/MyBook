@@ -33,6 +33,12 @@ export function kaspiPhone(raw: string | null | undefined): string | null {
   return /^7(?:70\d|747|7[567]\d)\d{7}$/.test(d) ? d : null;
 }
 
+/**
+ * Префикс externalId попыток оплаты заказа во внешней CRM (мост Sauda): по нему сверка и отмена идут туда, а не в
+ * kaspi-pos; с ним же операция попадает в журнал денег заказа (order_payments.external_ref).
+ */
+export const EXTERNAL_PAY_PREFIX = "ext:";
+
 /** Что известно о платеже из ответа kaspi-pos (создание, детали счёта, статус QR) или из вебхука. */
 export interface KaspiPaymentView {
   externalId: string;

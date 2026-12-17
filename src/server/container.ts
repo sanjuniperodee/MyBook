@@ -29,6 +29,11 @@ import { FeedbackModule, reviewUrl, THANK_YOU, type StaffAlerts, type ThankYouPr
 import { ReferralsModule } from "@/modules/referrals";
 import { SupportModule, ticketAlert } from "@/modules/support";
 import { MonitoringModule } from "@/modules/monitoring";
+import { IntegrationsModule } from "@/modules/integrations";
+import { randomBytes as saudaRandom } from "node:crypto";
+import { getPlan } from "@/config/site";
+import { IdentityError } from "@/modules/identity/domain";
+import type { MyBooksWriter } from "@/modules/integrations";
 import { OPS_TEXT, opsText } from "@/shared/domain/opsHealth";
 import { convertAudio } from "./audio-convert";
 import { AutomationModule } from "@/modules/automation";
@@ -75,6 +80,7 @@ export class Container {
   #feedback?: FeedbackModule;
   #support?: SupportModule;
   #referrals?: ReferralsModule;
+  #integrations?: IntegrationsModule;
   #invoiceAccess?: InvoiceAccess;
   #monitoring?: MonitoringModule;
   /** Отчёты — только чтение. */
@@ -494,6 +500,11 @@ export class Container {
     return (this.#previews ??= new BookPreviewService(this.renderer, storageFileStore, pdfRenderQueue, pdfPageRaster, consoleLogger("production"), (bookId) => this.ordering.queries.bookPaid(bookId), undefined, this.renderProgress));
   }
 
+  /** Мосты с внешними системами: Sauda CRM (src/modules/integrations/sauda/README.md). */
+  get integrations(): IntegrationsModule {
+    return (this.#integrations ??= new IntegrationsModule({ uow: this.uow, logger: consoleLogger("sauda"), settings: this.workspace.settings, mybooks: saudaWriter(this) }));
+  }
+
   get ordering(): OrderingModule {
     return (this.#ordering ??= new OrderingModule({
       uow: this.uow,
@@ -521,6 +532,13 @@ export class Container {
       aiPacks: { find: findDesignAiPurchase, confirm: confirmDesignAiPurchase },
       // Минуты для своих видео и аудио: покупка и лимит — у файлов книги, оплата — общая через Kaspi.
       mediaPacks: { find: findMediaPurchase, confirm: confirmMediaPurchase },
+      // Постоплата заказов через счёт Sauda (мост, выключен по умолчанию): попытки с externalId «ext:…».
+      externalOrderPay: {
+        active: () => this.integrations.sauda.orderPay.active(),
+        issue: (input) => this.integrations.sauda.orderPay.issue(input),
+        details: (externalId) => this.integrations.sauda.orderPay.details(externalId),
+        cancel: (externalId) => this.integrations.sauda.orderPay.cancel(externalId),
+      },
       // Слежка за кассиром Kaspi: состояние и порог тревоги — в настройках, тревога — руководителям.
       settings: this.workspace.settings,
       notifier: this.workspace.notifier,
@@ -598,6 +616,87 @@ export class Container {
     registerSubscriptions(this);
     return this;
   }
+}
+
+const saudaLocalePrefix = (locale: string) => (locale === "kk" ? "/kk" : "");
+
+/**
+ * Корень композиции моста Sauda: запись правок из Sauda в MyBooks — только через фасады модулей (продажи, клиенты,
+ * личность, тарифы, заказы). Мост вызывает эти методы внутри своей транзакции с пометкой origin='sauda'.
+ */
+export function saudaWriter(c: Container): MyBooksWriter {
+  return {
+    clientsByPhone: async (phone) => (await c.identity.accounts.clientsByPhone(phone)).map((u) => ({ id: u.id, name: u.name, phone: u.phone, locale: u.locale })),
+    clientsByOtherPhones: async (phone) => (await c.clients.accountsByOtherPhones(phone)).filter((u) => u.role === "user").map((u) => ({ id: u.id })),
+    createClient: async (input) => {
+      try {
+        const made = await c.clients.onboarding.onboardFromPayment({ ...input, channel: "sauda", password: saudaRandom(24).toString("base64url") });
+        return { id: made.clientId };
+      } catch (err) {
+        if (IdentityError.is(err) && err.code === "exists") return { existingId: (err as unknown as { existingId?: string }).existingId ?? null };
+        throw err;
+      }
+    },
+    renameClient: async (id, name) => {
+      const user = await c.identity.accounts.account(id);
+      if (user) await c.identity.accounts.updateProfile(id, name, user.phone);
+    },
+
+    createDeal: async (input) => {
+      const d = await c.sales.deals.create({
+        title: input.title,
+        source: "manual",
+        clientId: input.clientId,
+        contactName: input.contactName,
+        contactPhone: input.contactPhone,
+        amount: input.amount,
+        assigneeId: input.assigneeId,
+        ...(input.stageId ? { stageId: input.stageId } : {}),
+        agreedPlan: input.agreedPlan,
+      });
+      return { id: d.id };
+    },
+    editDeal: async (id, patch) => {
+      const d = await c.sales.deals.findById(id);
+      if (!d) return;
+      await c.sales.deals.edit(id, { title: patch.title ?? d.title, contactName: d.contactName, amount: patch.amount ?? d.amount, source: d.source, tags: d.tags, customFields: d.customFields }, null, null);
+    },
+    moveDeal: async (id, stageId, lostReason) => void (await c.sales.deals.move(id, stageId, null, lostReason)),
+    assignDeal: async (id, userId) => void (await c.sales.deals.assign(id, userId, { reason: "manual" })),
+    linkDealClient: async (id, clientId) => {
+      await c.sales.deals.linkClient(id, clientId);
+      await c.sales.payments.assignClient(id, clientId);
+    },
+    setAgreedPlan: async (id, plan) => void (await c.sales.agreedPlan.set(id, plan)),
+
+    createTask: async (input) =>
+      void (await c.clients.tasks.createSystem({ title: input.title, kind: "task", dueAt: input.dueAt, dealId: input.dealId, clientId: input.clientId, assigneeId: input.assigneeId })),
+    completeTask: async (id, result) => void (await c.clients.tasks.completeByAi(id, result)),
+
+    recordDealPayment: async (input) => {
+      const row = await c.sales.payments.add({ dealId: input.dealId, clientId: input.clientId, amount: input.amount, paidAt: input.paidAt, note: input.note, createdById: null, payForm: input.payForm, requestKey: input.key });
+      return { id: row.id };
+    },
+    recordDealRefund: async (input) => {
+      const row = await c.sales.payments.refund({ dealId: input.dealId, clientId: input.clientId, amount: input.amount, paidAt: input.paidAt, note: input.note, createdById: null, requestKey: input.key });
+      return { id: row.id };
+    },
+    removeDealPayment: (id) => c.sales.payments.remove(id),
+
+    orderPaid: (externalId) => c.ordering.kaspi.onExternalPaid(externalId),
+
+    issueRights: async (input) => {
+      const r = await c.authoring.tariffs.issueForPaidInvoice({ dealId: input.dealId, invoiceId: null, userId: input.userId, plan: input.plan, booksCount: input.books });
+      return { issued: r.issued.length };
+    },
+    accessLink: async (userId, ttlMs) => {
+      const user = await c.identity.accounts.account(userId);
+      const link = await c.identity.auth.issueAccessLink(userId, ttlMs);
+      return { url: `${env.appUrl}${saudaLocalePrefix(user?.locale ?? "ru")}/reset/${link.token}`, login: link.login };
+    },
+    clientUrl: () => `${env.appUrl}/books`,
+    isPlan: (id) => !!getPlan(id),
+  };
 }
 
 const g = globalThis as unknown as { __mybookContainer?: Container };

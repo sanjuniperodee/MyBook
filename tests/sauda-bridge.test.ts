@@ -1,0 +1,474 @@
+import { describe, expect, it, vi } from "vitest";
+import { SAUDA_CHANGED } from "@/modules/integrations";
+import { SaudaApiError } from "@/modules/integrations/sauda/application/api";
+import { SaudaInbound } from "@/modules/integrations/sauda/application/inbound";
+import { SaudaOrderPay } from "@/modules/integrations/sauda/application/orderpay";
+import { ALERT_AFTER_ATTEMPTS, retryDelayMs, SaudaOutbound } from "@/modules/integrations/sauda/application/outbound";
+import type { BridgeSettings } from "@/modules/integrations/sauda/application/ports";
+import { SaudaProvision } from "@/modules/integrations/sauda/application/provision";
+import { SaudaPusher } from "@/modules/integrations/sauda/application/push";
+import { SaudaReconcile } from "@/modules/integrations/sauda/application/reconcile";
+import { apiBase, parseSettings } from "@/modules/integrations/sauda/application/settings";
+import { signSauda } from "@/modules/integrations/sauda/domain/signature";
+import type { OrderSnapshot } from "@/modules/integrations/sauda/domain/records";
+import { BRIDGE_KEY_ID, deal, FakeSauda, MEMBER_S, MemoryInbound, MemoryLinks, MemoryProvisions, MemoryQueue, MemoryRecords, MemoryWriter, PIPELINE, settings, STAFF_MB, STAGE_MB_NEW, STAGE_MB_PAID, STAGE_S_NEW, STAGE_S_PAID, uuid } from "./doubles/sauda";
+
+const NOW = new Date("2026-12-17T08:00:00Z");
+const silent = { info: () => {}, warn: () => {}, error: () => {} };
+const passthrough = <T>(fn: () => Promise<T>) => fn();
+
+function world(over: Partial<BridgeSettings> = {}) {
+  const s = settings(over);
+  const api = new FakeSauda();
+  api.clock = () => NOW;
+  const links = new MemoryLinks();
+  const log = new MemoryInbound();
+  const records = new MemoryRecords();
+  const writer = new MemoryWriter(records);
+  const read = async () => s;
+  const inbound = new SaudaInbound(api, links, log, records, writer, passthrough, read, silent, () => NOW);
+  const pusher = new SaudaPusher(api, links, records, read, silent, () => NOW);
+  const store = new MemoryProvisions();
+  const sealer = { seal: (v: string) => `sealed:${v}`, open: (v: string) => v.replace(/^sealed:/, "") };
+  const provision = new SaudaProvision(api, links, store, inbound, writer, passthrough, sealer, read, silent, () => NOW);
+  return { s, api, links, log, records, writer, inbound, pusher, provision, store };
+}
+
+/** Подписанная доставка Sauda: заголовки как у настоящей (ts — unix-секунды). */
+function delivery(secret: string, body: object, at = NOW) {
+  const raw = JSON.stringify(body);
+  const ts = String(Math.floor(at.getTime() / 1000));
+  const headers: Record<string, string> = { "x-sauda-timestamp": ts, "x-sauda-signature": signSauda(secret, ts, raw) };
+  return { raw, header: (name: string) => headers[name.toLowerCase()] ?? null };
+}
+
+const event = (type: string, data: Record<string, unknown>, actor: { kind: string; id?: string } = { kind: "member", id: MEMBER_S }) => ({
+  id: uuid(),
+  type,
+  schemaVersion: 1,
+  entityVersion: null,
+  occurredAt: NOW.toISOString(),
+  actor,
+  data,
+});
+
+describe("мост Sauda: фасад", () => {
+  it("тип события триггеров — integrations.sauda.changed", () => {
+    expect(SAUDA_CHANGED).toBe("integrations.sauda.changed");
+  });
+
+  it("настройки: без адреса или ключа мост выключен, адрес приводится к origin", () => {
+    const base = { "sauda.enabled": "on", "sauda.baseUrl": "https://sauda.test/api/v1/", "sauda.apiKey": "k", "sauda.apiKeyId": "", "sauda.webhookSecret": "", "sauda.provisionSecret": "", "sauda.source": "", "sauda.members": "", "sauda.mapping": "", "sauda.orderPay": "off", "sauda.reconcileDays": "" };
+    const s = parseSettings(base);
+    expect(s.enabled).toBe(true);
+    expect(s.baseUrl).toBe("https://sauda.test");
+    expect(s.source).toBe("mybooks");
+    expect(parseSettings({ ...base, "sauda.apiKey": "" }).enabled).toBe(false);
+    expect(parseSettings({ ...base, "sauda.enabled": "off" }).enabled).toBe(false);
+    expect(apiBase("https://sauda.test")).toBe("https://sauda.test");
+  });
+});
+
+describe("вебхук Sauda → MyBooks: подпись и атаки", () => {
+  it("без подписи — 401 missing", async () => {
+    const { inbound } = world();
+    const r = await inbound.handle(JSON.stringify(event("deal.updated", { dealId: uuid() })), () => null);
+    expect(r).toMatchObject({ status: 401, body: { outcome: "missing" } });
+  });
+
+  it("чужой секрет — 401 bad_signature, ничего не записано", async () => {
+    const { inbound, writer, log } = world();
+    const d = delivery("чужой-секрет", event("deal.updated", { dealId: uuid() }));
+    expect((await inbound.handle(d.raw, d.header)).status).toBe(401);
+    expect(writer.calls).toEqual([]);
+    expect(log.seen.size).toBe(0);
+  });
+
+  it("подпись верна, но тело подменено — 401", async () => {
+    const { inbound, s } = world();
+    const d = delivery(s.webhookSecret, event("deal.updated", { dealId: uuid() }));
+    const r = await inbound.handle(d.raw.replace("deal.updated", "deal.lost"), d.header);
+    expect(r.body.outcome).toBe("bad_signature");
+  });
+
+  it("старая метка времени (повтор перехваченной доставки через 10 минут) — 401 stale", async () => {
+    const { inbound, s } = world();
+    const d = delivery(s.webhookSecret, event("deal.updated", { dealId: uuid() }), new Date(NOW.getTime() - 600_000));
+    expect((await inbound.handle(d.raw, d.header)).body.outcome).toBe("stale");
+  });
+
+  it("повтор того же события — один раз применяется, второй — duplicate", async () => {
+    const w = world();
+    const saudaDeal = await w.api.createDeal({ title: "Сделка", amount: 4_500_000, stageId: STAGE_S_NEW });
+    const d = delivery(w.s.webhookSecret, event("deal.created", { dealId: saudaDeal.id }));
+    expect((await w.inbound.handle(d.raw, d.header)).body.outcome).toBe("created");
+    expect((await w.inbound.handle(d.raw, d.header)).body.outcome).toBe("duplicate");
+    expect(w.writer.calls.filter((c) => c === "createDeal")).toHaveLength(1);
+  });
+
+  it("эхо: событие от ключа самого моста не применяется", async () => {
+    const w = world();
+    const saudaDeal = await w.api.createDeal({ title: "Сделка", amount: 100, stageId: STAGE_S_NEW });
+    const d = delivery(w.s.webhookSecret, event("deal.created", { dealId: saudaDeal.id }, { kind: "api_key", id: BRIDGE_KEY_ID }));
+    expect((await w.inbound.handle(d.raw, d.header)).body.outcome).toBe("echo");
+    expect(w.writer.calls).toEqual([]);
+  });
+
+  it("событие от другого ключа API — не эхо", async () => {
+    const w = world();
+    const saudaDeal = await w.api.createDeal({ title: "Сделка", amount: 100, stageId: STAGE_S_NEW });
+    const d = delivery(w.s.webhookSecret, event("deal.created", { dealId: saudaDeal.id }, { kind: "api_key", id: uuid() }));
+    expect((await w.inbound.handle(d.raw, d.header)).body.outcome).toBe("created");
+  });
+
+  it("мост выключен — подписанное событие принимается без применения", async () => {
+    const w = world({ enabled: false });
+    const d = delivery(w.s.webhookSecret, event("deal.created", { dealId: uuid() }));
+    expect((await w.inbound.handle(d.raw, d.header)).body.outcome).toBe("disabled");
+    expect(w.writer.calls).toEqual([]);
+  });
+
+  it("сбой применения — 500 и отметка снята: повтор доставки обработает событие", async () => {
+    const w = world();
+    const saudaDeal = await w.api.createDeal({ title: "Сделка", amount: 100, stageId: STAGE_S_NEW });
+    const spy = vi.spyOn(w.writer, "createDeal").mockRejectedValueOnce(new Error("база недоступна"));
+    const d = delivery(w.s.webhookSecret, event("deal.created", { dealId: saudaDeal.id }));
+    expect((await w.inbound.handle(d.raw, d.header)).status).toBe(500);
+    expect((await w.inbound.handle(d.raw, d.header)).body.outcome).toBe("created");
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("вебхук Sauda → MyBooks: сделки и конфликт правок", () => {
+  async function linkedDeal(w: ReturnType<typeof world>, mybooksUpdatedAt: Date) {
+    const mine = deal({ updatedAt: mybooksUpdatedAt });
+    w.records.deals.set(mine.id, mine);
+    const theirs = await w.api.createDeal({ title: mine.title, amount: 4_500_000, stageId: STAGE_S_NEW, ownerMemberId: MEMBER_S });
+    await w.links.save({ entity: "deal", mybooksId: mine.id, saudaId: theirs.id, origin: "mybooks", originVersion: theirs.version });
+    return { mine, theirs };
+  }
+
+  it("новая сделка Sauda — зеркало в MyBooks, пара origin=sauda и внешний id в Sauda", async () => {
+    const w = world();
+    const contact = await w.api.createContact({ name: "Тест Клиентов", phones: [{ phone: "+77010000009", isPrimary: true }] });
+    const theirs = await w.api.createDeal({ title: "Из WhatsApp", amount: 3_900_000, stageId: STAGE_S_PAID, ownerMemberId: MEMBER_S, contactId: contact.id });
+    expect(await w.inbound.deal(theirs.id, w.s)).toBe("created");
+    const link = await w.links.bySauda("deal", theirs.id);
+    expect(link?.origin).toBe("sauda");
+    const mine = w.records.deals.get(link!.mybooksId)!;
+    expect(mine).toMatchObject({ stageId: STAGE_MB_PAID, amount: 39_000, assigneeId: STAFF_MB, contactPhone: "+77010000009" });
+    expect(w.api.refs.get(`deals|mybooks|${mine.id}`)).toBe(theirs.id);
+  });
+
+  it("сделка другой воронки Sauda не зеркалится", async () => {
+    const w = world();
+    const theirs = await w.api.createDeal({ title: "Чужая", amount: 1, stageId: STAGE_S_NEW });
+    w.api.deals.get(theirs.id)!.pipelineId = uuid();
+    expect(await w.inbound.deal(theirs.id, w.s)).toBe("other_pipeline");
+    expect(w.writer.calls).toEqual([]);
+  });
+
+  it("конфликт: правка MyBooks позже правки Sauda — побеждает MyBooks, этап не трогаем", async () => {
+    const w = world();
+    const { mine, theirs } = await linkedDeal(w, new Date(NOW.getTime() + 60_000));
+    await w.api.moveDeal(theirs.id, { stageId: STAGE_S_PAID });
+    expect(await w.inbound.deal(theirs.id, w.s)).toBe("mybooks_newer");
+    expect(w.records.deals.get(mine.id)!.stageId).toBe(STAGE_MB_NEW);
+  });
+
+  it("конфликт: правка Sauda позже — этап, сумма и ответственный применяются", async () => {
+    const w = world();
+    const { mine, theirs } = await linkedDeal(w, new Date(NOW.getTime() - 60_000));
+    await w.api.moveDeal(theirs.id, { stageId: STAGE_S_PAID });
+    await w.api.updateDeal(theirs.id, w.api.deals.get(theirs.id)!.version, { amount: 5_000_000 });
+    expect(await w.inbound.deal(theirs.id, w.s)).toBe("applied");
+    expect(w.records.deals.get(mine.id)).toMatchObject({ stageId: STAGE_MB_PAID, amount: 50_000 });
+    expect((await w.links.get("deal", mine.id))!.originVersion).toBe(w.api.deals.get(theirs.id)!.version);
+  });
+
+  it("устаревшая доставка (версия уже видена) — stale", async () => {
+    const w = world();
+    const { theirs } = await linkedDeal(w, new Date(NOW.getTime() - 60_000));
+    expect(await w.inbound.deal(theirs.id, w.s)).toBe("stale");
+  });
+
+  it("участник Sauda без пары в MyBooks — ответственного не снимаем", async () => {
+    const w = world();
+    const { mine, theirs } = await linkedDeal(w, new Date(NOW.getTime() - 60_000));
+    await w.api.assignDeal(theirs.id, uuid());
+    await w.inbound.deal(theirs.id, w.s);
+    expect(w.records.deals.get(mine.id)!.assigneeId).toBe(STAFF_MB);
+  });
+});
+
+describe("вебхук Sauda → MyBooks: деньги рождаются в одном месте", () => {
+  async function paidDeal(w: ReturnType<typeof world>) {
+    const mine = deal();
+    w.records.deals.set(mine.id, mine);
+    const theirs = await w.api.createDeal({ title: mine.title, amount: 4_500_000 });
+    await w.links.save({ entity: "deal", mybooksId: mine.id, saudaId: theirs.id, origin: "mybooks", originVersion: 1 });
+    return { mine, theirs };
+  }
+
+  it("платёж Sauda по сделке — платёж MyBooks в тенге с формой оплаты; повтор с другим id события — не второй платёж", async () => {
+    const w = world();
+    const { theirs } = await paidDeal(w);
+    const paymentId = uuid();
+    const data = { paymentId, dealId: theirs.id, amount: 2_000_000, payForm: "kaspi_gold", currency: "KZT" };
+    for (const e of [event("payment.received", data), event("payment.received", data)]) {
+      const d = delivery(w.s.webhookSecret, e);
+      await w.inbound.handle(d.raw, d.header);
+    }
+    expect(w.writer.calls.filter((c) => c.startsWith("recordDealPayment"))).toEqual(["recordDealPayment 20000 Kaspi Gold"]);
+    expect((await w.links.bySauda("payment", paymentId))?.origin).toBe("sauda");
+  });
+
+  it("платёж, родившийся в MyBooks, из Sauda обратно не записывается", async () => {
+    const w = world();
+    const { theirs } = await paidDeal(w);
+    const paymentId = uuid();
+    await w.links.save({ entity: "payment", mybooksId: uuid(), saudaId: paymentId, origin: "mybooks", originVersion: null });
+    const r = await w.inbound.apply(event("payment.received", { paymentId, dealId: theirs.id, amount: 100 }) as never, w.s);
+    expect(r).toBe("mybooks_born");
+    expect(w.writer.calls).toEqual([]);
+  });
+
+  it("оплата заказа счётом Sauda подтверждает попытку ext:<счёт> на странице MyBooks", async () => {
+    const w = world();
+    const orderId = uuid();
+    const saudaOrder = uuid();
+    const invoiceId = uuid();
+    await w.links.save({ entity: "order", mybooksId: orderId, saudaId: saudaOrder, origin: "mybooks", originVersion: 1 });
+    const r = await w.inbound.apply({ ...event("payment.received", { paymentId: uuid(), orderId: saudaOrder, invoiceId, amount: 1_500_000 }), occurredAt: NOW } as never, w.s);
+    expect(r).toBe("order_paid");
+    expect(w.writer.paidExternal.has(`ext:${invoiceId}`)).toBe(true);
+  });
+
+  it("отмена платежа Sauda убирает платёж, пришедший из Sauda", async () => {
+    const w = world();
+    const paymentId = uuid();
+    const mineId = uuid();
+    await w.links.save({ entity: "payment", mybooksId: mineId, saudaId: paymentId, origin: "sauda", originVersion: null });
+    expect(await w.inbound.apply(event("payment.voided", { paymentId }) as never, w.s)).toBe("removed");
+    expect(w.writer.calls).toEqual(["removeDealPayment"]);
+  });
+});
+
+describe("сценарий 1: provision", () => {
+  async function paidSaudaDeal(w: ReturnType<typeof world>, custom: Record<string, unknown> = { agreed_plan: "premium", batch_size: 2 }) {
+    const contact = await w.api.createContact({ name: "Тест Клиентов", phones: [{ phone: "+77010000007", isPrimary: true }], language: "kk" });
+    return w.api.createDeal({ title: "Предоплата", amount: 4_500_000, stageId: STAGE_S_PAID, ownerMemberId: MEMBER_S, contactId: contact.id, custom });
+  }
+
+  it("чужая подпись — 401, клиент не заводится", async () => {
+    const w = world();
+    const d = await paidSaudaDeal(w);
+    const req = delivery("чужой", { dealId: d.id });
+    expect((await w.provision.handle(req.raw, req.header)).status).toBe(401);
+    expect(w.writer.calls).toEqual([]);
+  });
+
+  it("идемпотентно: повтор шага сценария — тот же клиент, те же права и та же ссылка", async () => {
+    const w = world();
+    const d = await paidSaudaDeal(w);
+    const first = await w.provision.handle(...(Object.values(delivery(w.s.provisionSecret, { dealId: d.id })) as [string, (n: string) => string | null]));
+    const second = await w.provision.handle(...(Object.values(delivery(w.s.provisionSecret, { dealId: d.id })) as [string, (n: string) => string | null]));
+    expect(first.status).toBe(200);
+    expect(second.body).toEqual(first.body);
+    expect(first.body).toMatchObject({ clientUrl: "https://mybooks.test/books" });
+    expect(w.writer.calls.filter((c) => c === "createClient")).toHaveLength(1);
+    expect(w.writer.calls.filter((c) => c === "accessLink")).toHaveLength(1);
+    expect([...w.writer.rights.values()]).toEqual([2]);
+    const row = [...w.store.rows.values()][0];
+    expect(row.accessLinkEnc).toMatch(/^sealed:/);
+    expect(row).toMatchObject({ locale: "kk", rights: { plan: "premium", books: 2, issued: 2 } });
+  });
+
+  it("кабинет и разовая ссылка — в свои поля сделки Sauda до ответа; прочие поля целы, повтор без правки, 409 — повтор", async () => {
+    const w = world();
+    const d = await paidSaudaDeal(w);
+    w.api.dealConflicts = 1;
+    const r = await w.provision.provision(d.id);
+    const body = r.body as { clientUrl: string; accessLink: string };
+    expect(w.api.deals.get(d.id)!.custom).toMatchObject({ agreed_plan: "premium", batch_size: 2, cabinet_url: body.clientUrl, cabinet_access_link: body.accessLink });
+    const patches = w.api.calls.filter((c) => c === "updateDeal").length;
+    await w.provision.provision(d.id);
+    expect(w.api.calls.filter((c) => c === "updateDeal")).toHaveLength(patches);
+  });
+
+  it("ссылка истекает — новая ссылка, права не выдаются повторно", async () => {
+    const w = world();
+    const d = await paidSaudaDeal(w);
+    await w.provision.provision(d.id);
+    const row = [...w.store.rows.values()][0];
+    row.accessExpiresAt = new Date(NOW.getTime() + 10 * 60_000);
+    await w.provision.provision(d.id);
+    expect(w.writer.calls.filter((c) => c === "accessLink")).toHaveLength(2);
+    expect([...w.writer.rights.values()]).toEqual([2]);
+  });
+
+  it("клиент с этим номером уже есть — без нового аккаунта", async () => {
+    const w = world();
+    w.writer.clients.push({ id: uuid(), name: "Есть", phone: "77010000007", locale: "ru" });
+    const d = await paidSaudaDeal(w);
+    expect((await w.provision.provision(d.id)).status).toBe(200);
+    expect(w.writer.calls).not.toContain("createClient");
+  });
+
+  it("два аккаунта с номером — 409, решает менеджер", async () => {
+    const w = world();
+    w.writer.clients.push({ id: uuid(), name: "Один", phone: "77010000007", locale: "ru" }, { id: uuid(), name: "Два", phone: "77010000007", locale: "ru" });
+    const d = await paidSaudaDeal(w);
+    expect(await w.provision.provision(d.id)).toEqual({ status: 409, body: { error: "several_accounts" } });
+  });
+
+  it("номер — другой телефон уже существующего клиента: 409, нового аккаунта нет", async () => {
+    const w = world();
+    w.writer.otherPhones.set("77010000007", [uuid()]);
+    const d = await paidSaudaDeal(w);
+    expect(await w.provision.provision(d.id)).toEqual({ status: 409, body: { error: "phone_on_other_account" } });
+    expect(w.writer.calls).not.toContain("createClient");
+  });
+
+  it("тариф не указан в сделке — 422, прав и доступа нет", async () => {
+    const w = world();
+    const d = await paidSaudaDeal(w, {});
+    expect((await w.provision.provision(d.id)).status).toBe(422);
+    expect(w.writer.calls).toEqual([]);
+  });
+});
+
+describe("MyBooks → Sauda: отправка по состоянию", () => {
+  const item = (entity: "deal" | "payment", mybooksId: string, changedAt = NOW) => ({ entity, mybooksId, op: "upsert" as const, eventId: uuid(), changedAt, attempts: 0 });
+
+  it("новая сделка: контакт по номеру без внешнего id, сделка с внешним id mybooks; повтор без правок — без PATCH", async () => {
+    const w = world();
+    const mine = deal();
+    w.records.deals.set(mine.id, mine);
+    expect(await w.pusher.push(item("deal", mine.id))).toBe("sent");
+    const saudaId = w.api.refs.get(`deals|mybooks|${mine.id}`);
+    expect(saudaId).toBeTruthy();
+    expect([...w.api.refs.keys()].some((k) => k.startsWith("contacts|"))).toBe(false);
+    expect(w.api.deals.get(saudaId!)).toMatchObject({ amount: 4_500_000, stageId: STAGE_S_NEW, pipelineId: PIPELINE, ownerMemberId: MEMBER_S });
+    w.api.calls = [];
+    await w.pusher.push(item("deal", mine.id, new Date(NOW.getTime() + 1000)));
+    expect(w.api.calls.filter((c) => c === "updateDeal" || c === "createDeal")).toEqual([]);
+  });
+
+  it("409 при правке: перечитываем и повторяем с новой версией", async () => {
+    const w = world();
+    const mine = deal();
+    w.records.deals.set(mine.id, mine);
+    await w.pusher.push(item("deal", mine.id));
+    mine.amount = 52_000;
+    w.api.dealConflicts = 1;
+    await w.pusher.push(item("deal", mine.id, new Date(NOW.getTime() + 1000)));
+    const saudaId = w.api.refs.get(`deals|mybooks|${mine.id}`)!;
+    expect(w.api.calls.filter((c) => c === "updateDeal")).toHaveLength(2);
+    expect(w.api.deals.get(saudaId)!.amount).toBe(5_200_000);
+  });
+
+  it("правка Sauda позже правки MyBooks — MyBooks не перезаписывает", async () => {
+    const w = world();
+    const mine = deal();
+    w.records.deals.set(mine.id, mine);
+    await w.pusher.push(item("deal", mine.id));
+    mine.amount = 1;
+    w.api.calls = [];
+    await w.pusher.push(item("deal", mine.id, new Date(NOW.getTime() - 60_000)));
+    expect(w.api.calls).not.toContain("updateDeal");
+  });
+
+  it("платёж, пришедший из Sauda (пара origin=sauda), обратно не отправляется", async () => {
+    const w = world();
+    const id = uuid();
+    await w.links.save({ entity: "payment", mybooksId: id, saudaId: uuid(), origin: "sauda", originVersion: null });
+    expect(await w.pusher.push(item("payment", id))).toBe("unchanged");
+    expect(w.api.calls).toEqual([]);
+  });
+
+  it("оплата заказа счётом Sauda (операция ext:…) — не отправляется как ручной платёж", async () => {
+    const w = world();
+    const id = uuid();
+    w.records.payments.set(id, { id, table: "order", dealId: null, orderId: uuid(), clientId: null, amount: 15_000, kind: "payment", method: "kaspi", payForm: null, paidAt: NOW, note: "", receiptId: null, voided: false, externalRef: `ext:${uuid()}` });
+    expect(await w.pusher.push(item("payment", id))).toBe("skipped");
+    expect(w.api.calls).not.toContain("createManualPayment");
+  });
+});
+
+describe("очередь отправки: повторы до успеха", () => {
+  it("пауза растёт вдвое и упирается в час", () => {
+    expect(retryDelayMs(1)).toBe(30_000);
+    expect(retryDelayMs(2)).toBe(60_000);
+    expect(retryDelayMs(30)).toBe(3_600_000);
+  });
+
+  it("временная ошибка — повтор позже; после пяти неудач — сбой для «Мониторинга»", async () => {
+    const queue = new MemoryQueue();
+    let now = NOW;
+    const pusher = { push: async () => Promise.reject(new SaudaApiError(503, "common.unavailable", "Sauda недоступна")) } as unknown as SaudaPusher;
+    const out = new SaudaOutbound(queue, pusher, async () => settings(), silent, () => now);
+    await out.onChanged({ type: SAUDA_CHANGED, id: uuid(), occurredAt: NOW, payload: { entity: "deal", id: uuid(), op: "upsert" } } as never);
+    for (let i = 1; i <= ALERT_AFTER_ATTEMPTS; i++) {
+      const r = await out.drain();
+      expect(r!.failed).toBe(1);
+      expect(r!.stuck.length).toBe(i >= ALERT_AFTER_ATTEMPTS ? 1 : 0);
+      expect(queue.items[0].availableAt.getTime()).toBe(now.getTime() + retryDelayMs(i));
+      now = queue.items[0].availableAt;
+    }
+    expect(queue.items[0].attempts).toBe(ALERT_AFTER_ATTEMPTS);
+  });
+
+  it("мост выключен — события не ставятся в очередь", async () => {
+    const queue = new MemoryQueue();
+    const out = new SaudaOutbound(queue, {} as SaudaPusher, async () => settings({ enabled: false }), silent);
+    await out.onChanged({ type: SAUDA_CHANGED, id: uuid(), occurredAt: NOW, payload: { entity: "deal", id: uuid(), op: "upsert" } } as never);
+    expect(queue.items).toEqual([]);
+  });
+});
+
+describe("сценарий 2: постоплата заказа счётом Sauda", () => {
+  const order = (over: Partial<OrderSnapshot> = {}): OrderSnapshot => ({ id: uuid(), number: 7, userId: uuid(), dealId: null, plan: "standard", planName: "standard", quantity: 1, itemsAmount: 30_000, discountAmount: 0, deliveryAmount: 0, addons: [], addonsAmount: 0, prepaidAmount: 15_000, amount: 15_000, status: "pending_payment", trackingNumber: null, contactName: "Тест", contactPhone: "77010000003", deliveryMethod: null, city: null, address: null, desiredDate: null, assigneeId: null, updatedAt: NOW, ...over });
+
+  it("счёт на заказ Sauda (остаток, в тиынах) и QR — на страницу MyBooks с префиксом ext:", async () => {
+    const api = new FakeSauda();
+    const records = new MemoryRecords();
+    const o = order();
+    records.orders.set(o.id, o);
+    const pusher = { ensureOrder: async () => "sauda-order-1" } as unknown as SaudaPusher;
+    const pay = new SaudaOrderPay(api, pusher, records, async () => settings());
+    expect(await pay.active()).toBe(true);
+    const view = await pay.issue({ orderId: o.id, amount: 15_000, method: "qr", phone: null });
+    const inv = [...api.invoices.values()][0];
+    expect(inv).toMatchObject({ target: { type: "order", id: "sauda-order-1" }, purpose: "remainder", amount: 1_500_000 });
+    expect(view).toMatchObject({ externalId: `ext:${inv.id}`, status: "pending", amount: 15_000, qrToken: "https://pay.kaspi.kz/qr/test" });
+    inv.status = "paid";
+    expect((await pay.details(view.externalId))?.status).toBe("paid");
+    expect(await pay.details("kaspi-operation-1")).toBeNull();
+  });
+
+  it("флаг orderPay выключен — оплата идёт как раньше, через Kaspi MyBooks", async () => {
+    const pay = new SaudaOrderPay(new FakeSauda(), {} as SaudaPusher, new MemoryRecords(), async () => settings({ orderPay: false }));
+    expect(await pay.active()).toBe(false);
+  });
+});
+
+describe("сверка «цифры сходятся»", () => {
+  it("одинаковые цифры — без расхождений; лишний платёж в Sauda — расхождение", async () => {
+    const api = new FakeSauda();
+    const records = new MemoryRecords();
+    const paidAt = new Date(NOW.getTime() - 5 * 3600_000);
+    const day = new Date(paidAt.getTime() + 5 * 3600_000).toISOString().slice(0, 10);
+    records.mine = { payments: { [`${day}|kaspi_gold`]: 2_000_000 }, deals: { [STAGE_S_NEW]: 0, [STAGE_S_PAID]: 0 }, orders: {} };
+    await api.createManualPayment({ target: { type: "deal", id: uuid() }, amount: 2_000_000, payForm: "kaspi_gold", paidAt: paidAt.toISOString() });
+    const rec = new SaudaReconcile(api, records, async () => settings(), () => NOW);
+    expect((await rec.run())!.discrepancies).toEqual([]);
+    await api.createManualPayment({ target: { type: "deal", id: uuid() }, amount: 100_000, payForm: "cash", paidAt: paidAt.toISOString() });
+    const r = await rec.run();
+    expect(r!.discrepancies).toEqual([{ kind: "payments", key: `${day}|cash`, mybooks: 0, sauda: 100_000 }]);
+  });
+
+  it("мост выключен — сверки нет", async () => {
+    expect(await new SaudaReconcile(new FakeSauda(), new MemoryRecords(), async () => settings({ enabled: false })).run()).toBeNull();
+  });
+});

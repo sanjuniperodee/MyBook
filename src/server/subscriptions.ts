@@ -1,3 +1,4 @@
+import { SAUDA_CHANGED, type SaudaChanged } from "@/modules/integrations";
 import "server-only";
 import { systemActor } from "@/shared/application";
 import {
@@ -318,6 +319,11 @@ export function registerSubscriptions(c: Container) {
       await (await notify()).pushToClient(userId, payload);
     },
   });
+
+  // ─── мост Sauda ──────────────────────────────────────────────────────────
+  // Триггеры БД (миграция 0132) пишут integrations.sauda.changed при включённом мосте; подписчик только ставит запись в
+  // очередь отправки (без сети) — отправку делает планировщик с повторами до успеха.
+  c.bus.subscribe<SaudaChanged>(SAUDA_CHANGED, (e) => c.integrations.sauda.outbound.onChanged(e), "integrations.sauda.outbound");
 }
 
 /**

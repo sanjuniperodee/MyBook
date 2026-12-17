@@ -60,6 +60,9 @@ export const OPS_JOBS = {
   "kaspi.fast": { stream: "kaspi", label: "Сверка оплат за 20 минут (раз в 5 с)", every: 5 },
   "kaspi.slow": { stream: "kaspi", label: "Сверка оплат за трое суток (раз в 3 минуты)", every: 3 * 60 },
   "kaspi.deals": { stream: "kaspi", label: "Сверка счетов из чата (раз в 15 минут)", every: SLOW },
+  // Мост Sauda (modules/integrations/sauda): выключен — пульс «выключено».
+  "sauda.push": { stream: "worker", label: "Отправка правок в Sauda (раз в 30 с)", every: 30 },
+  "sauda.reconcile": { stream: "worker", label: "Сверка цифр с Sauda (раз в час)", every: 60 * 60 },
   "print.warmup": { stream: "print", label: "Сборка файлов после оплаты", every: null },
   // Шаги медленного прохода.
   gifts: { stream: "mail", label: "Отложенные сертификаты", every: SLOW, pass: "scheduler.slow" },

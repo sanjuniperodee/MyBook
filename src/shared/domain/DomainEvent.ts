@@ -6,6 +6,8 @@ export interface DomainEvent<TType extends string = string, TPayload = unknown> 
   readonly type: TType;
   readonly payload: TPayload;
   readonly occurredAt: Date;
+  /** Id строки outbox (есть при доставке из outbox): ключ идемпотентности для внешних систем. */
+  readonly id?: string;
 }
 
 export function domainEvent<TType extends string, TPayload>(type: TType, payload: TPayload, occurredAt = new Date()): DomainEvent<TType, TPayload> {

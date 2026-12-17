@@ -29,6 +29,8 @@ export type SiteOpsRoute =
   | "POST /api/integrations/google/webhook"
   | "POST /api/integrations/gowa"
   | "POST /api/integrations/pbx"
+  | "POST /api/integrations/sauda/provision"
+  | "POST /api/integrations/sauda/webhook"
   | "POST /api/integrations/wazzup"
   | "GET /api/integrations/zadarma"
   | "POST /api/integrations/zadarma"
