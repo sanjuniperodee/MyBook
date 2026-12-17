@@ -25,8 +25,10 @@ export interface DealFieldKeys {
   books: string;
   /** Подарки (мультисписок) ← crm_deals.agreed_gifts. */
   gifts: string;
-  /** Кабинет клиента, url — заполняет сценарий из ответа provision. */
+  /** Кабинет клиента, url — пишет provision в сделку Sauda (переменные {ответ.*} шаги set_field не видят). */
   cabinetUrl: string;
+  /** Разовая ссылка входа в кабинет (72 ч), url — пишет provision; её отправляет клиенту менеджер по задаче сценария. */
+  accessLink: string;
 }
 
 /** Ключи своих полей заказа (Sauda 11в.4): доставка и получатель. Пока 11в.4 не слит — не отправляются. */
@@ -73,8 +75,8 @@ export const DEFAULT_MAPPING: SaudaMapping = {
     delivered: "delivered",
     cancelled: "cancelled",
   },
-  // Те же ключи, что создаёт выгрузка scripts/sauda-export (agreed_*, batch_size); price_per_book и cabinet_url — только мост.
-  dealFields: { plan: "agreed_plan", pricePerBook: "price_per_book", copies: "agreed_copies", books: "batch_size", gifts: "agreed_gifts", cabinetUrl: "cabinet_url" },
+  // Те же ключи, что создаёт выгрузка scripts/sauda-export (agreed_*, batch_size); price_per_book, cabinet_url и cabinet_access_link — только мост.
+  dealFields: { plan: "agreed_plan", pricePerBook: "price_per_book", copies: "agreed_copies", books: "batch_size", gifts: "agreed_gifts", cabinetUrl: "cabinet_url", accessLink: "cabinet_access_link" },
   dealCustom: {},
   orderFields: { recipient: "recipient_name", phone: "recipient_phone", method: "delivery_method", city: "city", address: "address", desiredDate: "desired_date" },
   orderCustomFields: false,

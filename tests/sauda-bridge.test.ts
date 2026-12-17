@@ -284,6 +284,18 @@ describe("сценарий 1: provision", () => {
     expect(row).toMatchObject({ locale: "kk", rights: { plan: "premium", books: 2, issued: 2 } });
   });
 
+  it("кабинет и разовая ссылка — в свои поля сделки Sauda до ответа; прочие поля целы, повтор без правки, 409 — повтор", async () => {
+    const w = world();
+    const d = await paidSaudaDeal(w);
+    w.api.dealConflicts = 1;
+    const r = await w.provision.provision(d.id);
+    const body = r.body as { clientUrl: string; accessLink: string };
+    expect(w.api.deals.get(d.id)!.custom).toMatchObject({ agreed_plan: "premium", batch_size: 2, cabinet_url: body.clientUrl, cabinet_access_link: body.accessLink });
+    const patches = w.api.calls.filter((c) => c === "updateDeal").length;
+    await w.provision.provision(d.id);
+    expect(w.api.calls.filter((c) => c === "updateDeal")).toHaveLength(patches);
+  });
+
   it("ссылка истекает — новая ссылка, права не выдаются повторно", async () => {
     const w = world();
     const d = await paidSaudaDeal(w);

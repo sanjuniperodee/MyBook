@@ -1,5 +1,5 @@
 import { SAUDA_HEADERS, verifySauda } from "../domain/signature";
-import type { SaudaApi } from "./api";
+import { isVersionConflict, type SaudaApi } from "./api";
 import { numberField, primaryContactId, primaryPhone, stringField, type SaudaInbound } from "./inbound";
 import type { AsSauda, BridgeLogger, LinkStore, MyBooksWriter, SettingsReader } from "./ports";
 
@@ -51,7 +51,7 @@ const fail = (status: number, error: string): ProvisionResult => ({ status, body
  */
 export class SaudaProvision {
   constructor(
-    private readonly api: Pick<SaudaApi, "getDeal" | "getContact">,
+    private readonly api: Pick<SaudaApi, "getDeal" | "getContact" | "updateDeal">,
     private readonly links: LinkStore,
     private readonly store: ProvisionStore,
     private readonly inbound: Pick<SaudaInbound, "clientFor" | "mirrorDeal">,
@@ -87,7 +87,11 @@ export class SaudaProvision {
     const now = this.now();
     const before = await this.store.get(saudaDealId);
     const reuse = before?.accessLinkEnc && before.accessExpiresAt && before.accessExpiresAt.getTime() - now.getTime() > REUSE_MARGIN_MS ? this.sealer.open(before.accessLinkEnc) : null;
-    if (before && reuse) return { status: 200, body: { clientUrl: this.writer.clientUrl(before.locale), accessLink: reuse, login: before.login } };
+    if (before && reuse) {
+      const body = { clientUrl: this.writer.clientUrl(before.locale), accessLink: reuse, login: before.login };
+      await this.saveToDeal(saudaDealId, body);
+      return { status: 200, body };
+    }
 
     const d = await this.api.getDeal(saudaDealId);
     if (!d) return fail(404, "deal_not_found");
@@ -138,8 +142,31 @@ export class SaudaProvision {
       accessExpiresAt: new Date(now.getTime() + ACCESS_LINK_HOURS * 3600_000),
       rights: { plan, books, issued: (before?.rights.issued ?? 0) + rights.issued },
     });
+    const body = { clientUrl: this.writer.clientUrl(locale), accessLink: link.url, login: link.login };
+    await this.saveToDeal(d.id, body);
     this.logger.info("Sauda: доступ выдан", { saudaDealId: d.id, dealId: mybooksDealId, books, issued: rights.issued });
-    return { status: 200, body: { clientUrl: this.writer.clientUrl(locale), accessLink: link.url, login: link.login } };
+    return { status: 200, body };
+  }
+
+  /**
+   * Кабинет и разовая ссылка — в свои поля сделки Sauda ключом моста (до ответа): шаги set_field и шаблоны сообщений
+   * Sauda переменных {ответ.*} не видят. Правка приходит вебхуком эхом и отбрасывается. Не вышло — 5xx, сценарий повторит шаг.
+   */
+  private async saveToDeal(saudaDealId: string, out: { clientUrl: string; accessLink: string }): Promise<void> {
+    const f = (await this.settings()).mapping.dealFields;
+    const values: Record<string, string> = { [f.cabinetUrl]: out.clientUrl, [f.accessLink]: out.accessLink };
+    for (let i = 0; ; i++) {
+      const cur = await this.api.getDeal(saudaDealId);
+      if (!cur) return;
+      const changed = Object.fromEntries(Object.entries(values).filter(([k, v]) => cur.custom[k] !== v));
+      if (!Object.keys(changed).length) return;
+      try {
+        await this.api.updateDeal(cur.id, cur.version, { custom: changed }, `mybooks:provision:${cur.id}:${cur.version}`);
+        return;
+      } catch (e) {
+        if (!isVersionConflict(e) || i >= 2) throw e;
+      }
+    }
   }
 }
 

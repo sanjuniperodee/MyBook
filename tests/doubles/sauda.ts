@@ -128,7 +128,9 @@ export class FakeSauda implements SaudaApi {
       throw new SaudaApiError(409, "common.version_conflict", "версия");
     }
     if (d.version !== version) throw new SaudaApiError(409, "common.version_conflict", "версия");
-    Object.assign(d, body);
+    // Как Sauda: custom сливается с прежним ({ ...prev, ...body.custom }), остальные поля заменяются.
+    const b = body as { custom?: Record<string, unknown> };
+    Object.assign(d, body, b.custom ? { custom: { ...d.custom, ...b.custom } } : {});
     return { ...this.bump(d) };
   }
   async moveDeal(id: string, body: { stageId: string }) {
