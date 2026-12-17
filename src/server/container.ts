@@ -627,6 +627,7 @@ const saudaLocalePrefix = (locale: string) => (locale === "kk" ? "/kk" : "");
 export function saudaWriter(c: Container): MyBooksWriter {
   return {
     clientsByPhone: async (phone) => (await c.identity.accounts.clientsByPhone(phone)).map((u) => ({ id: u.id, name: u.name, phone: u.phone, locale: u.locale })),
+    clientsByOtherPhones: async (phone) => (await c.clients.accountsByOtherPhones(phone)).filter((u) => u.role === "user").map((u) => ({ id: u.id })),
     createClient: async (input) => {
       try {
         const made = await c.clients.onboarding.onboardFromPayment({ ...input, channel: "sauda", password: saudaRandom(24).toString("base64url") });

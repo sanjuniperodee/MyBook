@@ -101,6 +101,8 @@ export interface BridgeLogger {
 export interface MyBooksWriter {
   /** Клиенты (role=user) с этим основным телефоном. */
   clientsByPhone(phone: string): Promise<{ id: string; name: string; phone: string | null; locale: string }[]>;
+  /** Клиенты, у которых этот номер — не основной: в «других телефонах» или в заказах (тот же человек под другим логином). */
+  clientsByOtherPhones(phone: string): Promise<{ id: string }[]>;
   /** Завести клиента по телефону; existingId — логин с этим номером занят другим аккаунтом. */
   createClient(input: { name: string; phone: string; locale: "ru" | "kk"; assigneeId: string | null }): Promise<{ id: string } | { existingId: string | null }>;
   renameClient(id: string, name: string): Promise<void>;

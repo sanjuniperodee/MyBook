@@ -310,6 +310,14 @@ describe("сценарий 1: provision", () => {
     expect(await w.provision.provision(d.id)).toEqual({ status: 409, body: { error: "several_accounts" } });
   });
 
+  it("номер — другой телефон уже существующего клиента: 409, нового аккаунта нет", async () => {
+    const w = world();
+    w.writer.otherPhones.set("77010000007", [uuid()]);
+    const d = await paidSaudaDeal(w);
+    expect(await w.provision.provision(d.id)).toEqual({ status: 409, body: { error: "phone_on_other_account" } });
+    expect(w.writer.calls).not.toContain("createClient");
+  });
+
   it("тариф не указан в сделке — 422, прав и доступа нет", async () => {
     const w = world();
     const d = await paidSaudaDeal(w, {});

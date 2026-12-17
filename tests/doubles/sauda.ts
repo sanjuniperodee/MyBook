@@ -395,6 +395,11 @@ export class MemoryWriter implements MyBooksWriter {
     const digits = phone.replace(/\D/g, "");
     return this.clients.filter((c) => c.phone === digits);
   }
+  /** Номер → клиенты, у которых он не основной. */
+  otherPhones = new Map<string, string[]>();
+  async clientsByOtherPhones(phone: string) {
+    return (this.otherPhones.get(phone.replace(/\D/g, "")) ?? []).map((id) => ({ id }));
+  }
   async createClient(input: { name: string; phone: string; locale: string }) {
     this.calls.push("createClient");
     const id = uuid();

@@ -105,6 +105,8 @@ export class SaudaProvision {
     if (!userId) {
       const found = await this.writer.clientsByPhone(phone);
       if (found.length > 1) return fail(409, "several_accounts");
+      // Номер записан у другого клиента (другой телефон, заказ) — новый аккаунт стал бы дублем человека: решает менеджер.
+      if (!found.length && (await this.writer.clientsByOtherPhones(phone)).length) return fail(409, "phone_on_other_account");
       const made = found[0] ?? (await this.asSauda(() => this.writer.createClient({ name: contact.name.trim() || phone, phone, locale, assigneeId: s.members.user(d.ownerMemberId) })));
       if ("id" in made) userId = made.id;
       else {
