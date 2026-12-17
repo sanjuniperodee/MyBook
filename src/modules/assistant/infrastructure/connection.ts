@@ -17,10 +17,11 @@ export const MEDIA_OPENROUTER_MODEL = mediaDefaultModels.openrouter!;
 /** Groq: Whisper large-v3-turbo — расшифровка голосовых (фото не понимает). */
 export const MEDIA_GROQ_MODEL = mediaDefaultModels.groq!;
 /**
- * Расшифровка голосовых в обращениях — Gemini Pro через OpenRouter: разбирает смешанную русско-казахскую речь и сленг,
- * где Whisper выдумывает текст. Обращений мало, минута голосового стоит доли цента.
+ * Расшифровка голосовых в обращениях и диктовка автора — Gemini через OpenRouter: разбирает смешанную русско-казахскую
+ * речь и сленг, где Whisper выдумывает текст. Минута голосового стоит доли цента. 17.12 OpenRouter убрал
+ * gemini-2.5-pro (404 → «модель не принимает такие вложения») — берём модель без даты снятия в /api/v1/models.
  */
-export const SUPPORT_TRANSCRIBE_MODEL = "google/gemini-2.5-pro";
+export const SUPPORT_TRANSCRIBE_MODEL = "google/gemini-3.8-flash";
 
 /** Ключи настроек провайдера (для формы в «Интеграциях»). */
 export const providerSettingKeys = keys;
