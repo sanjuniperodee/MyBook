@@ -129,8 +129,8 @@ export class FakeSauda implements SaudaApi {
   }
   async createDeal(body: object) {
     this.calls.push("createDeal");
-    const b = body as { title: string; stageId?: string; amount: number; ownerMemberId?: string | null; contactId?: string; custom?: Record<string, unknown> };
-    const d: SaudaDeal = { id: uuid(), version: 1, title: b.title, pipelineId: PIPELINE, stageId: b.stageId ?? STAGE_S_NEW, amount: b.amount, ownerMemberId: b.ownerMemberId ?? null, custom: b.custom ?? {}, closedAt: null, wonAt: null, lostReasonId: null, contacts: b.contactId ? [{ contactId: b.contactId, isPrimary: true }] : [], updatedAt: iso(this.clock()) };
+    const b = body as { title: string; stageId?: string; amount: number; ownerMemberId?: string | null; contactId?: string; custom?: Record<string, unknown>; createdByKind?: string };
+    const d: SaudaDeal = { id: uuid(), version: 1, title: b.title, pipelineId: PIPELINE, stageId: b.stageId ?? STAGE_S_NEW, amount: b.amount, ownerMemberId: b.ownerMemberId ?? null, custom: b.custom ?? {}, closedAt: null, wonAt: null, lostReasonId: null, contacts: b.contactId ? [{ contactId: b.contactId, isPrimary: true }] : [], createdByKind: b.createdByKind ?? "api_key", updatedAt: iso(this.clock()) };
     this.deals.set(d.id, d);
     return { ...d };
   }

@@ -151,7 +151,11 @@ export class SaudaInbound {
 
   private async syncDeal(d: SaudaDeal, s: BridgeSettings): Promise<Outcome> {
     const link = await this.links.bySauda("deal", d.id);
-    if (!link) return (await this.mirrorDeal(d, s)) ? "created" : "skipped";
+    if (!link) {
+      // Заявку из чата MyBooks заводит сам по тому же сообщению и при отправке свяжет с этой — зеркало дало бы дубль.
+      if (d.createdByKind === "channel") return (await this.linkOpenDeal(d, s)) ? "linked" : "awaits_mybooks";
+      return (await this.mirrorDeal(d, s)) ? "created" : "skipped";
+    }
     if (link.originVersion !== null && d.version <= link.originVersion) return "stale";
     const mine = await this.records.deal(link.mybooksId);
     if (!mine) return "missing";
@@ -180,6 +184,15 @@ export class SaudaInbound {
     });
     await this.links.save({ ...link, originVersion: d.version });
     return changed ? "applied" : "unchanged";
+  }
+
+  /** Связать сделку Sauda с открытой несвязанной сделкой MyBooks того же человека; нет такой — null. */
+  private async linkOpenDeal(d: SaudaDeal, s: BridgeSettings): Promise<string | null> {
+    const contactId = primaryContactId(d);
+    const contact = contactId ? await this.api.getContact(contactId) : null;
+    const same = await this.openDealOf(contact ? primaryPhone(contact) : null, null, s);
+    if (same) await this.pair("deal", same, d.id, d.version);
+    return same;
   }
 
   /** Открытая сделка MyBooks этого номера или клиента, ещё не связанная с Sauda (ни у моста, ни внешним id в Sauda). */

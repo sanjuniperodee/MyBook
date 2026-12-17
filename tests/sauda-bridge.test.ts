@@ -185,6 +185,19 @@ describe("вебхук Sauda → MyBooks: сделки и конфликт пр�
     expect((await w.links.bySauda("deal", theirs.id))?.mybooksId).not.toBe(mine.id);
   });
 
+  it("заявка из чата Sauda без сделки MyBooks — не зеркалится (MyBooks заведёт свою и свяжет), с открытой — связывается", async () => {
+    const w = world();
+    const contact = await w.api.createContact({ name: "Нурай", phones: [{ phone: "+77010000009", isPrimary: true }] });
+    const theirs = await w.api.createDeal({ title: "Заявка из WhatsApp", amount: 0, stageId: STAGE_S_NEW, contactId: contact.id, createdByKind: "channel" });
+    expect(await w.inbound.deal(theirs.id, w.s)).toBe("awaits_mybooks");
+    expect(w.writer.calls).toEqual([]);
+    const mine = deal({ contactPhone: "77010000009" });
+    w.records.deals.set(mine.id, mine);
+    expect(await w.inbound.deal(theirs.id, w.s)).toBe("linked");
+    expect((await w.links.bySauda("deal", theirs.id))?.mybooksId).toBe(mine.id);
+    expect(w.writer.calls).toEqual([]);
+  });
+
   it("сделка другой воронки Sauda не зеркалится", async () => {
     const w = world();
     const theirs = await w.api.createDeal({ title: "Чужая", amount: 1, stageId: STAGE_S_NEW });

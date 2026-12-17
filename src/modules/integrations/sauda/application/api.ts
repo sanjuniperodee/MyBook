@@ -32,6 +32,8 @@ export interface SaudaDeal {
   contacts?: { contactId?: string; id?: string; isPrimary?: boolean }[];
   /** Теги сделки (тег не меняет версию сделки). */
   tagIds?: string[];
+  /** Кто завёл: channel — заявка из чата (её же видит и заводит приём WhatsApp MyBooks), member, api_key, import… */
+  createdByKind?: string;
   updatedAt: string;
 }
 
