@@ -9,7 +9,8 @@ export interface SaudaContact {
   id: string;
   version: number;
   name: string;
-  phones: { phone: string; isPrimary?: boolean }[];
+  /** Ответ Sauda: номер — в value (E.164; при masked — маска). Запись (POST/PATCH) шлёт его же полем phone. */
+  phones: { value: string; isPrimary?: boolean; masked?: boolean }[];
   emails: string[];
   ownerMemberId: string | null;
   language: string | null;

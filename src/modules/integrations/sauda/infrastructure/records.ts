@@ -55,6 +55,22 @@ export class DrizzleMyBooksRecords implements MyBooksRecords {
     };
   }
 
+  async openDeals(phone: string | null, clientId: string | null): Promise<string[]> {
+    const tail = (phone ?? "").replace(/\D/g, "").slice(-10);
+    const byPhone = tail.length === 10 ? sql`right(regexp_replace(coalesce(${crmDeals.contactPhone}, ''), '\D', '', 'g'), 10) = ${tail}` : undefined;
+    const byClient = clientId && UUID.test(clientId) ? eq(crmDeals.clientId, clientId) : undefined;
+    const who = byPhone && byClient ? sql`(${byPhone} or ${byClient})` : (byPhone ?? byClient);
+    if (!who) return [];
+    const rows = await executor()
+      .select({ id: crmDeals.id })
+      .from(crmDeals)
+      .innerJoin(crmStages, eq(crmStages.id, crmDeals.stageId))
+      .where(and(eq(crmStages.kind, "open"), who))
+      .orderBy(desc(crmDeals.updatedAt))
+      .limit(10);
+    return rows.map((r) => r.id);
+  }
+
   async note(id: string): Promise<NoteSnapshot | null> {
     if (!UUID.test(id)) return null;
     const [n] = await executor().select().from(crmNotes).where(eq(crmNotes.id, id)).limit(1);

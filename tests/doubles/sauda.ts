@@ -86,12 +86,17 @@ export class FakeSauda implements SaudaApi {
     return this.contacts.get(id) ?? null;
   }
   async searchContacts(q: string) {
-    return [...this.contacts.values()].filter((c) => c.phones.some((p) => p.phone === q));
+    return [...this.contacts.values()].filter((c) => c.phones.some((p) => p.value === q));
   }
   async createContact(body: object) {
     this.calls.push("createContact");
     const b = body as { name: string; phones?: { phone: string; isPrimary?: boolean }[]; emails?: string[]; language?: string | null };
-    const c: SaudaContact = { id: uuid(), version: 1, name: b.name, phones: b.phones ?? [], emails: b.emails ?? [], ownerMemberId: null, language: b.language ?? null, updatedAt: iso(this.clock()) };
+    // Как Sauda: запись шлёт номер полем phone, ответ отдаёт его в value; номер уникален в организации.
+    const phones = (b.phones ?? []).map((p) => ({ value: p.phone, isPrimary: p.isPrimary, masked: false }));
+    if (phones.some((p) => [...this.contacts.values()].some((c) => c.phones.some((x) => x.value === p.value)))) {
+      throw new SaudaApiError(422, "contact.phone_taken", "Контакт с этим номером телефона уже существует.");
+    }
+    const c: SaudaContact = { id: uuid(), version: 1, name: b.name, phones, emails: b.emails ?? [], ownerMemberId: null, language: b.language ?? null, updatedAt: iso(this.clock()) };
     this.contacts.set(c.id, c);
     return c;
   }
@@ -99,7 +104,8 @@ export class FakeSauda implements SaudaApi {
     this.calls.push("updateContact");
     const c = this.contacts.get(id)!;
     if (c.version !== version) throw new SaudaApiError(409, "common.version_conflict", "версия");
-    Object.assign(c, body);
+    const b = body as { phones?: { phone: string; isPrimary?: boolean }[] };
+    Object.assign(c, body, b.phones ? { phones: b.phones.map((p) => ({ value: p.phone, isPrimary: p.isPrimary, masked: false })) } : {});
     return this.bump(c);
   }
   async addContactNote() {
@@ -112,7 +118,13 @@ export class FakeSauda implements SaudaApi {
     return d ? { ...d } : null;
   }
   async listDeals(query: Query): Promise<Page<SaudaDeal>> {
-    const items = [...this.deals.values()].filter((d) => (!query.stageId || d.stageId === query.stageId) && (!query.pipelineId || d.pipelineId === query.pipelineId));
+    const items = [...this.deals.values()].filter(
+      (d) =>
+        (!query.stageId || d.stageId === query.stageId) &&
+        (!query.pipelineId || d.pipelineId === query.pipelineId) &&
+        (!query.contactId || (d.contacts ?? []).some((c) => (c.contactId ?? c.id) === query.contactId)) &&
+        (query.status !== "open" || !d.closedAt),
+    );
     return { items: items.slice(0, Number(query.limit ?? 100)), nextCursor: null, total: items.length };
   }
   async createDeal(body: object) {
@@ -349,6 +361,14 @@ export class MemoryRecords implements MyBooksRecords {
   }
   async deal(id: string) {
     return this.deals.get(id) ?? null;
+  }
+  /** Этапы с kind≠open (выигрыш, проигрыш) — сделка на них не «открытая». */
+  closedStages = new Set<string>();
+  async openDeals(phone: string | null, clientId: string | null) {
+    const tail = (phone ?? "").replace(/\D/g, "").slice(-10);
+    return [...this.deals.values()]
+      .filter((d) => !this.closedStages.has(d.stageId) && ((tail.length === 10 && (d.contactPhone ?? "").replace(/\D/g, "").slice(-10) === tail) || (!!clientId && d.clientId === clientId)))
+      .map((d) => d.id);
   }
   async note(id: string) {
     return this.notes.get(id) ?? null;

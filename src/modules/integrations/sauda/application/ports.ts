@@ -57,6 +57,8 @@ export interface InboundLog {
 export interface MyBooksRecords {
   contact(id: string): Promise<ContactSnapshot | null>;
   deal(id: string): Promise<DealSnapshot | null>;
+  /** Открытые сделки (этап kind=open) с этим номером (последние 10 цифр) или клиентом — новые первыми, до 10. */
+  openDeals(phone: string | null, clientId: string | null): Promise<string[]>;
   note(id: string): Promise<NoteSnapshot | null>;
   task(id: string): Promise<TaskSnapshot | null>;
   payment(id: string): Promise<PaymentSnapshot | null>;

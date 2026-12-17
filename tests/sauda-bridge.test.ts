@@ -161,6 +161,30 @@ describe("вебхук Sauda → MyBooks: сделки и конфликт пр�
     expect(w.api.refs.get(`deals|mybooks|${mine.id}`)).toBe(theirs.id);
   });
 
+  it("новая сделка Sauda того же чата, что открытая сделка MyBooks, — связываем её, второй сделки нет", async () => {
+    const w = world();
+    const mine = deal({ contactPhone: "8 701 000 00 09" });
+    w.records.deals.set(mine.id, mine);
+    const contact = await w.api.createContact({ name: "Нурай", phones: [{ phone: "+77010000009", isPrimary: true }] });
+    const theirs = await w.api.createDeal({ title: "Заявка из WhatsApp", amount: 0, stageId: STAGE_S_NEW, contactId: contact.id });
+    expect(await w.inbound.deal(theirs.id, w.s)).toBe("created");
+    expect(w.writer.calls).not.toContain("createDeal");
+    expect((await w.links.bySauda("deal", theirs.id))?.mybooksId).toBe(mine.id);
+    expect(w.api.refs.get(`deals|mybooks|${mine.id}`)).toBe(theirs.id);
+  });
+
+  it("открытая сделка MyBooks уже связана с другой сделкой Sauda — заводим зеркало, чужую пару не трогаем", async () => {
+    const w = world();
+    const mine = deal({ contactPhone: "77010000009" });
+    w.records.deals.set(mine.id, mine);
+    w.api.refs.set(`deals|mybooks|${mine.id}`, uuid());
+    const contact = await w.api.createContact({ name: "Нурай", phones: [{ phone: "+77010000009", isPrimary: true }] });
+    const theirs = await w.api.createDeal({ title: "Вторая книга", amount: 0, stageId: STAGE_S_NEW, contactId: contact.id });
+    expect(await w.inbound.deal(theirs.id, w.s)).toBe("created");
+    expect(w.writer.calls).toContain("createDeal");
+    expect((await w.links.bySauda("deal", theirs.id))?.mybooksId).not.toBe(mine.id);
+  });
+
   it("сделка другой воронки Sauda не зеркалится", async () => {
     const w = world();
     const theirs = await w.api.createDeal({ title: "Чужая", amount: 1, stageId: STAGE_S_NEW });
@@ -392,6 +416,32 @@ describe("MyBooks → Sauda: отправка по состоянию", () => {
     w.api.calls = [];
     await w.pusher.push(item("deal", mine.id, new Date(NOW.getTime() + 1000)));
     expect(w.api.calls.filter((c) => c === "updateDeal" || c === "createDeal")).toEqual([]);
+  });
+
+  it("сделка MyBooks по чату, который Sauda уже завела: контакт и открытая сделка Sauda находятся по номеру, новых нет", async () => {
+    const w = world();
+    const contact = await w.api.createContact({ name: "Нурай", phones: [{ phone: "+77010000001", isPrimary: true }] });
+    const theirs = await w.api.createDeal({ title: "Заявка из WhatsApp", amount: 0, stageId: STAGE_S_NEW, contactId: contact.id });
+    const mine = deal();
+    w.records.deals.set(mine.id, mine);
+    w.api.calls = [];
+    expect(await w.pusher.push(item("deal", mine.id))).toBe("sent");
+    expect(w.api.calls).not.toContain("createContact");
+    expect(w.api.calls).not.toContain("createDeal");
+    expect(w.api.refs.get(`deals|mybooks|${mine.id}`)).toBe(theirs.id);
+    expect(w.api.deals.get(theirs.id)).toMatchObject({ amount: 4_500_000, ownerMemberId: MEMBER_S });
+  });
+
+  it("открытая сделка Sauda уже связана с другой сделкой MyBooks — заводим новую", async () => {
+    const w = world();
+    const contact = await w.api.createContact({ name: "Нурай", phones: [{ phone: "+77010000001", isPrimary: true }] });
+    const theirs = await w.api.createDeal({ title: "Первая книга", amount: 0, stageId: STAGE_S_NEW, contactId: contact.id });
+    w.api.refs.set(`deals|mybooks|${uuid()}`, theirs.id);
+    const mine = deal();
+    w.records.deals.set(mine.id, mine);
+    expect(await w.pusher.push(item("deal", mine.id))).toBe("sent");
+    expect(w.api.calls).toContain("createDeal");
+    expect(w.api.refs.get(`deals|mybooks|${mine.id}`)).not.toBe(theirs.id);
   });
 
   it("409 при правке: перечитываем и повторяем с новой версией", async () => {

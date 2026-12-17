@@ -36,7 +36,7 @@ export class SaudaInbound {
     private readonly api: SaudaApi,
     private readonly links: LinkStore,
     private readonly log: InboundLog,
-    private readonly records: Pick<MyBooksRecords, "contact" | "deal" | "task" | "payment" | "orderPaymentByRef" | "newestTask">,
+    private readonly records: Pick<MyBooksRecords, "contact" | "deal" | "task" | "payment" | "orderPaymentByRef" | "newestTask" | "openDeals">,
     private readonly writer: MyBooksWriter,
     private readonly asSauda: AsSauda,
     private readonly settings: SettingsReader,
@@ -182,11 +182,28 @@ export class SaudaInbound {
     return changed ? "applied" : "unchanged";
   }
 
+  /** Открытая сделка MyBooks этого номера или клиента, ещё не связанная с Sauda (ни у моста, ни внешним id в Sauda). */
+  private async openDealOf(phone: string | null, clientId: string | null, s: BridgeSettings): Promise<string | null> {
+    if (!phone && !clientId) return null;
+    for (const id of await this.records.openDeals(phone, clientId)) {
+      if (await this.links.get("deal", id)) continue;
+      if (await this.api.findByExternal("deals", s.source, id)) continue;
+      return id;
+    }
+    return null;
+  }
+
   /** Зеркало сделки Sauda в MyBooks (сделка родилась в Sauda). id сделки MyBooks записывается и в Sauda как внешний id. */
   async mirrorDeal(d: SaudaDeal, s: BridgeSettings): Promise<string | null> {
     const contactId = primaryContactId(d);
     const contact = contactId ? await this.api.getContact(contactId) : null;
     const clientId = await this.clientFor(contact);
+    // Тот же чат MyBooks уже завёл сделкой сам — связываем её, а не заводим вторую.
+    const same = await this.openDealOf(contact ? primaryPhone(contact) : null, clientId, s);
+    if (same) {
+      await this.pair("deal", same, d.id, d.version);
+      return same;
+    }
     const plan = stringField(d.custom, s.mapping.dealFields.plan);
     const created = await this.asSauda(() =>
       this.writer.createDeal({
@@ -333,7 +350,7 @@ export function primaryContactId(d: SaudaDeal): string | null {
 
 export function primaryPhone(c: SaudaContact): string | null {
   const p = c.phones.find((x) => x.isPrimary) ?? c.phones[0];
-  return p ? e164(p.phone) : null;
+  return p && !p.masked ? e164(p.value) : null;
 }
 
 export function stringField(custom: Record<string, unknown> | undefined, key: string | undefined): string | null {

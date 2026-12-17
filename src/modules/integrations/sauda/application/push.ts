@@ -144,7 +144,7 @@ export class SaudaPusher {
         if (!this.mybooksNewer(ctx, cur.updatedAt)) return null;
         const patch: Record<string, unknown> = {};
         if (body.name !== cur.name) patch.name = body.name;
-        const curPhones = cur.phones.map((p) => e164(p.phone)).sort().join(",");
+        const curPhones = cur.phones.map((p) => e164(p.value)).sort().join(",");
         if (body.phones.length && body.phones.map((p) => p.phone).sort().join(",") !== curPhones) patch.phones = body.phones;
         if (body.emails.join(",") !== [...cur.emails].join(",") && body.emails.length) patch.emails = body.emails;
         if (body.language && body.language !== cur.language) patch.language = body.language;
@@ -159,7 +159,7 @@ export class SaudaPusher {
   private async contactByPhone(phone: string | null): Promise<string | null> {
     if (!phone) return null;
     const found = await this.api.searchContacts(phone);
-    return found.find((x) => x.phones.some((p) => e164(p.phone) === phone))?.id ?? null;
+    return found.find((x) => x.phones.some((p) => !p.masked && e164(p.value) === phone))?.id ?? null;
   }
 
   /** Контакт сделки без клиента MyBooks: по номеру, иначе новый — без внешнего id (у него нет записи в MyBooks). */
@@ -180,6 +180,24 @@ export class SaudaPusher {
 
   // ─── сделки ──────────────────────────────────────────────────────────────
 
+  /**
+   * Открытая сделка контакта в Sauda, ещё не связанная с MyBooks, — та же заявка, заведённая Sauda по тому же чату
+   * (оба приёмника видят одно сообщение). Связываем её вместо второй сделки. Занятая другим id MyBooks — пропускаем.
+   */
+  private async openDealOf(contactId: string, dealId: string, ctx: Ctx): Promise<string | null> {
+    const { items } = await this.api.listDeals({ contactId, status: "open", pipelineId: ctx.s.mapping.pipelineId || undefined, limit: 10 });
+    for (const x of items) {
+      if (x.closedAt || (await this.links.bySauda("deal", x.id))) continue;
+      try {
+        await this.link("deal", dealId, x.id, ctx, null);
+        return x.id;
+      } catch (e) {
+        if (!(SaudaApiError.is(e) && e.code === "external_ref.conflict")) throw e;
+      }
+    }
+    return null;
+  }
+
   private async deal(dealId: string, ctx: Ctx): Promise<string | null> {
     const d = await this.records.deal(dealId);
     if (!d) return null;
@@ -187,9 +205,12 @@ export class SaudaPusher {
     let saudaId = await this.linked("deal", dealId, ctx);
     if (!saudaId) {
       const contactId = await this.dealContact(d, ctx);
-      const created = await this.api.createDeal(dealCreateBody(d, m, ctx.s.members, contactId), ctx.idem("deal.create"));
-      await this.link("deal", dealId, created.id, ctx, created.version);
-      saudaId = created.id;
+      saudaId = await this.openDealOf(contactId, dealId, ctx);
+      if (!saudaId) {
+        const created = await this.api.createDeal(dealCreateBody(d, m, ctx.s.members, contactId), ctx.idem("deal.create"));
+        await this.link("deal", dealId, created.id, ctx, created.version);
+        saudaId = created.id;
+      }
     }
     const id = saudaId;
     const first = await this.api.getDeal(id);
