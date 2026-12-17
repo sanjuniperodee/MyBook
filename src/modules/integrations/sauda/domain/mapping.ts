@@ -76,7 +76,7 @@ export const DEFAULT_MAPPING: SaudaMapping = {
   // Те же ключи, что создаёт выгрузка scripts/sauda-export (agreed_*, batch_size); price_per_book и cabinet_url — только мост.
   dealFields: { plan: "agreed_plan", pricePerBook: "price_per_book", copies: "agreed_copies", books: "batch_size", gifts: "agreed_gifts", cabinetUrl: "cabinet_url" },
   dealCustom: {},
-  orderFields: { recipient: "recipient", phone: "recipient_phone", method: "delivery_method", city: "city", address: "address", desiredDate: "desired_date" },
+  orderFields: { recipient: "recipient_name", phone: "recipient_phone", method: "delivery_method", city: "city", address: "address", desiredDate: "desired_date" },
   orderCustomFields: false,
   payForms: {
     "Kaspi Gold": "kaspi_gold",

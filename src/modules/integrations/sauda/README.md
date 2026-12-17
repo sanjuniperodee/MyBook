@@ -140,7 +140,7 @@ QR — из `qrPayload`. Вебхук `payment.received` с заказом по�
    `price_per_book` (деньги) и `cabinet_url` (ссылка). Другие ключи — в `mapping.dealFields`; свои поля
    сделки MyBooks (`crm_fields`) мост переносит только перечисленные в `mapping.dealCustom` (`{"ключ MyBooks": "ключ Sauda"}`).
 4. **Статусы заказов** с кодами из таблицы выше (или свои — в `mapping.orderStatuses`); товары-тарифы — `mapping.products`.
-   Свои поля заказа (получатель, доставка) — после общего 11в.4, затем `orderCustomFields: true`.
+   Свои поля заказа — `recipient_name`, `recipient_phone`, `delivery_method`, `city`, `address`, `desired_date` (ключи — `mapping.orderFields`); отправляются после общего 11в.4 при `orderCustomFields: true`. Трек — родным треком заказа Sauda.
 5. **Сотрудники**: `sauda.members` — `{"<id сотрудника MyBooks>": "<id участника Sauda>"}` (ключу API Sauda список
    участников не отдаёт — по замыслу, поэтому таблица ведётся вручную).
 6. **Вебхук** на `https://api.mybooks.kz/api/integrations/sauda/webhook` с событиями `contact.updated`, `deal.*`,
