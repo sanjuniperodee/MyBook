@@ -25,6 +25,8 @@ import {
   desiredPipelines,
   desiredProducts,
   desiredTemplates,
+  withLiveOptions,
+  type LiveListField,
   LOST_REASON,
   PROVISION_PATH,
   TRACK_TEMPLATE,
@@ -98,12 +100,14 @@ let details: StageDetail[];
 let templateRows: TemplateRow[];
 let rules: RuleRow[];
 let catalogRaw: string | null;
+let liveLists: LiveListField[];
 try {
   await db.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   details = (await db.query("select id, color, hint, task_title, task_days, milestone from crm_stages")).rows.map((r) => ({ id: r.id, color: r.color, hint: r.hint, taskTitle: r.task_title, taskDays: r.task_days, milestone: r.milestone }));
   templateRows = (await db.query("select title, text, owner_id is null as shared from crm_templates order by position, created_at, id")).rows;
   rules = (await db.query("select trigger, actions, active from crm_automations order by active desc, created_at, id")).rows;
   catalogRaw = (await db.query("select value from crm_settings where key = 'catalog.overrides'")).rows[0]?.value ?? null;
+  liveLists = (await db.query("select entity, key, coalesce(options, '{}') as options from crm_fields where type = 'select'")).rows;
 } finally {
   await db.query("ROLLBACK").catch(() => {});
   await db.end();
@@ -123,7 +127,7 @@ const delivery: DeliveryOption[] = (["courier", "post", "pickup", "abroad"] as c
 // ─── как должно быть ─────────────────────────────────────────────────────────
 
 const wantPipelines = desiredPipelines(bundle, details);
-const wantFields = desiredFields(bundle, tariffs, delivery);
+const wantFields = withLiveOptions(desiredFields(bundle, tariffs, delivery), liveLists);
 const wantStatuses = desiredOrderStatuses();
 const wantProducts = desiredProducts(tariffs);
 const wantTemplates = desiredTemplates(templateRows);

@@ -4,7 +4,7 @@
  * этап по названию, поле — по сущности и ключу, и при совпавшем ключе варианты списка НЕ дополняет. Поэтому настройка
  * заводит ровно то, что лежит в пакете, с теми же вариантами — иначе значения сделок не пройдут проверку.
  */
-import { clip, ORDER_STATUSES, uniqueName } from "../sauda-export/map";
+import { clip, fieldKey, ORDER_STATUSES, uniqueName } from "../sauda-export/map";
 
 // ─── вход ────────────────────────────────────────────────────────────────────
 
@@ -238,3 +238,21 @@ export function dealCustomMapping(bundle: Pick<BundleDict, "fields">, bridgeKeys
 
 /** Ключи сделки, которые мост пишет сам (его DEFAULT_MAPPING.dealFields). */
 export const BRIDGE_DEAL_KEYS = ["agreed_plan", "price_per_book", "agreed_copies", "batch_size", "agreed_gifts", CABINET_FIELD, ACCESS_LINK_FIELD] as const;
+
+/** Список своего поля MyBooks как он есть сейчас (crm_fields): сущность client/deal, ключ, варианты. */
+export type LiveListField = { entity: string; key: string; options: string[] };
+
+/**
+ * Варианты списков — из пакета и из нынешних crm_fields: мост шлёт значения как есть, и вариант, добавленный в MyBooks
+ * после выгрузки, Sauda отклонила бы. Повторный запуск настройки после правки поля в MyBooks дописывает варианты.
+ */
+export function withLiveOptions(fields: DesiredField[], live: LiveListField[]): DesiredField[] {
+  return fields.map((f) => {
+    if (f.type !== "select" && f.type !== "multiselect") return f;
+    const src = live.find((l) => (l.entity === "client" ? "contact" : l.entity) === f.entity && fieldKey(l.key) === f.key);
+    if (!src) return f;
+    const have = new Set((f.options ?? []).map((o) => o.value));
+    const extra = src.options.map((v) => v.trim()).filter((v) => v && v.length <= 100 && !have.has(v) && have.add(v));
+    return extra.length ? { ...f, options: [...(f.options ?? []), ...extra.map((value) => ({ value, labelRu: value }))].slice(0, 100) } : f;
+  });
+}

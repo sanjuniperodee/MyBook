@@ -11,6 +11,7 @@ import {
   desiredTemplates,
   languageOf,
   webhookEventTypes,
+  withLiveOptions,
   type BundleDict,
   type Tariff,
 } from "../scripts/sauda-setup/desired";
@@ -261,5 +262,14 @@ describe("mapping.dealCustom", () => {
     const keys = desiredFields({ fields: [], pipelines: [], stages: [] } as never, [], []).map((f) => `${f.entity}.${f.key}`);
     expect(keys).toContain("deal.cabinet_url");
     expect(keys).toContain("deal.cabinet_access_link");
+  });
+});
+
+describe("варианты списков из нынешних crm_fields", () => {
+  it("дописывает вариант, появившийся в MyBooks после выгрузки, не трогая прежние", () => {
+    const fields = [{ entity: "deal" as const, key: "format", labelRu: "Формат", type: "select" as const, options: [{ value: "А", labelRu: "А" }] }];
+    const out = withLiveOptions(fields, [{ entity: "deal", key: "format", options: ["А", "Б", " "] }]);
+    expect(out[0].options?.map((o) => o.value)).toEqual(["А", "Б"]);
+    expect(withLiveOptions(fields, [{ entity: "deal", key: "format", options: ["А"] }])[0]).toBe(fields[0]);
   });
 });
