@@ -17,6 +17,7 @@ import { aiTranscribePass } from "@/server/ai-transcribe";
 import { tagKaspiPayForms } from "@/server/kaspi-pay-forms";
 import { purgeDeletedAccounts } from "@/server/account-deletion";
 import type { PulsePass } from "@/modules/monitoring";
+import { describeDiscrepancies, describeStuck } from "@/modules/integrations";
 
 const INTERVAL_MS = 15 * 60_000;
 /** Сколько хранятся уведомления сотрудников (колокольчик, приложение). */
@@ -243,6 +244,61 @@ async function gowaCatchUpTick() {
   }
 }
 
+/**
+ * Мост Sauda (modules/integrations/sauda): отправка очереди правок MyBooks → Sauda раз в 30 секунд с повторами до успеха
+ * и сверка «цифры сходятся» раз в час. Выключен мост — пульс «выключено», в базу и в сеть не ходим. Строки очереди
+ * берутся под аренду (FOR UPDATE SKIP LOCKED) — второй процесс их не возьмёт.
+ */
+const SAUDA_PUSH_MS = 30_000;
+const SAUDA_RECONCILE_MS = 60 * 60_000;
+let saudaPushBusy = false;
+let saudaReconcileBusy = false;
+
+async function saudaPushTick() {
+  if (saudaPushBusy) return;
+  saudaPushBusy = true;
+  const p = pulse("sauda.push");
+  try {
+    const bridge = container().integrations.sauda;
+    if (!(await bridge.enabled())) {
+      p.off();
+      return;
+    }
+    const r = await bridge.outbound.drain();
+    if (r?.sent) console.log(`[scheduler] sauda push sent=${r.sent} unchanged=${r.unchanged} failed=${r.failed}`);
+    // Запись, которая не уходит пятый раз подряд (или ошибка не временная), — сбой в «Мониторинге».
+    if (r?.stuck.length) p.fail(describeStuck(r.stuck));
+  } catch (err) {
+    console.error("[scheduler] sauda push failed", err);
+    p.fail(err);
+  } finally {
+    await p.done();
+    saudaPushBusy = false;
+  }
+}
+
+async function saudaReconcileTick() {
+  if (saudaReconcileBusy) return;
+  saudaReconcileBusy = true;
+  const p = pulse("sauda.reconcile");
+  try {
+    const integrations = container().integrations;
+    const r = await integrations.sauda.reconcile.run();
+    if (!r) {
+      p.off();
+      return;
+    }
+    if (r.discrepancies.length) p.fail(describeDiscrepancies(r.discrepancies));
+    await integrations.sauda.purgeInbound();
+  } catch (err) {
+    console.error("[scheduler] sauda reconcile failed", err);
+    p.fail(err);
+  } finally {
+    await p.done();
+    saudaReconcileBusy = false;
+  }
+}
+
 /** Воркер outbox: повторная доставка доменных событий (после сбоя подписчика или рестарта процесса). */
 const OUTBOX_INTERVAL_MS = 15_000;
 let outboxBusy = false;
@@ -283,8 +339,8 @@ async function paymentsTick(job: "kaspi.fast" | "kaspi.slow", windowMs: number) 
   let locked = false;
   let p: PulsePass | null = null;
   try {
-    // Kaspi не подключён — соединение с базой не занимаем (пульс — «выключено»).
-    if (!(await container().ordering.kaspi.available())) {
+    // Kaspi не подключён и заказы не платят через Sauda — соединение с базой не занимаем (пульс — «выключено»).
+    if (!(await container().ordering.kaspi.reconcileOn())) {
       p = pulse(job).off();
       return;
     }
@@ -392,4 +448,6 @@ export function startScheduler() {
   setInterval(() => void paymentsTick("kaspi.fast", PAYMENTS_FAST_WINDOW_MS), PAYMENTS_FAST_MS).unref?.();
   setInterval(() => void paymentsTick("kaspi.slow", PAYMENTS_SLOW_WINDOW_MS), PAYMENTS_SLOW_MS).unref?.();
   setInterval(() => void dealInvoicesKaspiTick(), DEAL_KASPI_MS).unref?.();
+  setInterval(() => void saudaPushTick(), SAUDA_PUSH_MS).unref?.();
+  setInterval(() => void saudaReconcileTick(), SAUDA_RECONCILE_MS).unref?.();
 }

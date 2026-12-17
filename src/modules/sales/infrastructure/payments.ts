@@ -25,7 +25,7 @@ export class DealPayments {
    * Ручной платёж. requestKey — ключ отправки формы: повтор той же отправки возвращает уже записанный платёж (repeated),
    * второй раз денег нет.
    */
-  async add(input: { dealId: string; clientId: string | null; amount: number; paidAt?: Date; note?: string; createdById: string; invoiceId?: string | null; payForm?: string | null; requestKey?: string | null }): Promise<PaymentRow & { repeated: boolean }> {
+  async add(input: { dealId: string; clientId: string | null; amount: number; paidAt?: Date; note?: string; createdById: string | null; invoiceId?: string | null; payForm?: string | null; requestKey?: string | null }): Promise<PaymentRow & { repeated: boolean }> {
     const amount = Math.round(input.amount);
     if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_PAYMENT) throw new PaymentError("amount");
     const paidAt = input.paidAt ?? new Date();
@@ -65,7 +65,7 @@ export class DealPayments {
   }
 
   /** Возврат денег клиенту: записывается платежом типа refund (в выручке — со знаком минус) и не может превышать принятое. */
-  async refund(input: { dealId: string; clientId: string | null; amount: number; paidAt?: Date; note: string; createdById: string; payForm?: string | null; requestKey?: string | null }): Promise<PaymentRow & { repeated: boolean }> {
+  async refund(input: { dealId: string; clientId: string | null; amount: number; paidAt?: Date; note: string; createdById: string | null; payForm?: string | null; requestKey?: string | null }): Promise<PaymentRow & { repeated: boolean }> {
     const amount = Math.round(input.amount);
     if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_PAYMENT) throw new PaymentError("amount");
     const paidAt = input.paidAt ?? new Date();

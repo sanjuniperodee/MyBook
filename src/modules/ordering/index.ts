@@ -4,7 +4,7 @@ import { toIsoDay } from "@/lib/occasions";
 import { getPlan } from "@/config/site";
 import { runInBackground } from "@/shared/infrastructure/background";
 import { checkReceipt } from "@/shared/infrastructure/receiptUses";
-import { DealInvoiceLifecycle, DealInvoicesService, GiftsService, KaspiPaymentsService, KaspiSetupService, KaspiWatchService, OrderPaymentsService, OrdersService, PromoService, type InvoiceSales, type KaspiAiPacks, type KaspiWatchSettingKey, type AgreementGateway, type BookGateway, type GiftPdfRenderer, type KaspiConfigStore, type LayoutSource, type PrintFiles } from "./application";
+import { DealInvoiceLifecycle, DealInvoicesService, GiftsService, KaspiPaymentsService, KaspiSetupService, KaspiWatchService, OrderPaymentsService, OrdersService, PromoService, type InvoiceSales, type KaspiAiPacks, type KaspiWatchSettingKey, type AgreementGateway, type BookGateway, type GiftPdfRenderer, type KaspiConfigStore, type LayoutSource, type PrintFiles, type ExternalOrderPay } from "./application";
 import type { OrderingEvent } from "./domain";
 import { DrizzleGiftCardRepository } from "./infrastructure/persistence/DrizzleGiftCardRepository";
 import { DrizzleOrderRepository } from "./infrastructure/persistence/DrizzleOrderRepository";
@@ -22,7 +22,7 @@ import { CloudPaymentsWebhook } from "./infrastructure/payments/CloudPayments";
 import { KaspiPosClient, verifyKaspiSignature } from "./infrastructure/payments/KaspiPosClient";
 
 export * from "./domain";
-export type { InvoiceOwner, KaspiAiPacks, KaspiConfigStore, KaspiSession, KaspiWatchSettingKey, PlaceOrderCommand, PromoCheck, PromoView, PurchaseGiftCommand, UpdateOrderCommand } from "./application";
+export type { ExternalOrderPay, InvoiceOwner, KaspiAiPacks, KaspiConfigStore, KaspiSession, KaspiWatchSettingKey, PlaceOrderCommand, PromoCheck, PromoView, PurchaseGiftCommand, UpdateOrderCommand } from "./application";
 export type { OrderDetailsView, GiftView } from "./infrastructure/persistence/DrizzleOrderingQueries";
 export { isOnlinePayment } from "./infrastructure/payments/CloudPayments";
 export { redeemUrl } from "./infrastructure/notifications/OrderingMailer";
@@ -61,6 +61,8 @@ export interface OrderingDeps {
   aiPacks?: KaspiAiPacks;
   /** Покупки минут для своих видео и аудио в книге — цель media_pack. */
   mediaPacks?: KaspiAiPacks;
+  /** Оплата заказов через внешнюю CRM (мост Sauda): счёт и QR оттуда, подтверждение — наше. Не задано — только Kaspi MyBooks. */
+  externalOrderPay?: ExternalOrderPay;
 }
 
 /** Публичный фасад контекста «Заказы». Остальной код видит только его. */
@@ -108,7 +110,7 @@ export class OrderingModule {
     const kaspiEnabled = async () => (await deps.kaspiConfig.config()).enabled;
     this.kaspiWatch = new KaspiWatchService(deps.kaspiConfig, kaspiPos, deps.settings, deps.notifier, deps.clock);
     const watch = this.kaspiWatch;
-    this.kaspi = new KaspiPaymentsService(new DrizzlePaymentInvoiceRepository(), orderRepo, giftRepo, this.orders, this.gifts, kaspiPos, kaspiEnabled, deps.uow, deps.clock, deps.logger, dealInvoices, deps.aiPacks ?? null, deps.mediaPacks ?? null, () => watch.rejected());
+    this.kaspi = new KaspiPaymentsService(new DrizzlePaymentInvoiceRepository(), orderRepo, giftRepo, this.orders, this.gifts, kaspiPos, kaspiEnabled, deps.uow, deps.clock, deps.logger, dealInvoices, deps.aiPacks ?? null, deps.mediaPacks ?? null, () => watch.rejected(), deps.externalOrderPay ?? null);
     this.kaspiSetup = new KaspiSetupService(kaspiPos, deps.kaspiConfig);
     this.mailer = new OrderingMailer(this.queries, this.gifts, deps.mailer, deps.giftPdf);
     this.subscribe(deps.bus);

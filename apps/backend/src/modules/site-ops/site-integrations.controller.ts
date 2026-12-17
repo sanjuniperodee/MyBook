@@ -3,7 +3,7 @@ import type { FastifyRequest } from "fastify";
 import { SiteRoute } from "../../core/http/site-route";
 import { SiteOpsBridge } from "./site-ops.bridge";
 
-/** Вебхуки интеграций: почта, Google Календарь, WhatsApp (GOWA), АТС, Wazzup, Zadarma (9 маршрутов). Обработчик — сайта, через мост (site-ops.bridge.ts). */
+/** Вебхуки интеграций: почта, Google Календарь, WhatsApp (GOWA), АТС, Wazzup, Zadarma, мост Sauda (11 маршрутов). Обработчик — сайта, через мост (site-ops.bridge.ts). */
 @Controller()
 export class SiteIntegrationsController {
   constructor(@Inject(SiteOpsBridge) private readonly bridge: SiteOpsBridge) {}
@@ -42,6 +42,18 @@ export class SiteIntegrationsController {
   @SiteRoute("POST", "/api/integrations/pbx", { auth: "none" })
   postIntegrationsPbx(@Req() req: FastifyRequest): Promise<Response> {
     return this.bridge.run(req, "POST /api/integrations/pbx");
+  }
+
+  /** Мост Sauda: сценарий «Предоплата → кабинет» (подпись HMAC внутри). */
+  @SiteRoute("POST", "/api/integrations/sauda/provision", { auth: "none" })
+  postIntegrationsSaudaProvision(@Req() req: FastifyRequest): Promise<Response> {
+    return this.bridge.run(req, "POST /api/integrations/sauda/provision");
+  }
+
+  /** Мост Sauda: вебхуки Sauda → MyBooks (подпись HMAC, повторы и эхо — внутри). */
+  @SiteRoute("POST", "/api/integrations/sauda/webhook", { auth: "none" })
+  postIntegrationsSaudaWebhook(@Req() req: FastifyRequest): Promise<Response> {
+    return this.bridge.run(req, "POST /api/integrations/sauda/webhook");
   }
 
   /** Wazzup: входящие. */

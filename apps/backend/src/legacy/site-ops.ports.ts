@@ -31,9 +31,25 @@ import * as h_admin_webphone from "@/server/site-handlers/admin/webphone";
 import { SITE_OPS_PORTS, type SiteOpsPorts, type SiteOpsRoute } from "../modules/site-ops/site-ops.tokens";
 import { requestContext } from "@/shared/infrastructure/http/request-scope";
 import { runInLegacyRequest } from "./legacy-request";
+import { container } from "@/server/container";
 
 /** Обработчик маршрута сайта; объявлен методом, чтобы принять обработчики с узким типом параметров пути ({ id }, { event }). */
 type SiteHandler = { call(req: Request, ctx: { params: Promise<Record<string, string>> }): Promise<Response> | Response }["call"];
+
+/**
+ * Мост Sauda (src/modules/integrations/sauda): вебхуки Sauda и сценарий «Предоплата → кабинет». Подпись HMAC, повторы и
+ * эхо проверяет сам мост; тело читается сырым — подпись считается по байтам тела.
+ */
+async function saudaWebhook(req: Request): Promise<Response> {
+  const r = await container().integrations.sauda.inbound.handle(await req.text(), (name) => req.headers.get(name));
+  return Response.json(r.body, { status: r.status });
+}
+
+/** Действие call_webhook сценария Sauda: клиент MyBooks, права на книги, ответ { clientUrl, accessLink, login }. */
+async function saudaProvision(req: Request): Promise<Response> {
+  const r = await container().integrations.sauda.provision.handle(await req.text(), (name) => req.headers.get(name));
+  return Response.json(r.body, { status: r.status });
+}
 
 /** Обработчики сайта маршрутов 7B — модули src/server/site-handlers. */
 const HANDLERS: Record<SiteOpsRoute, SiteHandler> = {
@@ -59,6 +75,8 @@ const HANDLERS: Record<SiteOpsRoute, SiteHandler> = {
   "POST /api/integrations/google/webhook": h_integrations_google_webhook.POST,
   "POST /api/integrations/gowa": h_integrations_gowa.POST,
   "POST /api/integrations/pbx": h_integrations_pbx.POST,
+  "POST /api/integrations/sauda/provision": saudaProvision,
+  "POST /api/integrations/sauda/webhook": saudaWebhook,
   "POST /api/integrations/wazzup": h_integrations_wazzup.POST,
   "GET /api/integrations/zadarma": h_integrations_zadarma.GET,
   "POST /api/integrations/zadarma": h_integrations_zadarma.POST,

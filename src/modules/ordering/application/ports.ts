@@ -105,6 +105,19 @@ export interface KaspiGateway {
   history(period: 1 | 2 | 3, after?: string | null): Promise<KaspiHistoryOp[]>;
 }
 
+/**
+ * Оплата заказа через внешнюю CRM (мост Sauda, src/modules/integrations): счёт и попытка оплаты живут там, страница
+ * оплаты и подтверждение заказа — наши, как у Kaspi. externalId таких попыток начинается с EXTERNAL_PAY_PREFIX: по нему
+ * сверка и отмена идут во внешнюю CRM, а не в kaspi-pos. Статус в ответе — в словаре Kaspi (kaspiOutcome).
+ */
+export interface ExternalOrderPay {
+  /** Включена ли оплата заказов через внешнюю CRM (выключено — всё как раньше, через Kaspi MyBooks). */
+  active(): Promise<boolean>;
+  issue(input: { orderId: string; amount: number; method: KaspiMethod; phone: string | null; comment: string }): Promise<KaspiPaymentView>;
+  details(externalId: string, method: KaspiMethod): Promise<KaspiPaymentView | null>;
+  cancel(externalId: string): Promise<void>;
+}
+
 /** Сессия кассира Kaspi Pay (после входа по SMS-коду). Секреты хранятся зашифрованными в настройках. */
 export interface KaspiSession {
   tokenSn: string;
