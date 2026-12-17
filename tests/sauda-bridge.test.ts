@@ -469,6 +469,20 @@ describe("очередь отправки: повторы до успеха", ()
 describe("сценарий 2: постоплата заказа счётом Sauda", () => {
   const order = (over: Partial<OrderSnapshot> = {}): OrderSnapshot => ({ id: uuid(), number: 7, userId: uuid(), dealId: null, plan: "standard", planName: "standard", quantity: 1, itemsAmount: 30_000, discountAmount: 0, deliveryAmount: 0, addons: [], addonsAmount: 0, prepaidAmount: 15_000, amount: 15_000, status: "pending_payment", trackingNumber: null, contactName: "Тест", contactPhone: "77010000003", deliveryMethod: null, city: null, address: null, desiredDate: null, assigneeId: null, updatedAt: NOW, ...over });
 
+  it("заказ со своими полями: создан с ними, чужие поля Sauda целы, повтор без правок — без PATCH (Sauda отдаёт их полем custom)", async () => {
+    const w = world({ mapping: { ...settings().mapping, orderCustomFields: true } });
+    const o = order({ trackingNumber: "TRK-0002", city: "Алматы" });
+    w.records.contacts.set(o.userId, { id: o.userId, name: "Тест", phone: "77010000003", extraPhones: [], email: null, locale: "ru", managerId: null, deleted: false, updatedAt: NOW });
+    w.records.orders.set(o.id, o);
+    const run = () => w.pusher.push({ entity: "order", mybooksId: o.id, op: "upsert", eventId: uuid(), changedAt: NOW, attempts: 0 });
+    expect(await run()).toBe("sent");
+    const saudaId = w.api.refs.get(`orders|mybooks|${o.id}`)!;
+    w.api.orders.get(saudaId)!.custom!.gift_note = "из выгрузки";
+    await run();
+    expect(w.api.calls.filter((c) => c === "updateOrder")).toEqual([]);
+    expect(w.api.orders.get(saudaId)!.custom).toMatchObject({ recipient_name: "Тест", city: "Алматы", track: "TRK-0002", gift_note: "из выгрузки" });
+  });
+
   it("счёт на заказ Sauda (остаток, в тиынах) и QR — на страницу MyBooks с префиксом ext:", async () => {
     const api = new FakeSauda();
     const records = new MemoryRecords();
