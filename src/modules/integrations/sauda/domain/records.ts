@@ -133,7 +133,7 @@ export function dealCustom(d: DealSnapshot, m: SaudaMapping): Record<string, unk
   out[f.copies] = d.agreedCopies;
   out[f.books] = d.batchSize ?? 1;
   out[f.gifts] = d.agreedGifts;
-  for (const [mine, theirs] of Object.entries(m.dealCustom)) if (d.customFields[mine] !== undefined && d.customFields[mine] !== null) out[theirs] = d.customFields[mine];
+  for (const [mine, theirs] of Object.entries(m.dealCustom)) if (d.customFields[mine] !== undefined && d.customFields[mine] !== null && d.customFields[mine] !== "") out[theirs] = d.customFields[mine];
   return out;
 }
 

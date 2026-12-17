@@ -383,7 +383,7 @@ export class SaudaPusher {
         if (!sameItems(items, cur.items)) patch.items = items;
         if (m.orderCustomFields) {
           const custom = orderCustom(o, m);
-          if (Object.entries(custom).some(([k, v]) => cur.customFields?.[k] !== v)) patch.customFields = custom;
+          if (Object.entries(custom).some(([k, v]) => cur.custom?.[k] !== v)) patch.customFields = custom;
         }
         return Object.keys(patch).length ? this.api.updateOrder(id, cur.version, patch, ctx.idem(`order.patch.${cur.version}`)) : null;
       },

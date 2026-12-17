@@ -70,7 +70,8 @@ export interface SaudaOrder {
   trackingNumber: string | null;
   ownerMemberId: string | null;
   items: SaudaOrderItem[];
-  customFields?: Record<string, unknown>;
+  /** Свои поля заказа (видимые ключу); пишутся полем customFields запроса, Sauda сливает их с прежними. */
+  custom?: Record<string, unknown>;
   updatedAt: string;
 }
 

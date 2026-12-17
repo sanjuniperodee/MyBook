@@ -190,16 +190,19 @@ export class FakeSauda implements SaudaApi {
   }
   async createOrder(body: object) {
     this.calls.push("createOrder");
-    const b = body as { statusId: string; items: SaudaOrder["items"]; dealId?: string; contactId?: string };
+    const b = body as { statusId: string; items: SaudaOrder["items"]; dealId?: string; contactId?: string; customFields?: Record<string, unknown> };
     const st = this.statuses.find((s) => s.id === b.statusId)!;
     const total = b.items.reduce((s, i) => s + i.price * i.quantity - (i.discount ?? 0), 0);
-    const o: SaudaOrder = { id: uuid(), version: 1, number: this.orders.size + 1, contactId: b.contactId ?? null, dealId: b.dealId ?? null, statusId: st.id, statusKind: st.kind, total, paidTotal: 0, paymentState: null, trackingNumber: null, ownerMemberId: null, items: b.items, updatedAt: iso(this.clock()) };
+    const o: SaudaOrder = { id: uuid(), version: 1, number: this.orders.size + 1, contactId: b.contactId ?? null, dealId: b.dealId ?? null, statusId: st.id, statusKind: st.kind, total, paidTotal: 0, paymentState: null, trackingNumber: null, ownerMemberId: null, items: b.items, custom: b.customFields ?? {}, updatedAt: iso(this.clock()) };
     this.orders.set(o.id, o);
     return o;
   }
   async updateOrder(id: string, _v: number, body: object) {
+    this.calls.push("updateOrder");
     const o = this.orders.get(id)!;
-    Object.assign(o, body);
+    // Как Sauda: customFields запроса сливаются с прежними и отдаются полем custom.
+    const { customFields, ...rest } = body as { customFields?: Record<string, unknown> };
+    Object.assign(o, rest, customFields ? { custom: { ...o.custom, ...customFields } } : {});
     return this.bump(o);
   }
   async setOrderStatus(id: string, statusId: string) {
