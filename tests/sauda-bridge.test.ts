@@ -32,6 +32,7 @@ function world(over: Partial<BridgeSettings> = {}) {
   const sealer = { seal: (v: string) => `sealed:${v}`, open: (v: string) => v.replace(/^sealed:/, "") };
   const provision = new SaudaProvision(api, links, store, inbound, writer, passthrough, sealer, read, silent, () => NOW);
   inbound.provisionByTag = (d) => provision.byTag(d);
+  inbound.provisionByPayment = (id) => provision.byPayment(id);
   return { s, api, links, log, records, writer, inbound, pusher, provision, store };
 }
 
@@ -347,6 +348,30 @@ describe("сценарий 1: provision", () => {
     expect(after.custom).toMatchObject({ cabinet_url: "https://mybooks.test/books" });
     expect([...w.writer.rights.values()]).toEqual([2]);
     expect(w.api.dealNotes).toEqual([]);
+  });
+
+  it("первая оплата в Sauda по заявке без пары: пара, платёж в MyBooks, кабинет и поля; доплата кабинет не трогает", async () => {
+    const w = world();
+    const d = await paidSaudaDeal(w);
+    w.api.deals.get(d.id)!.createdByKind = "channel";
+    const pay = (amount: number) => delivery(w.s.webhookSecret, event("payment.received", { paymentId: uuid(), dealId: d.id, amount, payForm: "kaspi_gold", currency: "KZT" }));
+    const first = pay(1_000_000);
+    expect((await w.inbound.handle(first.raw, first.header)).body.outcome).toBe("recorded+provisioned");
+    expect(w.api.deals.get(d.id)!.custom).toMatchObject({ cabinet_url: "https://mybooks.test/books" });
+    expect([...w.writer.rights.values()]).toEqual([2]);
+    const second = pay(3_500_000);
+    expect((await w.inbound.handle(second.raw, second.header)).body.outcome).toBe("recorded");
+    expect(w.writer.calls.filter((c) => c.startsWith("recordDealPayment"))).toHaveLength(2);
+    expect([...w.writer.rights.values()]).toEqual([2]);
+  });
+
+  it("первая оплата, но тарифа нет: платёж записан, заметка менеджеру, прав нет", async () => {
+    const w = world();
+    const d = await paidSaudaDeal(w, {});
+    const p = delivery(w.s.webhookSecret, event("payment.received", { paymentId: uuid(), dealId: d.id, amount: 1_000_000, payForm: "kaspi_gold", currency: "KZT" }));
+    expect((await w.inbound.handle(p.raw, p.header)).body.outcome).toBe("recorded+provision_no_plan");
+    expect(w.api.dealNotes).toHaveLength(1);
+    expect(w.writer.rights.size).toBe(0);
   });
 
   it("тег, но тарифа нет: заметка менеджеру в сделке, тег снят, прав нет", async () => {

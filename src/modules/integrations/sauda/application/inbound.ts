@@ -136,6 +136,8 @@ export class SaudaInbound {
   /** Сделка Sauda → MyBooks: новая — зеркало в MyBooks, известная — этап, сумма, ответственный и название по правилу «позже — побеждает». */
   /** Выдача доступа по тегу сделки (ставит фасад: provision сам пользуется входящим потоком — без цикла в конструкторах). */
   provisionByTag: ((d: SaudaDeal) => Promise<Outcome>) | null = null;
+  /** Первая оплата в Sauda по сделке без клиента MyBooks — кабинет выдаётся сам (ставит фасад, как provisionByTag). */
+  provisionByPayment: ((saudaDealId: string) => Promise<Outcome>) | null = null;
 
   async deal(dealId: string | null, s: BridgeSettings): Promise<Outcome> {
     if (!dealId) return "bad_payload";
@@ -304,8 +306,16 @@ export class SaudaInbound {
       return "order_paid";
     }
     const dealId = dataString(w, "dealId");
-    const dealLink = dealId ? await this.links.bySauda("deal", dealId) : null;
-    if (!dealLink) return "unlinked";
+    let dealLink = dealId ? await this.links.bySauda("deal", dealId) : null;
+    if (!dealLink && dealId) {
+      // Заявка из чата ещё без пары (её не зеркалим заранее) — деньги не теряем: пара сейчас, затем платёж.
+      const d = await this.api.getDeal(dealId);
+      if (d && (!s.mapping.pipelineId || d.pipelineId === s.mapping.pipelineId)) {
+        await this.mirrorDeal(d, s);
+        dealLink = await this.links.bySauda("deal", dealId);
+      }
+    }
+    if (!dealId || !dealLink) return "unlinked";
     const deal = await this.records.deal(dealLink.mybooksId);
     if (!deal) return "missing";
     const payForm = myBooksPayForm(s.mapping, dataString(w, "payForm"));
@@ -313,6 +323,7 @@ export class SaudaInbound {
       this.writer.recordDealPayment({ dealId: deal.id, clientId: deal.clientId, amount, paidAt: w.occurredAt, payForm, note: paymentNote(paymentId), key: `sauda:${paymentId}` }),
     );
     await this.pair("payment", created.id, paymentId, null);
+    if (!deal.clientId && this.provisionByPayment) return `recorded+${await this.provisionByPayment(dealId)}`;
     return "recorded";
   }
 

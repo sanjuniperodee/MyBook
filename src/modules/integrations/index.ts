@@ -66,6 +66,7 @@ export class SaudaBridge {
     this.inbound = new SaudaInbound(api, links, this.#inboundLog, records, deps.mybooks, asSauda, settings, deps.logger);
     this.provision = new SaudaProvision(api, links, new DrizzleProvisionStore(), this.inbound, deps.mybooks, asSauda, { seal: encryptSecret, open: decryptSecret }, settings, deps.logger);
     this.inbound.provisionByTag = (d) => this.provision.byTag(d);
+    this.inbound.provisionByPayment = (id) => this.provision.byPayment(id);
     this.orderPay = new SaudaOrderPay(api, pusher, records, settings);
     this.reconcile = new SaudaReconcile(api, records, settings);
   }

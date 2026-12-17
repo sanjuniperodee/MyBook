@@ -164,6 +164,19 @@ export class SaudaProvision {
   }
 
   /**
+   * Оплата в Sauda по сделке, у которой в MyBooks ещё нет клиента (сценарий 1: предоплата → кабинет). Выдача — тем же
+   * provision, один раз на сделку: следующие платежи (доплата) кабинет не трогают. Отказ по делу — заметкой в сделке,
+   * менеджер исправит и поставит тег «завести кабинет».
+   */
+  async byPayment(saudaDealId: string): Promise<string> {
+    if (await this.store.get(saudaDealId)) return "provision_done";
+    const r = await this.provision(saudaDealId);
+    const code = r.status === 200 ? null : String((r.body as { error?: unknown }).error ?? `http_${r.status}`);
+    if (code) await this.api.addDealNote(saudaDealId, provisionFailureNote(code), `mybooks:provision-failed:${saudaDealId}:${code}`);
+    return code ? `provision_${code}` : "provisioned";
+  }
+
+  /**
    * Кабинет и разовая ссылка — в свои поля сделки Sauda ключом моста (до ответа): шаги set_field и шаблоны сообщений
    * Sauda переменных {ответ.*} не видят. Правка приходит вебхуком эхом и отбрасывается. Не вышло — 5xx, сценарий повторит шаг.
    */
