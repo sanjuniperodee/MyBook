@@ -1,0 +1,899 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "member"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "email"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "field"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "entity": {
+          "type": "string",
+          "enum": [
+            "deal",
+            "contact",
+            "company",
+            "product"
+          ]
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$",
+          "description": "Латиница, цифры, «_»; неизменяем; занят → 409 field.key_taken"
+        },
+        "labelRu": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "labelKk": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "text",
+            "textarea",
+            "number",
+            "money",
+            "date",
+            "datetime",
+            "select",
+            "multiselect",
+            "bool",
+            "phone",
+            "email",
+            "url",
+            "member"
+          ]
+        },
+        "options": {
+          "description": "Для select и multiselect",
+          "$ref": "#/$defs/__schema3"
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "createdAt",
+        "entity",
+        "key",
+        "labelRu",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "pipeline"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "name": {
+          "$ref": "#/$defs/__schema5"
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "createdAt",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "stage"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "name": {
+          "$ref": "#/$defs/__schema5"
+        },
+        "pipeline": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "open",
+            "won",
+            "lost"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "createdAt",
+        "name",
+        "pipeline",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "contact"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "name": {
+          "$ref": "#/$defs/__schema5"
+        },
+        "owner": {
+          "$ref": "#/$defs/__schema6"
+        },
+        "phone": {
+          "$ref": "#/$defs/__schema7"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+        },
+        "custom": {
+          "$ref": "#/$defs/__schema8"
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "createdAt",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "company"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "name": {
+          "$ref": "#/$defs/__schema5"
+        },
+        "owner": {
+          "$ref": "#/$defs/__schema6"
+        },
+        "contacts": {
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "custom": {
+          "$ref": "#/$defs/__schema8"
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "createdAt",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "deal"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "contact": {
+          "$ref": "#/$defs/__schema10"
+        },
+        "company": {
+          "$ref": "#/$defs/__schema11"
+        },
+        "owner": {
+          "$ref": "#/$defs/__schema6"
+        },
+        "title": {
+          "$ref": "#/$defs/__schema5"
+        },
+        "amount": {
+          "$ref": "#/$defs/__schema12"
+        },
+        "number": {
+          "$ref": "#/$defs/__schema13"
+        },
+        "stage": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "history": {
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema14"
+          }
+        },
+        "custom": {
+          "$ref": "#/$defs/__schema8"
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "createdAt",
+        "title",
+        "amount",
+        "stage"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "note"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "target": {
+          "type": "string",
+          "enum": [
+            "contact",
+            "company",
+            "deal"
+          ]
+        },
+        "record": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "author": {
+          "$ref": "#/$defs/__schema6"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "createdAt",
+        "target",
+        "record",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "task"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "contact": {
+          "$ref": "#/$defs/__schema10"
+        },
+        "company": {
+          "$ref": "#/$defs/__schema11"
+        },
+        "deal": {
+          "$ref": "#/$defs/__schema15"
+        },
+        "title": {
+          "$ref": "#/$defs/__schema5"
+        },
+        "assignee": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "dueAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "doneAt": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "createdAt",
+        "title",
+        "assignee"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "conversation"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "contact": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "deal": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "channelPhone": {
+          "$ref": "#/$defs/__schema7"
+        },
+        "phone": {
+          "$ref": "#/$defs/__schema7"
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "createdAt",
+        "contact",
+        "phone"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "message"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "conversation": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "direction": {
+          "$ref": "#/$defs/__schema16"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 65536
+        },
+        "attachments": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema17"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "createdAt",
+        "conversation",
+        "direction"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "call"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "conversation": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "direction": {
+          "$ref": "#/$defs/__schema16"
+        },
+        "member": {
+          "$ref": "#/$defs/__schema6"
+        },
+        "durationSec": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "createdAt",
+        "conversation",
+        "direction",
+        "durationSec"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "order"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "contact": {
+          "$ref": "#/$defs/__schema10"
+        },
+        "company": {
+          "$ref": "#/$defs/__schema11"
+        },
+        "deal": {
+          "$ref": "#/$defs/__schema15"
+        },
+        "owner": {
+          "$ref": "#/$defs/__schema6"
+        },
+        "number": {
+          "$ref": "#/$defs/__schema13"
+        },
+        "total": {
+          "$ref": "#/$defs/__schema12"
+        },
+        "status": {
+          "$ref": "#/$defs/__schema18"
+        },
+        "history": {
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema19"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "createdAt",
+        "total",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "payment"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "amount": {
+          "$ref": "#/$defs/__schema20"
+        },
+        "receipt": {
+          "$ref": "#/$defs/__schema21"
+        },
+        "target": {
+          "type": "string",
+          "enum": [
+            "deal",
+            "order"
+          ]
+        },
+        "record": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "paidAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "payForm": {
+          "type": "string",
+          "enum": [
+            "cash",
+            "card",
+            "bank_transfer",
+            "other"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "createdAt",
+        "amount",
+        "target",
+        "record",
+        "paidAt",
+        "payForm"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "refund"
+        },
+        "externalRef": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "amount": {
+          "$ref": "#/$defs/__schema20"
+        },
+        "receipt": {
+          "$ref": "#/$defs/__schema21"
+        },
+        "payment": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "reason": {
+          "$ref": "#/$defs/__schema5"
+        }
+      },
+      "required": [
+        "kind",
+        "externalRef",
+        "createdAt",
+        "amount",
+        "payment",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "__schema0": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+          "description": "Идентификатор записи во внешней системе"
+        }
+      },
+      "required": [
+        "source",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "__schema1": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+    },
+    "__schema2": {
+      "$ref": "#/$defs/__schema1"
+    },
+    "__schema3": {
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema4"
+      }
+    },
+    "__schema4": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "labelRu": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "labelKk": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "color": {
+          "type": "string",
+          "maxLength": 20
+        }
+      },
+      "required": [
+        "value",
+        "labelRu"
+      ]
+    },
+    "__schema5": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "__schema6": {
+      "$ref": "#/$defs/__schema0"
+    },
+    "__schema7": {
+      "type": "string",
+      "pattern": "^\\+[1-9][0-9]{6,14}$"
+    },
+    "__schema8": {
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema9"
+      }
+    },
+    "__schema9": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "$ref": "#/$defs/__schema0"
+            }
+          ]
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "__schema10": {
+      "$ref": "#/$defs/__schema0"
+    },
+    "__schema11": {
+      "$ref": "#/$defs/__schema0"
+    },
+    "__schema12": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema13": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema14": {
+      "type": "object",
+      "properties": {
+        "stage": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "at": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "stage",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "__schema15": {
+      "$ref": "#/$defs/__schema0"
+    },
+    "__schema16": {
+      "type": "string",
+      "enum": [
+        "in",
+        "out"
+      ]
+    },
+    "__schema17": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "fileId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "fileId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "required": [
+            "url"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "__schema18": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "__schema19": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/__schema18"
+        },
+        "at": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "status",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "__schema20": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema21": {
+      "$ref": "#/$defs/__schema17"
+    }
+  }
+}
