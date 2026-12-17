@@ -457,6 +457,25 @@ describe("MyBooks → Sauda: отправка по состоянию", () => {
     expect(w.api.refs.get(`deals|mybooks|${mine.id}`)).not.toBe(theirs.id);
   });
 
+  it("второй логин того же человека: контакт Sauda по номеру уже связан — сделка идёт на него, второго контакта нет", async () => {
+    const w = world();
+    const first = { id: uuid(), name: "Нурай", phone: "77010000001", extraPhones: [], email: null, locale: "ru", managerId: null, deleted: false, updatedAt: NOW };
+    const second = { ...first, id: uuid(), name: "Нурай 2" };
+    w.records.contacts.set(first.id, first);
+    w.records.contacts.set(second.id, second);
+    const one = deal({ clientId: first.id });
+    const two = deal({ clientId: second.id });
+    w.records.deals.set(one.id, one);
+    w.records.deals.set(two.id, two);
+    expect(await w.pusher.push(item("deal", one.id))).toBe("sent");
+    await w.api.moveDeal(w.api.refs.get(`deals|mybooks|${one.id}`)!, { stageId: STAGE_S_PAID });
+    w.api.deals.get(w.api.refs.get(`deals|mybooks|${one.id}`)!)!.closedAt = NOW.toISOString();
+    expect(await w.pusher.push(item("deal", two.id))).toBe("sent");
+    expect(w.api.calls.filter((c) => c === "createContact")).toHaveLength(1);
+    const contactId = w.api.refs.get(`contacts|mybooks|${first.id}`);
+    expect(w.api.deals.get(w.api.refs.get(`deals|mybooks|${two.id}`)!)!.contacts?.[0]?.contactId).toBe(contactId);
+  });
+
   it("409 при правке: перечитываем и повторяем с новой версией", async () => {
     const w = world();
     const mine = deal();

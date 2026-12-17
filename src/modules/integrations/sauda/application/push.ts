@@ -128,8 +128,11 @@ export class SaudaPusher {
           await this.link("contact", userId, saudaId, ctx, null);
           return saudaId;
         } catch (e) {
-          // Найденный по номеру контакт уже связан с другим клиентом MyBooks (дубль человека) — заводим свой.
+          // Найденный по номеру контакт уже связан с другим клиентом MyBooks (тот же человек под вторым логином).
+          // Второй контакт с этим номером Sauda не заведёт (contact.phone_taken) — сделки этого клиента идут на найденный,
+          // без пары: правки второго логина не переписывают имя и номера первого.
           if (!(SaudaApiError.is(e) && e.code === "external_ref.conflict")) throw e;
+          return saudaId;
         }
       }
       const created = await this.api.createContact(body, ctx.idem("contact.create"));
