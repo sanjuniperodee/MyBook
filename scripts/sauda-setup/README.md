@@ -38,7 +38,7 @@ npm run sauda:setup -- --bundle ~/MyBook-private/sauda-export/bundle --out ~/MyB
 - `--mybooks-url` (по умолчанию `https://api.mybooks.kz`), `--skip-webhook`.
 
 Порядок: выгрузка → `sauda:setup` → импорт пакета → (по желанию) `sauda:setup` ещё раз — «уже есть» везде.
-`mapping.json` — готовое значение настройки моста `sauda.mapping` (воронка, пары этапов, товары, причина отказа, тег,
+`mapping.json` — готовое значение настройки моста `sauda.mapping` (воронка, пары этапов, статусы заказов, товары, причина отказа, `provisionTagId` — id тега кабинета,
 `dealCustom` — свои поля сделки MyBooks из `crm_fields` ключ в ключ, без полей выгрузки и служебных полей моста).
 
 ## Что нужно от организации

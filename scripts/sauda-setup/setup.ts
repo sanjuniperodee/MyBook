@@ -12,6 +12,7 @@ import { applyCatalog, getPlans, type CatalogOverrides } from "@/config/site";
 import { common as kkCommon } from "@/i18n/messages/kk/common";
 import { common as ruCommon } from "@/i18n/messages/ru/common";
 import { planNameIn } from "@/i18n/plan-texts-core";
+import { ORDER_STATUSES } from "../sauda-export/map";
 import { insideGit } from "../sauda-export/paths";
 import { configFromEnv, SaudaApi, SaudaError } from "./api";
 import {
@@ -382,13 +383,17 @@ const mapping = {
   lostReasonId,
   orderCustomFields: true,
   dealCustom: dealCustomMapping(bundle, BRIDGE_DEAL_KEYS),
-  cabinetTag: { id: cabinetTagId, name: CABINET_TAG },
+  orderStatuses: Object.fromEntries(Object.entries(ORDER_STATUSES).map(([mybooks, s]) => [mybooks, s.code])),
+  /** id тега «завести кабинет» — мост читает только этот ключ (parseMapping отбрасывает неизвестные). */
+  provisionTagId: cabinetTagId,
+  /** Для людей: название тега; мост его не читает. */
+  provisionTagName: CABINET_TAG,
 };
 const manual = [
   ...(planNeeds.size ? [`Тариф организации не пустил часть настройки: ${[...planNeeds].join("; ")}. Поднять тариф (организации MyBooks нужен «business»: исходящие вебхуки моста, 33 своих поля, 3 воронки) и запустить скрипт ещё раз — он доделает недостающее.`] : []),
-  `Ключ API для моста: Настройки → API → «Создать ключ» (Sauda спросит пароль — подтверждение действия). Название «Мост MyBooks», права: contacts.view, contacts.create, contacts.edit, deals.view, deals.create, deals.edit, tasks.view, tasks.create, tasks.edit, tasks.complete_any, orders.view, orders.manage, payments.view, payments.create, invoices.create. Ключ → MyBooks sauda.apiKey, его id → sauda.apiKeyId.`,
+  `Ключ API для моста: Настройки → API → «Создать ключ» (Sauda спросит пароль — подтверждение действия). Название «Мост MyBooks», права: contacts.view, contacts.create, contacts.edit, deals.view, deals.create, deals.edit (в т. ч. снять тег), conversations.note (заметка «Кабинет MyBooks не заведён»), tasks.view, tasks.create, tasks.edit, tasks.complete_any, orders.view, orders.manage, payments.view, payments.create, invoices.create. Ключ → MyBooks sauda.apiKey, его id → sauda.apiKeyId.`,
   `Кабинет клиента: сценарии «MyBooks: первая оплата → кабинет» и «MyBooks: завести кабинет без оплаты» ставят сделке тег «${CABINET_TAG}»; мост по вебхуку deal.updated вызывает ${MYBOOKS + PROVISION_PATH} у себя, пишет поля «Кабинет клиента» и «Ссылка входа в кабинет» и снимает тег. Шаг «вызвать вебхук» в сценарий Sauda сейчас не ставится (зарезервирован редактором).`,
-  `Сопоставление для моста: sauda.mapping = mapping.json из этой папки (воронка, пары этапов, товары-тарифы, причина отказа, свои поля заказа, dealCustom). Трек мост пишет в поле заказа «track» (mapping.orderFields.track) — его подставляет шаблон «${TRACK_TEMPLATE}».`,
+  `Сопоставление для моста: sauda.mapping = mapping.json из этой папки (воронка, пары этапов, статусы заказов, товары-тарифы, причина отказа, свои поля заказа, dealCustom, provisionTagId — тег кабинета). Трек мост пишет в поле заказа «track» (mapping.orderFields.track) — его подставляет шаблон «${TRACK_TEMPLATE}».`,
   `Шаблон «${CABINET_TEMPLATE}»: ссылку вставляет менеджер из поля «Кабинет клиента» — сценарий ставит ему задачу.`,
   `Сценарии — черновики: проверить и опубликовать в разделе «Сценарии» после включения моста (порядок включения — README моста).`,
 ];
