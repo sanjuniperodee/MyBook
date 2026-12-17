@@ -374,3 +374,18 @@ export class ContactBook {
 export function contactName(name: string | null | undefined, phone: string | null | undefined): string {
   return clip(name) ?? (phone ? phone : "Без имени");
 }
+
+/**
+ * Диалоги по номеру: Sauda держит один диалог на номер (без подключённого канала — архив «Импорт» по цифрам номера),
+ * поэтому диалоги MyBooks с одним номером сливаются. Ключ — id первого (по времени создания), в группе он первым.
+ */
+export function mergeConversations<T extends { id: string; phone: string; createdAt: Date }>(convs: T[]): Map<string, T[]> {
+  const byPhone = new Map<string, T[]>();
+  const sorted = [...convs].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id));
+  for (const c of sorted) {
+    const k = c.phone.replace(/\D/g, "");
+    if (!byPhone.has(k)) byPhone.set(k, []);
+    byPhone.get(k)!.push(c);
+  }
+  return new Map([...byPhone.values()].map((g) => [g[0].id, g]));
+}

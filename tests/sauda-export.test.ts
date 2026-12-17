@@ -9,6 +9,7 @@ import {
   contactName,
   dayKey,
   dealHistory,
+  mergeConversations,
   fieldKey,
   fieldTypeOf,
   fieldValue,
@@ -381,5 +382,18 @@ describe("dealHistory: одна воронка", () => {
       { fromStageId: "sale-2", toStageId: "sale-3", at: at(1) },
     ], "sale-3", at(1), pipe)!;
     expect(Date.parse(h[2].at)).toBeGreaterThan(Date.parse(h[1].at));
+  });
+});
+
+describe("mergeConversations: один диалог на номер", () => {
+  it("сливает диалоги одного номера в самый ранний, разные номера не трогает", () => {
+    const d = (m: number) => new Date(Date.UTC(2026, 0, 1, 0, m));
+    const groups = mergeConversations([
+      { id: "b", phone: "+77010000001", createdAt: d(5) },
+      { id: "a", phone: "+7 701 000 00 01", createdAt: d(1) },
+      { id: "c", phone: "+77010000002", createdAt: d(2) },
+    ]);
+    expect([...groups.keys()]).toEqual(["a", "c"]);
+    expect(groups.get("a")!.map((x) => x.id)).toEqual(["a", "b"]);
   });
 });

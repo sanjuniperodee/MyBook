@@ -27,6 +27,7 @@ import {
   iso,
   kvLines,
   mediaSource,
+  mergeConversations,
   messageText,
   orderHistory,
   orderStatusCode,
@@ -308,6 +309,15 @@ try {
     report.add("диалоги, собранные из звонков без переписки");
   }
 
+  // Sauda держит один диалог на номер (без подключённого канала — архив «Импорт» по цифрам номера), и две внешние ссылки
+  // на один диалог дают conflict. Диалоги MyBooks с одним номером (разные линии магазина, чат сайта) сливаются в первый.
+  const convGroups = mergeConversations([...convOut.values()]);
+  const convPrimary = new Map<string, string>();
+  for (const [primary, group] of convGroups) for (const c of group) convPrimary.set(c.id, primary);
+  const convRef = (id: string) => ref(convPrimary.get(id) ?? id);
+  const mergedConvs = convOut.size - convGroups.size;
+  if (mergedConvs) report.add("диалоги с тем же номером слиты в один (Sauda — один диалог на номер)", mergedConvs);
+
   const orderContact = new Map<string, string>();
   for (const o of orders) {
     const cid = book.has(o.user_id)
@@ -462,9 +472,12 @@ try {
 
   // ─── диалоги и сообщения ──────────────────────────────────────────────────
 
-  for (const c of convOut.values()) {
-    const rec: BundleRecord = { kind: "conversation", externalRef: ref(c.id), createdAt: iso(c.createdAt), updatedAt: iso(c.updatedAt), contact: ref(c.contact), phone: c.phone };
-    if (c.deal && dealById.has(c.deal)) rec.deal = ref(c.deal);
+  for (const group of convGroups.values()) {
+    const c = group[0];
+    const updatedAt = new Date(Math.max(...group.map((x) => x.updatedAt.getTime())));
+    const latestDeal = [...group].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).find((x) => x.deal && dealById.has(x.deal))?.deal;
+    const rec: BundleRecord = { kind: "conversation", externalRef: ref(c.id), createdAt: iso(c.createdAt), updatedAt: iso(updatedAt), contact: ref(c.contact), phone: c.phone };
+    if (latestDeal) rec.deal = ref(latestDeal);
     if (c.channelPhone) rec.channelPhone = c.channelPhone;
     writer.write(rec);
   }
@@ -529,7 +542,7 @@ try {
         report.skip("сообщение без текста и файла");
         continue;
       }
-      const rec: BundleRecord = { kind: "message", externalRef: ref(m.id), createdAt: iso(m.created_at), conversation: ref(m.conversation_id), direction: m.direction };
+      const rec: BundleRecord = { kind: "message", externalRef: ref(m.id), createdAt: iso(m.created_at), conversation: convRef(m.conversation_id), direction: m.direction };
       if (text) rec.text = text;
       if (attachment) rec.attachments = [attachment];
       writer.write(rec);
@@ -542,7 +555,7 @@ try {
   for (const c of calls) {
     const conv = callConv.get(c.id);
     if (!conv) continue;
-    const rec: BundleRecord = { kind: "call", externalRef: ref(c.id), createdAt: iso(c.started_at), conversation: ref(conv), direction: c.direction, durationSec: Math.min(Math.max(0, c.duration_sec ?? 0), 86400) };
+    const rec: BundleRecord = { kind: "call", externalRef: ref(c.id), createdAt: iso(c.started_at), conversation: convRef(conv), direction: c.direction, durationSec: Math.min(Math.max(0, c.duration_sec ?? 0), 86400) };
     const m = member(c.staff_id);
     if (m) rec.member = m;
     writer.write(rec);

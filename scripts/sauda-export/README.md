@@ -88,7 +88,7 @@ npm run sauda:validate -- ~/MyBook-private/sauda-export/bundle
 | `crm_notes` | `note` по сделке или клиенту; служебные — с пометкой «[система]» |
 | внутренние заметки чата | `note` по сделке диалога (или контакту) |
 | `crm_tasks` | `task`; без исполнителя — ответственный сделки, автор или запасной участник |
-| `crm_conversations` + `crm_messages` | `conversation` по телефону (номер магазина — `channelPhone`) и `message`; удалённое из CRM — «[сообщение удалено]», голосовое — с расшифровкой |
+| `crm_conversations` + `crm_messages` | `conversation` по телефону (номер магазина — `channelPhone`) и `message`; Sauda держит один диалог на номер, поэтому диалоги MyBooks с одним номером (разные линии, чат сайта) слиты в самый ранний — число в `report.md`; удалённое из CRM — «[сообщение удалено]», голосовое — с расшифровкой |
 | `crm_calls` | `call` в диалоге того же номера |
 | `orders` + `order_events` | `order`: номер, сумма (к оплате + предоплата), статус и история статусов кодами Sauda (`pending_payment` → `awaiting_payment`, остальные как есть) |
 | `crm_payments`, `order_payments` | `payment` по сделке/заказу с формой оплаты и чеком; отменённые руководителем — нет |
