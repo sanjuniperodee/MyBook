@@ -50,7 +50,9 @@ npm run sauda:validate -- ~/MyBook-private/sauda-export/bundle
 ## Импорт в Sauda
 
 1. До импорта в организации: участники-сотрудники с теми же почтами (строка `member` только сопоставляет, приглашений нет),
-   статусы заказов с кодами из отчёта (`pending_payment, paid, in_production, shipped, delivered, cancelled`), пояс +05:00.
+   пояс +05:00 и настройка `npm run sauda:setup -- --bundle <этот пакет>` (`scripts/sauda-setup`): воронки, этапы, свои поля
+   с теми же вариантами, статусы заказов с кодами моста (`awaiting_payment, paid, in_production, shipped, delivered, cancelled`
+   — таблица `ORDER_STATUSES` в `map.ts`), товары-тарифы, шаблоны.
 2. Части грузятся **по порядку**: часть N ссылается на строки частей до неё, поэтому пробный запуск (`dry-run`) части N
    осмысленен только после записи (`run`) частей 1…N−1. Для каждой части: загрузка файла (`files`, класс `import`) →
    `POST /import-bundles {"fileId", "keepNumbers": true}` → `dry-run` → `run`.
@@ -68,7 +70,7 @@ npm run sauda:validate -- ~/MyBook-private/sauda-export/bundle
 |---|---|
 | сотрудники (`users.role = admin`) | `member` по почте; отключённые — нет |
 | `crm_fields` + договорённость и прочее сделки | `field`: свои поля MyBooks и `source`, `utm`, `tags`, `staff_note`, `lost_reason`, `extra_phones`, `seller`, `agreed_plan`, `agreed_gifts`, `agreed_copies`, `batch_id`, `batch_index` (с 1), `batch_size`; у контакта `tags`, `first_touch`, `extra_phones`, `locale` |
-| `crm_pipelines`, `crm_stages` | воронки и этапы (open/won/lost) по названию; одинаковые названия получают « (2)» |
+| `crm_pipelines`, `crm_stages` | воронки и этапы (open/won/lost) по названию, в пределах Sauda (воронка ≤ 80, этап ≤ 60 знаков); одинаковые названия получают « (2)» — `uniqueName` в `map.ts`, её же берёт настройка |
 | клиенты и номера без аккаунта | `contact`: имя, телефон E.164, почта (кроме заглушек `@phone.invalid`), ответственный |
 | `crm_deals` + `crm_stage_history` | `deal` с номером, суммой (тиыны), этапом, историей переходов (текущий этап — последним) |
 | `crm_notes` | `note` по сделке или клиенту; служебные — с пометкой «[система]» |
@@ -76,7 +78,7 @@ npm run sauda:validate -- ~/MyBook-private/sauda-export/bundle
 | `crm_tasks` | `task`; без исполнителя — ответственный сделки, автор или запасной участник |
 | `crm_conversations` + `crm_messages` | `conversation` по телефону (номер магазина — `channelPhone`) и `message`; удалённое из CRM — «[сообщение удалено]», голосовое — с расшифровкой |
 | `crm_calls` | `call` в диалоге того же номера |
-| `orders` + `order_events` | `order`: номер, сумма (к оплате + предоплата), статус, история статусов |
+| `orders` + `order_events` | `order`: номер, сумма (к оплате + предоплата), статус и история статусов кодами Sauda (`pending_payment` → `awaiting_payment`, остальные как есть) |
 | `crm_payments`, `order_payments` | `payment` по сделке/заказу с формой оплаты и чеком; отменённые руководителем — нет |
 | оплаченный заказ без записей журнала | `payment` на недостающую сумму в день оплаты заказа |
 | возвраты | `refund` к платежам той же сделки/заказа (последний платёж не позже возврата, при нехватке — частями) |

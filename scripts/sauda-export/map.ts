@@ -55,6 +55,38 @@ export function clip(raw: string | null | undefined, max = 300): string | null {
   return [...s].length > max ? [...s].slice(0, max - 1).join("") + "…" : s;
 }
 
+/** Пределы названий в Sauda (CreatePipelineBody name ≤ 80, StageInput name ≤ 60): импорт ищет воронку и этап по названию. */
+export const PIPELINE_NAME_MAX = 80;
+export const STAGE_NAME_MAX = 60;
+
+/**
+ * Название, уникальное без учёта регистра в `taken` (так их сравнивает Sauda), не длиннее `max`: повтор получает « (2)», « (3)»…
+ * Одна функция для выгрузки и настройки организации — иначе пакет не попадёт на заведённые воронки и этапы.
+ */
+export function uniqueName(taken: Set<string>, raw: string | null | undefined, max: number): string {
+  const base = clip(raw, max) ?? "Без названия";
+  let name = base;
+  for (let i = 2; taken.has(name.toLowerCase()); i++) {
+    const tail = ` (${i})`;
+    name = `${clip(raw, max - tail.length) ?? "Без названия"}${tail}`;
+  }
+  taken.add(name.toLowerCase());
+  return name;
+}
+
+// ─── статусы заказов ─────────────────────────────────────────────────────────
+
+/** Статус заказа MyBooks → код статуса заказа Sauda (как `DEFAULT_MAPPING.orderStatuses` моста). Название, вид — для настройки. */
+export const ORDER_STATUSES: Record<string, { code: string; name: string; kind: "new" | "in_progress" | "shipped" | "done" | "cancelled" }> = {
+  pending_payment: { code: "awaiting_payment", name: "Ждёт оплаты", kind: "new" },
+  paid: { code: "paid", name: "Оплачен", kind: "in_progress" },
+  in_production: { code: "in_production", name: "В производстве", kind: "in_progress" },
+  shipped: { code: "shipped", name: "Отправлен", kind: "shipped" },
+  delivered: { code: "delivered", name: "Доставлен", kind: "done" },
+  cancelled: { code: "cancelled", name: "Отменён", kind: "cancelled" },
+};
+export const orderStatusCode = (status: string) => ORDER_STATUSES[status]?.code ?? status;
+
 // ─── деньги ──────────────────────────────────────────────────────────────────
 
 export type SaudaPayForm = "cash" | "card" | "bank_transfer" | "other";

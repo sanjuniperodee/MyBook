@@ -28,9 +28,13 @@ import {
   mediaSource,
   messageText,
   orderHistory,
+  orderStatusCode,
   payFormOf,
   phoneMatchKey,
+  PIPELINE_NAME_MAX,
   ref,
+  STAGE_NAME_MAX,
+  uniqueName,
   tiyn,
   toE164,
   type BundleRecord,
@@ -342,18 +346,12 @@ try {
     writer.write(rec);
   }
 
-  const uniqueName = (taken: Set<string>, raw: string) => {
-    let name = clip(raw) ?? "Без названия";
-    for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${clip(raw, 290) ?? "Без названия"} (${i})`;
-    taken.add(name.toLowerCase());
-    return name;
-  };
   const pipelineNames = new Set<string>();
-  for (const p of pipelines) writer.write({ kind: "pipeline", externalRef: ref(p.id), createdAt: iso(p.created_at), updatedAt: iso(p.updated_at), name: uniqueName(pipelineNames, p.name) });
+  for (const p of pipelines) writer.write({ kind: "pipeline", externalRef: ref(p.id), createdAt: iso(p.created_at), updatedAt: iso(p.updated_at), name: uniqueName(pipelineNames, p.name, PIPELINE_NAME_MAX) });
   const stageNames = new Map<string, Set<string>>();
   for (const s of stages) {
     if (!stageNames.has(s.pipeline_id)) stageNames.set(s.pipeline_id, new Set());
-    writer.write({ kind: "stage", externalRef: ref(s.id), createdAt: iso(s.created_at), updatedAt: iso(s.updated_at), name: uniqueName(stageNames.get(s.pipeline_id)!, s.name), pipeline: ref(s.pipeline_id), type: s.kind });
+    writer.write({ kind: "stage", externalRef: ref(s.id), createdAt: iso(s.created_at), updatedAt: iso(s.updated_at), name: uniqueName(stageNames.get(s.pipeline_id)!, s.name, STAGE_NAME_MAX), pipeline: ref(s.pipeline_id), type: s.kind });
   }
 
   // ─── контакты ──────────────────────────────────────────────────────────────
@@ -549,7 +547,7 @@ try {
   for (const d of deals) if (d.order_id && !dealOfOrder.has(d.order_id)) dealOfOrder.set(d.order_id, d.id);
   const statuses = new Set<string>();
   for (const o of orders) {
-    const history = orderHistory(o.created_at, (eventsByOrder.get(o.id) ?? []).map((e) => ({ status: e.status, at: e.created_at })), o.status, o.updated_at);
+    const history = orderHistory(o.created_at, (eventsByOrder.get(o.id) ?? []).map((e) => ({ status: e.status && orderStatusCode(e.status), at: e.created_at })), orderStatusCode(o.status), o.updated_at);
     const rec: BundleRecord = {
       kind: "order",
       externalRef: ref(o.id),
@@ -558,7 +556,7 @@ try {
       contact: ref(orderContact.get(o.id)!),
       number: o.number,
       total: tiyn(Math.max(0, o.amount + o.prepaid_amount)),
-      status: o.status,
+      status: orderStatusCode(o.status),
     };
     const deal = dealOfOrder.get(o.id);
     if (deal) rec.deal = ref(deal);
@@ -566,7 +564,7 @@ try {
     if (owner) rec.owner = owner;
     if (history) rec.history = history;
     for (const h of history ?? []) statuses.add(h.status);
-    statuses.add(o.status);
+    statuses.add(orderStatusCode(o.status));
     writer.write(rec);
   }
   report.info.set("заказы: коды статусов (завести в Sauda до импорта)", [...statuses].sort().join(", "));
