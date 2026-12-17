@@ -10,8 +10,8 @@ import { SaudaPusher } from "@/modules/integrations/sauda/application/push";
 import { SaudaReconcile } from "@/modules/integrations/sauda/application/reconcile";
 import { apiBase, parseSettings } from "@/modules/integrations/sauda/application/settings";
 import { signSauda } from "@/modules/integrations/sauda/domain/signature";
-import type { OrderSnapshot } from "@/modules/integrations/sauda/domain/records";
-import { BRIDGE_KEY_ID, deal, FakeSauda, MEMBER_S, MemoryInbound, MemoryLinks, MemoryProvisions, MemoryQueue, MemoryRecords, MemoryWriter, PIPELINE, settings, STAFF_MB, STAGE_MB_NEW, STAGE_MB_PAID, STAGE_S_NEW, STAGE_S_PAID, uuid } from "./doubles/sauda";
+import { orderCustom, type OrderSnapshot } from "@/modules/integrations/sauda/domain/records";
+import { BRIDGE_KEY_ID, deal, FakeSauda, MEMBER_S, MemoryInbound, MemoryLinks, MemoryProvisions, MemoryQueue, MemoryRecords, MemoryWriter, PIPELINE, settings, STAFF_MB, STAGE_MB_NEW, STAGE_MB_PAID, STAGE_S_NEW, STAGE_S_PAID, TAG_PROVISION, uuid } from "./doubles/sauda";
 
 const NOW = new Date("2026-12-17T08:00:00Z");
 const silent = { info: () => {}, warn: () => {}, error: () => {} };
@@ -31,6 +31,7 @@ function world(over: Partial<BridgeSettings> = {}) {
   const store = new MemoryProvisions();
   const sealer = { seal: (v: string) => `sealed:${v}`, open: (v: string) => v.replace(/^sealed:/, "") };
   const provision = new SaudaProvision(api, links, store, inbound, writer, passthrough, sealer, read, silent, () => NOW);
+  inbound.provisionByTag = (d) => provision.byTag(d);
   return { s, api, links, log, records, writer, inbound, pusher, provision, store };
 }
 
@@ -296,6 +297,44 @@ describe("сценарий 1: provision", () => {
     expect(w.api.calls.filter((c) => c === "updateDeal")).toHaveLength(patches);
   });
 
+  it("тег «завести кабинет» (сценарий Sauda): доступ выдан, поля в сделке, тег снят — и при событии со старой версией", async () => {
+    const w = world();
+    const d = await paidSaudaDeal(w);
+    const sync = delivery(w.s.webhookSecret, event("deal.updated", { dealId: d.id }));
+    expect((await w.inbound.handle(sync.raw, sync.header)).body.outcome).toBe("created");
+    w.api.deals.get(d.id)!.tagIds = [TAG_PROVISION]; // тег версию не меняет
+    const tagged = delivery(w.s.webhookSecret, event("deal.updated", { dealId: d.id, changedFields: ["tagIds"] }));
+    expect((await w.inbound.handle(tagged.raw, tagged.header)).body.outcome).toBe("stale+provisioned");
+    const after = w.api.deals.get(d.id)!;
+    expect(after.tagIds).toEqual([]);
+    expect(after.custom).toMatchObject({ cabinet_url: "https://mybooks.test/books" });
+    expect([...w.writer.rights.values()]).toEqual([2]);
+    expect(w.api.dealNotes).toEqual([]);
+  });
+
+  it("тег, но тарифа нет: заметка менеджеру в сделке, тег снят, прав нет", async () => {
+    const w = world();
+    const d = await paidSaudaDeal(w, {});
+    w.api.deals.get(d.id)!.tagIds = [TAG_PROVISION];
+    const tagged = delivery(w.s.webhookSecret, event("deal.updated", { dealId: d.id }));
+    expect((await w.inbound.handle(tagged.raw, tagged.header)).body.outcome).toBe("created+provision_no_plan");
+    expect(w.api.deals.get(d.id)!.tagIds).toEqual([]);
+    expect(w.api.dealNotes).toEqual([{ dealId: d.id, body: expect.stringContaining("не выбран тариф") }]);
+    expect(w.writer.rights.size).toBe(0);
+  });
+
+  it("тег при сбое Sauda: вебхук 500, тег остаётся — Sauda повторит доставку", async () => {
+    const w = world();
+    const d = await paidSaudaDeal(w);
+    w.api.deals.get(d.id)!.tagIds = [TAG_PROVISION];
+    w.api.getContact = async () => {
+      throw new SaudaApiError(503, "http.503", "недоступна");
+    };
+    const tagged = delivery(w.s.webhookSecret, event("deal.updated", { dealId: d.id }));
+    expect((await w.inbound.handle(tagged.raw, tagged.header)).status).toBe(500);
+    expect(w.api.deals.get(d.id)!.tagIds).toEqual([TAG_PROVISION]);
+  });
+
   it("ссылка истекает — новая ссылка, права не выдаются повторно", async () => {
     const w = world();
     const d = await paidSaudaDeal(w);
@@ -470,5 +509,12 @@ describe("сверка «цифры сходятся»", () => {
 
   it("мост выключен — сверки нет", async () => {
     expect(await new SaudaReconcile(new FakeSauda(), new MemoryRecords(), async () => settings({ enabled: false })).run()).toBeNull();
+  });
+});
+
+describe("свои поля заказа", () => {
+  it("трек — и своим полем track (шаблоны Sauda видят {заказ.custom.*}), получатель — recipient_name", () => {
+    const o = { contactName: "Тест Получателей", contactPhone: "87010000009", deliveryMethod: "courier", city: "Алматы", address: null, desiredDate: null, trackingNumber: "TRK-0001" } as unknown as OrderSnapshot;
+    expect(orderCustom(o, settings().mapping)).toEqual({ recipient_name: "Тест Получателей", recipient_phone: "+77010000009", delivery_method: "courier", city: "Алматы", track: "TRK-0001" });
   });
 });

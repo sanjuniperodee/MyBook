@@ -39,6 +39,8 @@ export interface OrderFieldKeys {
   city: string;
   address: string;
   desiredDate: string;
+  /** Трек своим полем рядом с родным треком заказа: шаблоны сообщений Sauda видят только {заказ.custom.*}. */
+  track: string;
 }
 
 export interface SaudaMapping {
@@ -60,6 +62,8 @@ export interface SaudaMapping {
   products: Record<string, string>;
   /** Причина отказа Sauda для сделок, закрытых в MyBooks отказом. */
   lostReasonId: string | null;
+  /** Тег сделки Sauda «завести кабинет»: его ставит сценарий Sauda, мост выдаёт доступ (provision) и снимает тег. Нет — выключено. */
+  provisionTagId: string | null;
   /** Код причины отмены заказа в Sauda. */
   cancelReason: string;
 }
@@ -78,7 +82,7 @@ export const DEFAULT_MAPPING: SaudaMapping = {
   // Те же ключи, что создаёт выгрузка scripts/sauda-export (agreed_*, batch_size); price_per_book, cabinet_url и cabinet_access_link — только мост.
   dealFields: { plan: "agreed_plan", pricePerBook: "price_per_book", copies: "agreed_copies", books: "batch_size", gifts: "agreed_gifts", cabinetUrl: "cabinet_url", accessLink: "cabinet_access_link" },
   dealCustom: {},
-  orderFields: { recipient: "recipient_name", phone: "recipient_phone", method: "delivery_method", city: "city", address: "address", desiredDate: "desired_date" },
+  orderFields: { recipient: "recipient_name", phone: "recipient_phone", method: "delivery_method", city: "city", address: "address", desiredDate: "desired_date", track: "track" },
   orderCustomFields: false,
   payForms: {
     "Kaspi Gold": "kaspi_gold",
@@ -89,6 +93,7 @@ export const DEFAULT_MAPPING: SaudaMapping = {
   },
   products: {},
   lostReasonId: null,
+  provisionTagId: null,
   cancelReason: "cancelled_by_platform",
 };
 
@@ -130,6 +135,7 @@ export function parseMapping(raw: string | null | undefined): SaudaMapping {
     } as Record<string, SaudaPayForm>,
     products: strings(m.products),
     lostReasonId: typeof m.lostReasonId === "string" && m.lostReasonId ? m.lostReasonId : null,
+    provisionTagId: typeof m.provisionTagId === "string" && m.provisionTagId ? m.provisionTagId : null,
     cancelReason: str(m.cancelReason, DEFAULT_MAPPING.cancelReason),
   };
 }

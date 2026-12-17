@@ -134,11 +134,22 @@ export class SaudaInbound {
   // ─── сделки ──────────────────────────────────────────────────────────────
 
   /** Сделка Sauda → MyBooks: новая — зеркало в MyBooks, известная — этап, сумма, ответственный и название по правилу «позже — побеждает». */
+  /** Выдача доступа по тегу сделки (ставит фасад: provision сам пользуется входящим потоком — без цикла в конструкторах). */
+  provisionByTag: ((d: SaudaDeal) => Promise<Outcome>) | null = null;
+
   async deal(dealId: string | null, s: BridgeSettings): Promise<Outcome> {
     if (!dealId) return "bad_payload";
     const d = await this.api.getDeal(dealId);
     if (!d) return "missing";
     if (s.mapping.pipelineId && d.pipelineId !== s.mapping.pipelineId) return "other_pipeline";
+    const outcome = await this.syncDeal(d, s);
+    // Тег не меняет версию сделки — проверяем его после синхронизации, даже если она отбросила событие как старое.
+    const tag = s.mapping.provisionTagId;
+    if (tag && this.provisionByTag && d.tagIds?.includes(tag)) return `${outcome}+${await this.provisionByTag(d)}`;
+    return outcome;
+  }
+
+  private async syncDeal(d: SaudaDeal, s: BridgeSettings): Promise<Outcome> {
     const link = await this.links.bySauda("deal", d.id);
     if (!link) return (await this.mirrorDeal(d, s)) ? "created" : "skipped";
     if (link.originVersion !== null && d.version <= link.originVersion) return "stale";

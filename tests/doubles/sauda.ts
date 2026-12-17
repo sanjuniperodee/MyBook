@@ -20,6 +20,8 @@ export const STAGE_MB_PAID = "10000000-0000-4000-8000-000000000002";
 export const STAGE_S_NEW = "20000000-0000-4000-8000-000000000001";
 export const STAGE_S_PAID = "20000000-0000-4000-8000-000000000002";
 export const PIPELINE = "20000000-0000-4000-8000-0000000000aa";
+/** Тег сделки Sauda «MyBooks: завести кабинет». */
+export const TAG_PROVISION = "20000000-0000-4000-8000-0000000000bb";
 export const STAFF_MB = "30000000-0000-4000-8000-000000000001";
 export const MEMBER_S = "40000000-0000-4000-8000-000000000001";
 export const BRIDGE_KEY_ID = "50000000-0000-4000-8000-000000000001";
@@ -39,6 +41,7 @@ export function settings(over: Partial<BridgeSettings> = {}): BridgeSettings {
         pipelineId: PIPELINE,
         stages: { [STAGE_MB_NEW]: STAGE_S_NEW, [STAGE_MB_PAID]: STAGE_S_PAID },
         payForms: { "Kaspi Gold": "kaspi_gold", Наличные: "cash" },
+        provisionTagId: TAG_PROVISION,
       }),
     ),
     ...over,
@@ -145,9 +148,17 @@ export class FakeSauda implements SaudaApi {
     d.ownerMemberId = ownerMemberId;
     return { ...this.bump(d) };
   }
-  async addDealNote() {
+  dealNotes: { dealId: string; body: string }[] = [];
+  async addDealNote(dealId: string, body: string) {
     this.calls.push("addDealNote");
+    this.dealNotes.push({ dealId, body });
     return { id: uuid() };
+  }
+  /** Как Sauda: тег не меняет версию сделки. */
+  async removeDealTag(dealId: string, tagId: string) {
+    this.calls.push("removeDealTag");
+    const d = this.deals.get(dealId)!;
+    d.tagIds = (d.tagIds ?? []).filter((t) => t !== tagId);
   }
 
   async listTasks(query: Query): Promise<Page<SaudaTask>> {
