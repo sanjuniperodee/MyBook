@@ -6,7 +6,7 @@ import path from "node:path";
 import { z } from "zod";
 import schemaJson from "./import-bundle.schema.json" with { type: "json" };
 
-export const bundleRow = z.fromJSONSchema(schemaJson as Parameters<typeof z.fromJSONSchema>[0]);
+export const bundleRow = z.fromJSONSchema(schemaJson as unknown as Parameters<typeof z.fromJSONSchema>[0]);
 
 /** Ошибки строки по схеме (пусто — строка верна). */
 export function rowErrors(row: unknown): string[] {
