@@ -220,6 +220,7 @@ export function orderCustom(o: OrderSnapshot, m: SaudaMapping): Record<string, u
   if (o.city) out[f.city] = o.city;
   if (o.address) out[f.address] = o.address;
   if (o.desiredDate) out[f.desiredDate] = o.desiredDate;
+  if (o.trackingNumber) out[f.track] = o.trackingNumber;
   return out;
 }
 

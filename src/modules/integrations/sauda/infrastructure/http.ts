@@ -97,6 +97,9 @@ export class SaudaHttpClient implements SaudaApi {
   addDealNote(id: string, body: string, idem: string) {
     return this.request<{ id: string }>("POST", `/deals/${id}/notes`, { body: { body }, idem });
   }
+  async removeDealTag(id: string, tagId: string) {
+    await this.request("DELETE", `/deals/${id}/tags/${tagId}`);
+  }
 
   listTasks(query: Query) {
     return this.request<Page<SaudaTask>>("GET", "/tasks", { query });

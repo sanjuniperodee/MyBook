@@ -29,6 +29,8 @@ export interface SaudaDeal {
   wonAt: string | null;
   lostReasonId: string | null;
   contacts?: { contactId?: string; id?: string; isPrimary?: boolean }[];
+  /** Теги сделки (тег не меняет версию сделки). */
+  tagIds?: string[];
   updatedAt: string;
 }
 
@@ -147,6 +149,7 @@ export interface SaudaApi {
   moveDeal(id: string, body: { stageId: string; lostReasonId?: string; lostComment?: string; version?: number }, idem: string): Promise<SaudaDeal>;
   assignDeal(id: string, ownerMemberId: string | null, idem: string): Promise<SaudaDeal>;
   addDealNote(id: string, body: string, idem: string): Promise<{ id: string }>;
+  removeDealTag(id: string, tagId: string): Promise<void>;
 
   listTasks(query: Query): Promise<Page<SaudaTask>>;
   createTask(body: object, idem: string): Promise<SaudaTask>;

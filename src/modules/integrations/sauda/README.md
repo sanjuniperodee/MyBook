@@ -84,11 +84,17 @@ SaudaPusher: состояние записи → публичное API
 
 ## Сценарии
 
-### 1. «Предоплата → кабинет» (`POST /api/integrations/sauda/provision`)
+### 1. «Предоплата → кабинет» (тег сделки; `POST /api/integrations/sauda/provision` — на будущее)
 
-Действие сценария Sauda `call_webhook` после оплаты сделки. Подпись — та же схема, что у вебхуков, секрет узла
-сценария = `sauda.provisionSecret`. Тело: `{"dealId": "{объект.id}"}` (в шаблонах Sauda переменные — `{…}`, а «{{» —
-литеральная скобка; объект запуска `trigger.payment_milestone` / `trigger.manual` — сделка) — остальное мост читает из Sauda сам.
+**Сейчас — тегом.** Шаг `call_webhook` в черновик сценария Sauda не поставить (узел в списке `reserved` редактора), поэтому
+сценарий Sauda ставит сделке тег «MyBooks: завести кабинет» (`mapping.provisionTagId`). Тег приходит вебхуком
+`deal.updated` (`changedFields: ["tagIds"]`; версия сделки от тега не меняется — тег проверяется и у события, которое
+синхронизация отбросила как старое). Мост выдаёт доступ (шаги ниже) и снимает тег. Отказ по делу (`409`/`422` ниже) —
+заметка менеджеру в сделке и тег снят: менеджер исправит и поставит тег снова. Сбой (Sauda или MyBooks недоступны) — тег
+остаётся, вебхук отвечает 500, Sauda повторит доставку.
+
+**Потом — `call_webhook`**, когда Sauda откроет его в черновиках: подпись — та же схема, что у вебхуков, секрет узла =
+`sauda.provisionSecret`, тело `{"dealId": "{объект.id}"}` (переменные Sauda — `{…}`, «{{» — литеральная скобка).
 
 1. Контакт сделки и его основной номер; тариф и «книг в пакете» — из своих полей сделки (`dealFields.plan`, `dealFields.books`).
 2. Клиент MyBooks: прежняя выдача → пара контакта → ровно один клиент с этим номером → новый аккаунт (вход по телефону).
@@ -99,8 +105,8 @@ SaudaPusher: состояние записи → публичное API
    переменные `{ответ.*}` видит только следующий `call_webhook`, а `set_field` и шаблоны сообщений — нет. Ответ
    `{clientUrl, accessLink, login}` остаётся для следующих шагов-вебхуков. Ссылку клиенту отправляет менеджер по задаче сценария.
 
-Повтор с тем же `dealId` — тот же клиент, те же права и та же ссылка (пока ей больше часа жизни; ссылка действует 72 ч).
-Ответ 5xx — сценарий Sauda повторит шаг.
+Повтор по той же сделке (тег поставлен снова, вызов повторён) — тот же клиент, те же права и та же ссылка (пока ей больше
+часа жизни; ссылка действует 72 ч).
 
 ### 2. Заказ из кабинета и постоплата
 
@@ -144,17 +150,19 @@ QR — из `qrPayload`. Вебхук `payment.received` с заказом по�
    все, кому видна сделка). Другие ключи — в `mapping.dealFields`; свои поля
    сделки MyBooks (`crm_fields`) мост переносит только перечисленные в `mapping.dealCustom` (`{"ключ MyBooks": "ключ Sauda"}`).
 4. **Статусы заказов** с кодами из таблицы выше (или свои — в `mapping.orderStatuses`); товары-тарифы — `mapping.products`.
-   Свои поля заказа — `recipient_name`, `recipient_phone`, `delivery_method`, `city`, `address`, `desired_date` (ключи — `mapping.orderFields`); отправляются после общего 11в.4 при `orderCustomFields: true`. Трек — родным треком заказа Sauda.
+   Свои поля заказа — `recipient_name`, `recipient_phone`, `delivery_method`, `city`, `address`, `desired_date`, `track`
+   (ключи — `mapping.orderFields`); отправляются после общего 11в.4 при `orderCustomFields: true`. Трек — родным треком
+   заказа Sauda и своим полем `track` (шаблоны сообщений видят только `{заказ.custom.*}`).
 5. **Сотрудники**: `sauda.members` — `{"<id сотрудника MyBooks>": "<id участника Sauda>"}` (ключу API Sauda список
    участников не отдаёт — по замыслу, поэтому таблица ведётся вручную).
 6. **Вебхук** на `https://api.mybooks.kz/api/integrations/sauda/webhook` с событиями `contact.updated`, `deal.*`,
    `task.created|updated|completed|reassigned`, `payment.received`, `payment.voided`, `refund.succeeded`; секрет →
    `sauda.webhookSecret`.
-7. **Сценарий** «Предоплата → кабинет» (`trigger.payment_milestone` по сделке воронки MyBooks; для ручного запуска —
-   `trigger.manual` по сделке): `call_webhook` на `https://api.mybooks.kz/api/integrations/sauda/provision`, тело
-   `{"dealId": "{объект.id}"}`, секрет → `sauda.provisionSecret` → `move_stage` → `create_task` «Отправить клиенту
-   ссылку на кабинет» (ссылка — в поле сделки `cabinet_access_link`, логин — номер клиента). `call_webhook` доступен при
-   фиче тарифа `feature.webhooks_out` и праве `api.manage` у того, кто настраивает.
+7. **Тег и сценарии** «Завести кабинет»: тег сделки «MyBooks: завести кабинет» (его id → `mapping.provisionTagId`).
+   Сценарий 1: первая оплата (`trigger.payment_milestone`, deposit) → условие «воронка MyBooks» → `add_tag` →
+   `create_task` «Отправить клиенту ссылку на кабинет» (ссылка — в поле сделки `cabinet_access_link`, логин — номер
+   клиента). Сценарий для ручного запуска из сделки (`trigger.manual`) → `add_tag` → та же задача. Мосту нужен ключ API
+   с правом снимать теги и писать заметки сделки.
 8. **Шаблоны** сообщений клиенту (оплата заказа и др.) — в организации, на языках ru/kk; ссылку на кабинет шаблоном
    пока не отправить (своих полей сделки среди переменных шаблонов нет).
 
@@ -170,7 +178,7 @@ QR — из `qrPayload`. Вебхук `payment.received` с заказом по�
 | `sauda.apiKey` | ключ API моста | шифр в базе или `SAUDA_API_KEY` |
 | `sauda.apiKeyId` | id этого ключа (эхо) | база или `SAUDA_API_KEY_ID` |
 | `sauda.webhookSecret` | секрет вебхука | шифр в базе или `SAUDA_WEBHOOK_SECRET` |
-| `sauda.provisionSecret` | секрет узла сценария 1 | шифр в базе или `SAUDA_PROVISION_SECRET` |
+| `sauda.provisionSecret` | секрет узла `call_webhook` сценария 1 — пока Sauda не откроет узел, не нужен | шифр в базе или `SAUDA_PROVISION_SECRET` |
 | `sauda.source` | метка внешних id (`mybooks`) | база |
 | `sauda.members`, `sauda.mapping` | JSON соответствий | база |
 | `sauda.orderPay` | `off` / `on` — постоплата заказов через Sauda | база |
@@ -186,7 +194,7 @@ QR — из `qrPayload`. Вебхук `payment.received` с заказом по�
 4. `sauda.enabled = on`. С этого момента правки MyBooks идут в очередь; первые проходы находят выгруженные записи по
    внешним id и не создают дублей.
 5. Подписать вебхук в Sauda; проверить в «Мониторинге» `sauda.push` и первую сверку `sauda.reconcile`.
-6. Включить сценарий 1 в Sauda; проверить на тестовой сделке.
+6. Включить сценарии «Завести кабинет» в Sauda (и `mapping.provisionTagId`); проверить на тестовой сделке: тег снят, поля `cabinet_url` и `cabinet_access_link` заполнены.
 7. `sauda.orderPay = on` — постоплата заказов кабинета через счёт Sauda (Kaspi MyBooks остаётся для сертификатов,
    счетов из чата и пакетов ИИ).
 
@@ -219,5 +227,7 @@ QR — из `qrPayload`. Вебхук `payment.received` с заказом по�
 - Список задач без фильтра статуса (`status=any`).
 - Свои поля заказа (11в.4) — до слияния доставка и получатель в Sauda не уходят.
 - Поиск возврата/платежа Sauda по внешнему id для сверки возвратов.
+- `call_webhook` в черновиках сценариев (сейчас в списке `reserved` редактора) и создание пустого сценария через API:
+  тогда «Завести кабинет» вызывал бы provision напрямую, без тега.
 - Переменные `{ответ.*}` в шагах `set_field` и `send_message`/`send_template` и свои поля сделки как переменные шаблонов
   сообщений: тогда ссылку на кабинет отправлял бы сам сценарий, без поля `cabinet_access_link` и задачи менеджеру.

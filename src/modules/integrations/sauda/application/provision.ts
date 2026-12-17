@@ -1,5 +1,5 @@
 import { SAUDA_HEADERS, verifySauda } from "../domain/signature";
-import { isVersionConflict, type SaudaApi } from "./api";
+import { isVersionConflict, type SaudaApi, type SaudaDeal } from "./api";
 import { numberField, primaryContactId, primaryPhone, stringField, type SaudaInbound } from "./inbound";
 import type { AsSauda, BridgeLogger, LinkStore, MyBooksWriter, SettingsReader } from "./ports";
 
@@ -51,7 +51,7 @@ const fail = (status: number, error: string): ProvisionResult => ({ status, body
  */
 export class SaudaProvision {
   constructor(
-    private readonly api: Pick<SaudaApi, "getDeal" | "getContact" | "updateDeal">,
+    private readonly api: Pick<SaudaApi, "getDeal" | "getContact" | "updateDeal" | "addDealNote" | "removeDealTag">,
     private readonly links: LinkStore,
     private readonly store: ProvisionStore,
     private readonly inbound: Pick<SaudaInbound, "clientFor" | "mirrorDeal">,
@@ -149,6 +149,21 @@ export class SaudaProvision {
   }
 
   /**
+   * Тег «завести кабинет» на сделке (сценарий Sauda: call_webhook в черновиках Sauda недоступен, add_tag — да). Доступ
+   * выдаётся тем же provision; отказ по делу (несколько аккаунтов, нет тарифа…) — заметкой в сделке. Тег снимается в
+   * обоих случаях (менеджер исправит и поставит снова); сбой — исключение: тег остаётся, Sauda повторит доставку вебхука.
+   */
+  async byTag(d: SaudaDeal): Promise<string> {
+    const tag = (await this.settings()).mapping.provisionTagId;
+    if (!tag) return "provision_off";
+    const r = await this.provision(d.id);
+    const code = r.status === 200 ? null : String((r.body as { error?: unknown }).error ?? `http_${r.status}`);
+    if (code) await this.api.addDealNote(d.id, provisionFailureNote(code), `mybooks:provision-failed:${d.id}:${code}`);
+    await this.api.removeDealTag(d.id, tag);
+    return code ? `provision_${code}` : "provisioned";
+  }
+
+  /**
    * Кабинет и разовая ссылка — в свои поля сделки Sauda ключом моста (до ответа): шаги set_field и шаблоны сообщений
    * Sauda переменных {ответ.*} не видят. Правка приходит вебхуком эхом и отбрасывается. Не вышло — 5xx, сценарий повторит шаг.
    */
@@ -177,4 +192,19 @@ function parseDealId(raw: string): string | null {
   } catch {
     return null;
   }
+}
+
+const FAILURE_TEXT: Record<string, string> = {
+  several_accounts: "у этого номера несколько аккаунтов MyBooks — выберите клиента в CRM MyBooks",
+  phone_on_other_account: "номер записан у другого клиента MyBooks (другой телефон или заказ) — проверьте, тот ли это человек",
+  login_taken: "логин с этим номером в MyBooks занят — проверьте клиента в CRM MyBooks",
+  no_plan: "в сделке не выбран тариф",
+  no_phone: "у контакта сделки нет телефона",
+  deal_not_found: "сделка не найдена",
+  deal_not_mirrored: "сделку не удалось перенести в MyBooks",
+};
+
+/** Заметка в сделке Sauda: почему кабинет не заведён (сотрудникам). */
+export function provisionFailureNote(code: string): string {
+  return `Кабинет MyBooks не заведён: ${FAILURE_TEXT[code] ?? code}. Исправьте и снова запустите «Завести кабинет».`;
 }
