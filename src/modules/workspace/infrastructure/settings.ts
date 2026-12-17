@@ -323,6 +323,28 @@ export const settingDefs = {
   "finance.payout": {},
   /** План продаж по месяцам (РНП): JSON { "YYYY-MM": { "*" | id сотрудника: { leads, sales, amount } } }; см. shared/domain/salesPlan. */
   "sales.plan": {},
+  /**
+   * Мост с Sauda CRM (modules/integrations/sauda, README там же). sauda.enabled — off | on; его читают и триггеры БД
+   * (миграция 0132), поэтому без переопределения из окружения. Ключ API и секреты — только в базе (шифр) или в окружении.
+   */
+  "sauda.enabled": { default: "off" },
+  "sauda.baseUrl": { envDefault: "SAUDA_API_URL" },
+  "sauda.apiKey": { secret: true, env: "SAUDA_API_KEY" },
+  /** Id ключа API моста в Sauda: события с actor = этот ключ — эхо собственных правок. */
+  "sauda.apiKeyId": { env: "SAUDA_API_KEY_ID" },
+  "sauda.webhookSecret": { secret: true, env: "SAUDA_WEBHOOK_SECRET" },
+  /** Секрет подписи блока call_webhook сценария «Предоплата → кабинет» (provision). */
+  "sauda.provisionSecret": { secret: true, env: "SAUDA_PROVISION_SECRET" },
+  /** Метка источника внешних id в Sauda. */
+  "sauda.source": { default: "mybooks" },
+  /** Сотрудник MyBooks ↔ участник Sauda: JSON { userId: memberId } (список участников ключу API Sauda не отдаёт). */
+  "sauda.members": { default: "{}" },
+  /** Соответствия настроек организации: JSON SaudaMapping (этапы, статусы заказов, свои поля, формы оплаты, товары-тарифы). */
+  "sauda.mapping": { default: "{}" },
+  /** Постоплата заказов кабинета через счёт Sauda: off | on (нужен включённый мост). */
+  "sauda.orderPay": { default: "off" },
+  /** Окно сверки «цифры сходятся», дней (по умолчанию 30); расхождения видны в «Мониторинге» (sauda.reconcile). */
+  "sauda.reconcileDays": {},
 } satisfies Record<string, Def>;
 
 export type SettingKey = keyof typeof settingDefs;

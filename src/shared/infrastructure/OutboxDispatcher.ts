@@ -49,7 +49,7 @@ export class OutboxDispatcher {
         .returning();
     });
     for (const row of claimed) {
-      const event: DomainEvent = { type: row.type, payload: row.payload, occurredAt: row.occurredAt };
+      const event: DomainEvent = { type: row.type, payload: row.payload, occurredAt: row.occurredAt, id: row.id };
       const report = await this.bus.deliver(event, new Set(row.delivered));
       const delivered = [...row.delivered, ...report.succeeded];
       if (!report.failed.length) {
