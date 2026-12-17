@@ -160,7 +160,12 @@ export type StageMove = { fromStageId: string | null; toStageId: string; at: Dat
  * которого сделка начала (from первого перехода) на момент создания. Нет переходов — undefined (формат возьмёт один
  * переход на текущий этап). Больше 500 — оставляем последние 500.
  */
-export function dealHistory(createdAt: Date, moves: StageMove[], currentStageId: string, stageChangedAt: Date): { stage: Ref; at: string }[] | undefined {
+/**
+ * История этапов сделки. Sauda принимает историю только внутри воронки сделки, поэтому переходы до переноса в нынешнюю
+ * воронку (например, «Продажи» → «Оплаченные») отбрасываются: остаётся хвост в воронке текущего этапа (`pipelineOf`).
+ * Время шагов строго растёт (равное сдвигается на 1 мс) — иначе Sauda отклоняет строку.
+ */
+export function dealHistory(createdAt: Date, moves: StageMove[], currentStageId: string, stageChangedAt: Date, pipelineOf?: (stageId: string) => string | undefined): { stage: Ref; at: string }[] | undefined {
   if (moves.length === 0) return undefined;
   const sorted = [...moves].sort((a, b) => a.at.getTime() - b.at.getTime());
   const out: { stageId: string; at: Date }[] = [];
@@ -173,7 +178,20 @@ export function dealHistory(createdAt: Date, moves: StageMove[], currentStageId:
   }
   const last = out[out.length - 1];
   if (last.stageId !== currentStageId) out.push({ stageId: currentStageId, at: stageChangedAt.getTime() < last.at.getTime() ? last.at : stageChangedAt });
-  return out.slice(-HISTORY_MAX).map((h) => ({ stage: ref(h.stageId), at: iso(h.at) }));
+  let from = out.length;
+  const pipeline = pipelineOf?.(currentStageId);
+  while (from > 0 && (!pipelineOf || pipelineOf(out[from - 1].stageId) === pipeline)) from--;
+  return strictlyIncreasing(out.slice(from).slice(-HISTORY_MAX)).map((h) => ({ stage: ref(h.stageId), at: iso(h.at) }));
+}
+
+/** Время шагов истории строго по возрастанию: равное или меньшее предыдущего сдвигается на 1 мс позже. */
+function strictlyIncreasing<T extends { at: Date }>(steps: T[]): T[] {
+  let prev = -Infinity;
+  return steps.map((h) => {
+    const at = Math.max(h.at.getTime(), prev + 1);
+    prev = at;
+    return at === h.at.getTime() ? h : { ...h, at: new Date(at) };
+  });
 }
 
 /** История статусов заказа из order_events (строки без статуса — комментарии, пропускаем); в конце — текущий статус. */
@@ -189,7 +207,7 @@ export function orderHistory(createdAt: Date, events: { status: string | null; a
   }
   const last = out[out.length - 1];
   if (last.status !== current) out.push({ status: current, at: updatedAt.getTime() < last.at.getTime() ? last.at : updatedAt });
-  return out.slice(-HISTORY_MAX).map((h) => ({ status: h.status, at: iso(h.at) }));
+  return strictlyIncreasing(out.slice(-HISTORY_MAX)).map((h) => ({ status: h.status, at: iso(h.at) }));
 }
 
 // ─── сообщения ───────────────────────────────────────────────────────────────

@@ -16,7 +16,8 @@ export type FieldEntity = "deal" | "contact" | "company" | "product" | "order";
 export type BundleDict = {
   pipelines: { id: string; name: string }[];
   stages: { id: string; pipelineId: string; name: string; type: "open" | "won" | "lost" }[];
-  fields: { entity: FieldEntity; key: string; labelRu: string; labelKk?: string; type: FieldType; options?: FieldOption[] }[];
+  /** service: поле самой выгрузки (колонка MyBooks, id «сущность.ключ»), а не своё поле из crm_fields. */
+  fields: { entity: FieldEntity; key: string; labelRu: string; labelKk?: string; type: FieldType; options?: FieldOption[]; service?: boolean }[];
 };
 
 /** Подробности этапа MyBooks (crm_stages): цвет, подсказка, задача при входе, веха. */
@@ -56,6 +57,8 @@ export const LOST_REASON = "Закрыта в MyBooks";
 export const SKU_PREFIX = "mybooks-";
 export const TRACK_FIELD = "track";
 export const CABINET_FIELD = "cabinet_url";
+/** Разовая ссылка входа в кабинет (72 ч) — её пишет мост при заведении кабинета (mapping.dealFields.accessLink). */
+export const ACCESS_LINK_FIELD = "cabinet_access_link";
 /** Тег сделки, по которому мост заводит кабинет (вебхук deal.updated, changedFields: tagIds). */
 export const CABINET_TAG = "MyBooks: завести кабинет";
 
@@ -120,6 +123,7 @@ export function desiredFields(bundle: BundleDict, tariffs: Tariff[], delivery: D
   const extra = [
     field("deal", "price_per_book", "Цена за книгу", "Бір кітаптың бағасы", "money"),
     field("deal", CABINET_FIELD, "Кабинет клиента", "Клиент кабинеті", "url"),
+    field("deal", ACCESS_LINK_FIELD, "Ссылка входа в кабинет", "Кабинетке кіру сілтемесі", "url"),
     field("order", "recipient_name", "Получатель", "Алушы", "text"),
     field("order", "recipient_phone", "Телефон получателя", "Алушының телефоны", "phone"),
     field("order", "delivery_method", "Способ доставки", "Жеткізу тәсілі", "select", delivery.map((d) => ({ value: d.id, labelRu: d.nameRu, labelKk: d.nameKk }))),
@@ -225,3 +229,12 @@ export function ownTemplates(): DesiredTemplate[] {
     },
   ];
 }
+
+/** Свои поля сделки MyBooks (crm_fields), которые мост переносит как есть (mapping.dealCustom: ключ MyBooks → ключ Sauda); поля выгрузки и служебные поля моста — нет. */
+export function dealCustomMapping(bundle: Pick<BundleDict, "fields">, bridgeKeys: readonly string[]): Record<string, string> {
+  const skip = new Set(bridgeKeys);
+  return Object.fromEntries(bundle.fields.filter((f) => f.entity === "deal" && !f.service && !skip.has(f.key)).map((f) => [f.key, f.key]));
+}
+
+/** Ключи сделки, которые мост пишет сам (его DEFAULT_MAPPING.dealFields). */
+export const BRIDGE_DEAL_KEYS = ["agreed_plan", "price_per_book", "agreed_copies", "batch_size", "agreed_gifts", CABINET_FIELD, ACCESS_LINK_FIELD] as const;

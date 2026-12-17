@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { orderStatusCode, STAGE_NAME_MAX, uniqueName } from "../scripts/sauda-export/map";
 import { SaudaApi } from "../scripts/sauda-setup/api";
 import {
+  BRIDGE_DEAL_KEYS,
   convertVariables,
+  dealCustomMapping,
   desiredFields,
   desiredPipelines,
   desiredProducts,
@@ -242,5 +244,22 @@ describe("замены правил MyBooks", () => {
     ]);
     expect(r[0]!.sauda).toContain("остаётся в MyBooks");
     expect(r[1]!.sauda).toContain("trigger.call_missed");
+  });
+});
+
+describe("mapping.dealCustom", () => {
+  it("переносит свои поля сделки как есть, без служебных полей моста", () => {
+    const fields = [
+      { entity: "deal" as const, key: "event_date", labelRu: "Дата", type: "date" as const },
+      { entity: "deal" as const, key: "agreed_plan", labelRu: "Тариф", type: "select" as const },
+      { entity: "order" as const, key: "city", labelRu: "Город", type: "text" as const },
+      { entity: "deal" as const, key: "seller", labelRu: "Кто продал", type: "member" as const, service: true },
+    ];
+    expect(dealCustomMapping({ fields }, BRIDGE_DEAL_KEYS)).toEqual({ event_date: "event_date" });
+  });
+  it("поле разовой ссылки входа создаётся рядом с кабинетом", () => {
+    const keys = desiredFields({ fields: [], pipelines: [], stages: [] } as never, [], []).map((f) => `${f.entity}.${f.key}`);
+    expect(keys).toContain("deal.cabinet_url");
+    expect(keys).toContain("deal.cabinet_access_link");
   });
 });

@@ -46,7 +46,8 @@
             "deal",
             "contact",
             "company",
-            "product"
+            "product",
+            "order"
           ]
         },
         "key": {
@@ -566,6 +567,9 @@
           "items": {
             "$ref": "#/$defs/__schema19"
           }
+        },
+        "custom": {
+          "$ref": "#/$defs/__schema8"
         }
       },
       "required": [

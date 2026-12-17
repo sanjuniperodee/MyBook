@@ -11,6 +11,7 @@ import pg from "pg";
 import { createS3 } from "@/shared/infrastructure/s3";
 import { AGREEMENT_GIFTS } from "@/shared/domain/agreementGifts";
 import { dealSourceLabels, dealSources } from "@/shared/domain/dealSources";
+import { common as ruCommon } from "@/i18n/messages/ru/common";
 import { describeAutomations, type AutomationRow } from "./automations";
 import {
   ContactBook,
@@ -44,6 +45,7 @@ import {
 } from "./map";
 import { PRESIGN_MAX_SEC, presignKey, type PresignConfig } from "./presign";
 import { Report, renderCsv, renderMarkdown } from "./report";
+import { insideGit } from "./paths";
 import { BundleWriter } from "./writer";
 
 const { values: opt } = parseArgs({
@@ -66,13 +68,6 @@ const expand = (p: string) => path.resolve(p.replace(/^~(?=$|\/)/, os.homedir())
 
 if (!opt.out) throw new Error("Укажите --out <папка вне репозитория>");
 const OUT = expand(opt.out);
-/** Папка внутри git-репозитория (есть .git выше по пути) — туда пакет с персональными данными класть нельзя. */
-const insideGit = (dir: string): boolean => {
-  for (let d = dir; ; d = path.dirname(d)) {
-    if (existsSync(path.join(d, ".git"))) return true;
-    if (path.dirname(d) === d) return false;
-  }
-};
 if (OUT.startsWith(REPO + path.sep) || insideGit(OUT)) throw new Error("Папка пакета — вне репозиториев: там персональные данные");
 if (existsSync(OUT) && readdirSync(OUT).some((f) => f.startsWith("part-"))) throw new Error(`В ${OUT} уже есть пакет — укажите пустую папку`);
 const DB = opt["database-url"] ?? process.env.DATABASE_URL;
@@ -147,6 +142,7 @@ try {
   // Справочники и записи (кроме сообщений — их много, они идут страницами).
   const pipelines = await q("select * from crm_pipelines order by position, created_at, id");
   const stages = await q("select * from crm_stages order by pipeline_id, position, created_at, id");
+  const pipelineOfStage = new Map<string, string>(stages.map((s) => [s.id, s.pipeline_id]));
   const crmFields = await q("select * from crm_fields order by entity, position, created_at, id");
   const clients = await q("select * from users where role = 'user' and deleted_at is null order by created_at, id");
   const deals = await q("select * from crm_deals order by created_at, id");
@@ -164,7 +160,7 @@ try {
 
   // ─── свои поля ─────────────────────────────────────────────────────────────
 
-  type FieldDef = { id: string; entity: "deal" | "contact"; key: string; labelRu: string; type: SaudaFieldType; options?: string[]; labels?: Record<string, string>; createdAt: Date };
+  type FieldDef = { id: string; entity: "deal" | "contact" | "order"; key: string; labelRu: string; type: SaudaFieldType; options?: string[]; labels?: Record<string, string>; createdAt: Date };
   const epoch: Date = pipelines[0]?.created_at ?? deals[0]?.created_at ?? NOW;
   const fields: FieldDef[] = [];
   const fieldOf = new Map<string, FieldDef>();
@@ -186,7 +182,7 @@ try {
     }
     addField({ id: f.id, entity: f.entity === "client" ? "contact" : "deal", key, labelRu: clip(f.label, 100) ?? key, type: fieldTypeOf(f.type), options: f.type === "select" ? f.options : undefined, createdAt: f.created_at });
   }
-  const own = (entity: "deal" | "contact", key: string, labelRu: string, type: SaudaFieldType, extra: Partial<FieldDef> = {}) =>
+  const own = (entity: "deal" | "contact" | "order", key: string, labelRu: string, type: SaudaFieldType, extra: Partial<FieldDef> = {}) =>
     addField({ id: `${entity}.${key}`, entity, key, labelRu, type, createdAt: epoch, ...extra });
   own("deal", "source", "Источник", "select", { options: [...dealSources], labels: dealSourceLabels });
   own("deal", "utm", "UTM и откуда пришёл", "textarea");
@@ -205,9 +201,22 @@ try {
   own("contact", "first_touch", "Первое касание (UTM)", "textarea");
   own("contact", "extra_phones", "Другие телефоны", "text");
   own("contact", "locale", "Язык", "select", { options: ["ru", "kk", "ky", "uz", "en"], labels: { ru: "Русский", kk: "Қазақша", ky: "Кыргызча", uz: "O‘zbekcha", en: "English" } });
+  // Доставка заказа — своими полями заказа (ключи — mapping.orderFields моста; трек — своим полем: родного трека в формате нет).
+  const deliveryIds = Object.keys(ruCommon.delivery) as (keyof typeof ruCommon.delivery)[];
+  own("order", "recipient_name", "Получатель", "text");
+  own("order", "recipient_phone", "Телефон получателя", "phone");
+  own("order", "delivery_method", "Способ доставки", "select", { options: deliveryIds, labels: Object.fromEntries(deliveryIds.map((id) => [id, ruCommon.delivery[id].name])) });
+  own("order", "city", "Город", "text");
+  own("order", "address", "Адрес", "textarea");
+  own("order", "postal_code", "Индекс", "text");
+  own("order", "delivery_country", "Страна доставки", "text");
+  own("order", "desired_date", "Желаемая дата", "date");
+  own("order", "track", "Трек-номер", "text");
+  own("order", "gift_note", "Подпись к подарку", "textarea");
+  own("order", "customer_comment", "Комментарий клиента", "textarea");
 
   /** Значения своих полей записи: { ключ: сырое значение } → custom формата; варианты списков копятся для определения поля. */
-  const custom = (entity: "deal" | "contact", raw: Record<string, unknown>): { field: Ref; value: FieldValue }[] | undefined => {
+  const custom = (entity: "deal" | "contact" | "order", raw: Record<string, unknown>): { field: Ref; value: FieldValue }[] | undefined => {
     const out: { field: Ref; value: FieldValue }[] = [];
     for (const [key, v] of Object.entries(raw)) {
       const f = fieldOf.get(`${entity}.${key}`);
@@ -396,8 +405,12 @@ try {
       (movesByDeal.get(d.id) ?? []).map((m) => ({ fromStageId: m.from_stage_id, toStageId: m.to_stage_id, at: m.created_at })),
       d.stage_id,
       d.stage_changed_at,
+      (id) => pipelineOfStage.get(id),
     );
     if (history) rec.history = history;
+    if (history && new Set((movesByDeal.get(d.id) ?? []).map((m) => pipelineOfStage.get(m.to_stage_id))).size > 1) {
+      report.add("сделки: переходы до переноса в другую воронку не переносятся (история Sauda — внутри одной воронки)");
+    }
     const cu = dealCustom.get(d.id);
     if (cu) rec.custom = cu;
     writer.write(rec);
@@ -563,6 +576,20 @@ try {
     const owner = member(o.assignee_id);
     if (owner) rec.owner = owner;
     if (history) rec.history = history;
+    const delivery = custom("order", {
+      recipient_name: clip(o.contact_name),
+      recipient_phone: toE164(o.contact_phone),
+      delivery_method: deliveryIds.includes(o.delivery_method) ? o.delivery_method : undefined,
+      city: clip(o.city),
+      address: o.address,
+      postal_code: o.postal_code,
+      delivery_country: o.delivery_country,
+      desired_date: o.desired_date,
+      track: o.tracking_number,
+      gift_note: o.gift_note,
+      customer_comment: o.customer_comment,
+    });
+    if (delivery) rec.custom = delivery;
     for (const h of history ?? []) statuses.add(h.status);
     statuses.add(orderStatusCode(o.status));
     writer.write(rec);

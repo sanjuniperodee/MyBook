@@ -14,7 +14,9 @@
 | `report.ts` | количества, пропуски, деньги по дням и формам оплаты |
 | `automations.ts` | автоматизации читаемым списком |
 | `validate.ts` | проверка частей по JSON Schema формата |
-| `import-bundle.schema.json` | копия схемы строки из Sauda (ветка `agent/import-bundle-11v5`, коммит `cdd5fb96`); формат поменяли — заменить копию и прогнать тесты |
+| `import.ts` | импорт частей в Sauda по порядку: загрузка → пакет → пробный прогон → запись (`npm run sauda:import`) |
+| `paths.ts` | проверка, что папка с персональными данными — вне git |
+| `import-bundle.schema.json` | копия схемы строки из Sauda (`docs/09-api/import-bundle.schema.json`, main `cb8451d9`, 11в.5); формат поменяли — заменить копию и прогнать тесты |
 
 ## Запуск
 
@@ -56,23 +58,33 @@ npm run sauda:validate -- ~/MyBook-private/sauda-export/bundle
 2. Части грузятся **по порядку**: часть N ссылается на строки частей до неё, поэтому пробный запуск (`dry-run`) части N
    осмысленен только после записи (`run`) частей 1…N−1. Для каждой части: загрузка файла (`files`, класс `import`) →
    `POST /import-bundles {"fileId", "keepNumbers": true}` → `dry-run` → `run`.
+   Это делает `npm run sauda:import` (сессия владельца — `SAUDA_API_URL`, `SAUDA_ORG_ID`, `SAUDA_SESSION`, как у настройки):
+
+   ```bash
+   npm run sauda:import -- --bundle ~/MyBook-private/sauda-export/bundle --out ~/MyBook-private/sauda-import/run-1
+   ```
+
+   На первой ошибке пробного прогона останавливается, запись этой части не делает; `--from N` — продолжить с части N,
+   `--check-only` — только пробный прогон первой непройденной части. В `--out` — `import-summary.json` (по видам строк:
+   created/updated/matched/unchanged/error:код, время каждой части) и строки отчёта Sauda по частям (номер строки, вид, статус,
+   код — без данных).
 3. Повторный `run` тех же частей должен дать `unchanged`/`matched`; дополнения — новой выгрузкой с теми же внешними id.
 
 Внешние id (`externalRef.source = "mybooks"`, их же ищет мост): id записи MyBooks строкой. Контакт — id аккаунта клиента
 (`users.id`); у номера без аккаунта — id первой записи, где номер встретился (сделка, диалог, звонок или заказ). Один номер
 (последние 10 цифр) — один контакт. Диалог, собранный из звонка без переписки, — id звонка. Досчитанное поступление
 оплаченного заказа без журнала денег — id заказа. Часть возврата, разложенного на несколько платежей, — `<id>#2`, `#3`…
-Свои поля, которых нет в `crm_fields`, — `deal.<ключ>` / `contact.<ключ>`.
+Свои поля, которых нет в `crm_fields`, — `deal.<ключ>` / `contact.<ключ>` / `order.<ключ>`.
 
 ## Что переносится
 
 | MyBooks | Sauda |
 |---|---|
 | сотрудники (`users.role = admin`) | `member` по почте; отключённые — нет |
-| `crm_fields` + договорённость и прочее сделки | `field`: свои поля MyBooks и `source`, `utm`, `tags`, `staff_note`, `lost_reason`, `extra_phones`, `seller`, `agreed_plan`, `agreed_gifts`, `agreed_copies`, `batch_id`, `batch_index` (с 1), `batch_size`; у контакта `tags`, `first_touch`, `extra_phones`, `locale` |
+| `crm_fields` + договорённость и прочее сделки | `field`: свои поля MyBooks и `source`, `utm`, `tags`, `staff_note`, `lost_reason`, `extra_phones`, `seller`, `agreed_plan`, `agreed_gifts`, `agreed_copies`, `batch_id`, `batch_index` (с 1), `batch_size`; у контакта `tags`, `first_touch`, `extra_phones`, `locale` (родного языка контакта в формате нет); у заказа доставка — `recipient_name`, `recipient_phone`, `delivery_method`, `city`, `address`, `postal_code`, `delivery_country`, `desired_date`, `track`, `gift_note`, `customer_comment` (ключи — как в `mapping.orderFields` моста) |
 | `crm_pipelines`, `crm_stages` | воронки и этапы (open/won/lost) по названию, в пределах Sauda (воронка ≤ 80, этап ≤ 60 знаков); одинаковые названия получают « (2)» — `uniqueName` в `map.ts`, её же берёт настройка |
 | клиенты и номера без аккаунта | `contact`: имя, телефон E.164, почта (кроме заглушек `@phone.invalid`), ответственный |
-| `crm_deals` + `crm_stage_history` | `deal` с номером, суммой (тиыны), этапом, историей переходов (текущий этап — последним) |
+| `crm_deals` + `crm_stage_history` | `deal` с номером, суммой (тиыны), этапом, историей переходов (текущий этап — последним; время строго растёт). Sauda держит историю только внутри воронки сделки: переходы до переноса в нынешнюю воронку («Продажи» → «Оплаченные») не переносятся — их число в `report.md` |
 | `crm_notes` | `note` по сделке или клиенту; служебные — с пометкой «[система]» |
 | внутренние заметки чата | `note` по сделке диалога (или контакту) |
 | `crm_tasks` | `task`; без исполнителя — ответственный сделки, автор или запасной участник |

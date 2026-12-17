@@ -152,9 +152,9 @@ describe("истории этапов и статусов", () => {
     ]);
   });
 
-  it("время не идёт назад", () => {
+  it("время не идёт назад и строго растёт (Sauda отклоняет равное)", () => {
     const h = dealHistory(created, [{ fromStageId: null, toStageId: "s2", at: at("2026-10-03T00:00:00Z") }], "s3", at("2026-10-02T00:00:00Z"))!;
-    expect(h.map((x) => x.at)).toEqual(["2026-10-03T00:00:00.000Z", "2026-10-03T00:00:00.000Z"]);
+    expect(h.map((x) => x.at)).toEqual(["2026-10-03T00:00:00.000Z", "2026-10-03T00:00:00.001Z"]);
   });
 
   it("статусы заказа: комментарии без статуса пропускаются, текущий — в конце", () => {
@@ -361,5 +361,25 @@ describe("список автоматизаций", () => {
     expect(md).toContain("этап — «Макет»; только в рабочее время");
     expect(md).toContain("Поставить задачу: «Позвонить», сотрудник — Менеджер, срок через 60 мин");
     expect(md).toContain("> Здравствуйте, {имя}!");
+  });
+});
+
+describe("dealHistory: одна воронка", () => {
+  const at = (m: number) => new Date(Date.UTC(2026, 0, 1, 0, m));
+  const pipe = (id: string) => (id.startsWith("sale") ? "sales" : "paid");
+  it("отбрасывает переходы до переноса в воронку текущего этапа", () => {
+    const h = dealHistory(at(0), [
+      { fromStageId: "sale-1", toStageId: "sale-2", at: at(1) },
+      { fromStageId: "sale-2", toStageId: "paid-1", at: at(2) },
+      { fromStageId: "paid-1", toStageId: "paid-2", at: at(3) },
+    ], "paid-2", at(3), pipe);
+    expect(h?.map((x) => x.stage.id)).toEqual(["paid-1", "paid-2"]);
+  });
+  it("время шагов строго растёт", () => {
+    const h = dealHistory(at(0), [
+      { fromStageId: "sale-1", toStageId: "sale-2", at: at(1) },
+      { fromStageId: "sale-2", toStageId: "sale-3", at: at(1) },
+    ], "sale-3", at(1), pipe)!;
+    expect(Date.parse(h[2].at)).toBeGreaterThan(Date.parse(h[1].at));
   });
 });
