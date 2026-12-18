@@ -36,8 +36,13 @@ const designs = {
 
 export const approvedDesignEditions = designEditionIds.map((id) => {
   const [cover, interior, direction] = designs[id.cover];
+  // Proof variants may use a backing to aid comparison. Published defaults always use the
+  // design's ink alone; templateForCover adds backing only for the reader's own background.
+  const safeSunPrint = id.cover === "polaroidsunv1"
+    ? { textArea: { ...cover.textArea, x: 0.0621, w: 0.8827 }, minTextScale: 0.42 }
+    : {};
   return {
-    cover: { ...cover, id: id.cover, hidden: true, name: undefined } satisfies CoverTemplate,
+    cover: { ...cover, ...safeSunPrint, back: { ...cover.back, brandPaper: undefined }, id: id.cover, hidden: true, name: undefined } satisfies CoverTemplate,
     interior: { ...interior, id: id.interior, pairsWith: [id.cover] } satisfies InteriorDesign,
     direction,
   };

@@ -87,6 +87,8 @@ describe("api(): перевод ошибок в HTTP", () => {
       // Оглавление своей книги: не та книга и устаревший вид у клиента — конфликт состояния.
       outlineNotAllowed: 409,
       outlineOutdated: 409,
+      designEditionStale: 409,
+      designEditionUnavailable: 409,
       // Свои видео и аудио (authoring, ADR 0009 P2): те же статусы, что отдавал HttpError до переноса в модуль.
       fileType: 415,
       fileTooBig: 413,

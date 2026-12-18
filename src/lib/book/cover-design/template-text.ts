@@ -57,7 +57,8 @@ export function templateTextLayout(template: CoverMeta, texts: CoverTexts, board
   const area = safeTextArea(template.textArea, board);
   const widthMm = area.w * board.w;
   const limit = area.h * board.h * SLACK;
+  const minScale = template.minTextScale ?? MIN_SCALE;
   let scale = 1;
-  while (scale > MIN_SCALE && blockHeight(template, texts, scale, widthMm, board.w) > limit) scale = Math.round((scale - 0.02) * 100) / 100;
+  while (scale > minScale && blockHeight(template, texts, scale, widthMm, board.w) > limit) scale = Math.round((scale - 0.02) * 100) / 100;
   return { area, scale };
 }

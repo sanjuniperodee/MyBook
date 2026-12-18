@@ -5,6 +5,7 @@ import { createRouter, v1 } from "@mybook/contracts";
 import { domainStatus, errorText, isApiKey, isErrorKey, type ApiMessages } from "@/i18n/api-errors";
 import { messagesFor } from "@/i18n/messages";
 import { DomainError } from "@/shared/domain";
+import { nestPath } from "../http/endpoint";
 import { requestLocale } from "../http/request";
 import { SITE_ROUTE_REGISTRY, type SiteRouteRegistry } from "../http/site-route";
 import { SiteMethodNotAllowed } from "../http/site-method-not-allowed";
@@ -41,6 +42,7 @@ const isNextNotFound = (err: unknown): boolean => {
 
 const log = new Logger("api");
 const contract = createRouter(v1);
+const designEditionsRoute = nestPath(v1.designEditionsGet.path);
 
 /**
  * Любая ошибка → ответ в формате сайта и mybook-api: `{ error, code }`, текст на языке запроса (ADR 0014, правило 4).
@@ -54,6 +56,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const http = host.switchToHttp();
     const req = http.getRequest<FastifyRequest>();
     const reply = http.getResponse<FastifyReply>();
+    // The new permission-bearing reply is not cacheable, including failures before its controller.
+    // Preserve the headers of unrelated legacy HTTP responses.
+    if (req.routeOptions.url === designEditionsRoute) reply.header("cache-control", "no-store");
     // Адреса нет среди маршрутов процесса — как у mybook-api: путь контракта или @SiteRoute с другим методом — 405 с Allow,
     // неизвестный путь — 404 с тем же телом (код notFound; текст не переводится — так отвечал и прежний API).
     if (err instanceof SiteMethodNotAllowed) return void reply.status(405).header("allow", err.allow.join(", ")).send();
@@ -70,7 +75,6 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const { status, code, params } = this.classify(err, t);
     void reply
       .status(status)
-      .header("cache-control", "no-store")
       .send({ error: errorText(t, code, params), code: isErrorKey(t, code) ? code : undefined });
   }
 

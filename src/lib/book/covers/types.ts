@@ -51,6 +51,8 @@ export interface CoverTemplate {
   art: (g: CoverGeometry, ctx: ArtContext) => string;
   /** Область текста в долях лицевой стороны. */
   textArea: Rect;
+  /** Optional lower fitting floor for narrow text bands; short texts retain the original size. */
+  minTextScale?: number;
   justify: "center" | "start" | "end";
   /** Выключка текста в области: по центру (по умолчанию) или к краю — для журнальных раскладок. */
   align?: "center" | "left" | "right";

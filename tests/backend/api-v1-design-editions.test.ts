@@ -58,6 +58,9 @@ describe("edition selection HTTP, owner pilot only", () => {
     const unauth = await fetch(await setup({ enable: true, pilot: true, user: null }));
     expect(unauth.status).toBe(401);
     expect(unauth.headers.get("cache-control")).toContain("no-store");
+    const legacyDenied = await fetch(await setup({ enable: true, pilot: true, user: null }), "GET", `/api/v1/books/${BOOK}/cover`);
+    expect(legacyDenied.status).toBe(401);
+    expect(legacyDenied.headers.get("cache-control")).toBeNull();
     expect((await fetch(await setup({ enable: true, pilot: true, user: OTHER }))).status).toBe(404);
     const off = await setup({ enable: true, pilot: false });
     const response = await fetch(off);
