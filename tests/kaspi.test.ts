@@ -302,6 +302,17 @@ describe("оплата счётом Sauda, кассир Kaspi MyBooks выбит
     expect((await t.media.find(media))!.status).toBe("paid");
   });
 
+  it("внешняя CRM отказала (например, не завела заказ) — клиенту понятная ошибка, попытка не записана", async () => {
+    const x = fakeExternal();
+    x.external.issue = async () => {
+      throw Object.assign(new Error("заказ не удалось завести в Sauda"), { status: 409, code: "bridge.order_not_synced" });
+    };
+    const t = kaspiSetup(x.external);
+    const order = await t.place();
+    await expect(t.svc.payOrder(order.id, "user-1", { method: "qr" })).rejects.toMatchObject({ code: "kaspiUnavailable" });
+    expect(await t.svc.current({ kind: "order", id: order.id })).toBeNull();
+  });
+
   it("внешняя оплата выключена — всё через Kaspi MyBooks, как раньше", async () => {
     const t = kaspiSetup();
     const gift = await t.giftsService.purchase({ plan: "hardcover", buyerUserId: null, buyerName: "А", buyerEmail: "a@b.kz", buyerPhone: "+77010000000", recipientName: "Б", recipientEmail: null, sendAt: null, message: "", locale: "ru", buyerLocale: "ru" });

@@ -81,12 +81,11 @@ export class SaudaPusher {
     const ctx: Ctx = { s, idem: (step) => `mybooks:sale:${sale.ref}:${step}`, changedAt: this.now() };
     const found = await this.api.findByExternal("orders", s.source, sale.ref);
     if (found) return found;
-    let contactId = sale.buyer.userId ? await this.contact(sale.buyer.userId, ctx) : null;
-    if (!contactId) {
-      const phone = e164(sale.buyer.phone);
-      contactId = await this.contactByPhone(phone);
-      if (!contactId && phone) contactId = (await this.api.createContact({ name: sale.buyer.name.trim() || phone, phones: [{ phone, kind: "mobile", isPrimary: true }] }, ctx.idem("contact.create"))).id;
-    }
+    // Покупатель-клиент — его контакт; иначе (сотрудник, сертификат без входа) — по номеру покупки или аккаунта.
+    const account = sale.buyer.userId && !sale.buyer.phone ? await this.records.account(sale.buyer.userId) : null;
+    const contactId =
+      (sale.buyer.userId ? await this.contact(sale.buyer.userId, ctx) : null) ??
+      (await this.phoneContact(sale.buyer.phone ?? account?.phone ?? null, sale.buyer.name || account?.name || "", ctx, "contact.create"));
     if (!contactId) return null;
     const created = await this.api.createOrder(
       {
@@ -214,13 +213,19 @@ export class SaudaPusher {
       const id = await this.contact(d.clientId, ctx);
       if (id) return id;
     }
-    const phone = e164(d.contactPhone);
+    return (await this.phoneContact(d.contactPhone, d.contactName || `Сделка Д${d.number}`, ctx, "deal.contact.create", true))!;
+  }
+
+  /**
+   * Контакт по номеру без пары с MyBooks: найденный, иначе новый. Так заводится покупатель, которого нет среди клиентов
+   * MyBooks: аккаунт сотрудника (тестовый заказ), сертификат без входа. Без номера — null (или безымянный, если always).
+   */
+  private async phoneContact(rawPhone: string | null, name: string, ctx: Ctx, step: string, always = false): Promise<string | null> {
+    const phone = e164(rawPhone);
     const found = await this.contactByPhone(phone);
     if (found) return found;
-    const created = await this.api.createContact(
-      { name: d.contactName.trim() || phone || `Сделка Д${d.number}`, phones: phone ? [{ phone, kind: "mobile", isPrimary: true }] : [] },
-      ctx.idem("deal.contact.create"),
-    );
+    if (!phone && !always) return null;
+    const created = await this.api.createContact({ name: name.trim() || phone || "Покупатель", phones: phone ? [{ phone, kind: "mobile", isPrimary: true }] : [] }, ctx.idem(step));
     return created.id;
   }
 
@@ -416,7 +421,8 @@ export class SaudaPusher {
     const code = saudaOrderStatusCode(m, o.status);
     let saudaId = await this.linked("order", orderId, ctx);
     if (!saudaId) {
-      const contactId = await this.contact(o.userId, ctx);
+      // Заказ не клиента (аккаунт сотрудника — тестовый заказ) — контакт по номеру заказа: без него заказ не оплатить.
+      const contactId = (await this.contact(o.userId, ctx)) ?? (await this.phoneContact(o.contactPhone, o.contactName, ctx, "order.contact.create"));
       if (!contactId) return null;
       const dealId = o.dealId ? await this.deal(o.dealId, ctx) : null;
       const created = await this.api.createOrder(

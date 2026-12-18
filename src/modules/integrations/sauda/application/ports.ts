@@ -62,6 +62,8 @@ export interface MyBooksRecords {
   note(id: string): Promise<NoteSnapshot | null>;
   task(id: string): Promise<TaskSnapshot | null>;
   payment(id: string): Promise<PaymentSnapshot | null>;
+  /** Номер и имя любого аккаунта MyBooks (и сотрудника) — покупатель без контакта-клиента; нет — null. */
+  account(userId: string): Promise<{ phone: string | null; name: string } | null>;
   order(id: string): Promise<OrderSnapshot | null>;
   /** Чек платежа (картинка или PDF) для Sauda; нет — null. */
   receipt(payment: PaymentSnapshot): Promise<{ fileName: string; mime: string; data: Uint8Array } | null>;

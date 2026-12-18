@@ -385,6 +385,12 @@ export class MemoryRecords implements MyBooksRecords {
   async receipt() {
     return null;
   }
+  /** Аккаунты не-клиентов (сотрудники): contact() их не видит, номер — отсюда. */
+  accounts = new Map<string, { phone: string | null; name: string }>();
+  async account(userId: string) {
+    const c = this.contacts.get(userId);
+    return this.accounts.get(userId) ?? (c ? { phone: c.phone, name: c.name } : null);
+  }
   async paymentByRef(ref: string) {
     const p = [...this.payments.values()].find((x) => x.externalRef === ref);
     return p ? { id: p.id } : null;

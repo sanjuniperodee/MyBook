@@ -696,6 +696,27 @@ describe("сценарий 2: постоплата заказа счётом Sau
     expect(createInvoice.mock.calls[0][0]).toMatchObject({ target: { type: "deal", id: "sauda-deal-1" }, purpose: "other", amount: 1_000_000, onOpen: "reuse" });
   });
 
+  it("заказ из аккаунта сотрудника (тестовый): контакт по номеру заказа, заказ и счёт в Sauda заводятся", async () => {
+    const w = world();
+    const pay = new SaudaOrderPay(w.api, w.pusher, w.records, async () => w.s);
+    const o = order({ contactPhone: "+77088430000", contactName: "Администратор" });
+    w.records.orders.set(o.id, o); // аккаунта o.userId среди клиентов нет — это сотрудник
+    await pay.issue({ sale: { kind: "order", orderId: o.id }, amount: 15_000, method: "invoice", phone: "+77088430000" });
+    const saudaOrder = w.api.orders.get(w.api.refs.get(`orders|mybooks|${o.id}`)!)!;
+    expect(w.api.contacts.get(saudaOrder.contactId!)?.phones[0].value).toBe("+77088430000");
+    expect([...w.api.invoices.values()][0].target).toEqual({ type: "order", id: saudaOrder.id });
+  });
+
+  it("пакет, купленный сотрудником: контакт по номеру его аккаунта", async () => {
+    const w = world();
+    const pay = new SaudaOrderPay(w.api, w.pusher, w.records, async () => w.s);
+    const staff = uuid();
+    w.records.accounts.set(staff, { phone: "+77088430001", name: "Менеджер" });
+    await pay.issue({ sale: { kind: "media_pack", id: uuid(), number: 4, buyer: { userId: staff, phone: null, name: "" } }, amount: 1_990, method: "qr", phone: null });
+    const saudaOrder = [...w.api.orders.values()][0];
+    expect(w.api.contacts.get(saudaOrder.contactId!)).toMatchObject({ name: "Менеджер", phones: [{ value: "+77088430001" }] });
+  });
+
   it("флаг orderPay выключен — оплата идёт как раньше, через Kaspi MyBooks", async () => {
     const pay = new SaudaOrderPay(new FakeSauda(), {} as SaudaPusher, new MemoryRecords(), async () => settings({ orderPay: false }));
     expect(await pay.active()).toBe(false);

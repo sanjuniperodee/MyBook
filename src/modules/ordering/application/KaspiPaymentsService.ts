@@ -357,7 +357,7 @@ export class KaspiPaymentsService {
       } else await this.close(last);
     }
     const view = sale
-        ? await this.external!.issue({ sale, amount, method: input.method, phone, comment })
+        ? await this.externalIssue({ sale, amount, method: input.method, phone, comment })
         : input.method === "invoice"
           ? await this.kaspi.createInvoice(phone!, amount, comment)
           : await this.kaspi.createQr(amount);
@@ -369,6 +369,17 @@ export class KaspiPaymentsService {
     );
     await this.invoices.add(invoice);
     return invoice;
+  }
+
+  /** Счёт внешней CRM; её отказ клиенту — как недоступный Kaspi (понятный текст), причина — в журнал. */
+  private async externalIssue(input: Parameters<ExternalOrderPay["issue"]>[0]) {
+    try {
+      return await this.external!.issue(input);
+    } catch (err) {
+      if (err instanceof OrderingError) throw err;
+      this.logger.error("счёт внешней CRM не выставлен", err, { sale: input.sale, amount: input.amount, method: input.method });
+      throw new OrderingError("kaspiUnavailable");
+    }
   }
 
   private async owned(invoiceId: string, owner: InvoiceOwner): Promise<PaymentInvoice> {

@@ -98,6 +98,12 @@ export class DrizzleMyBooksRecords implements MyBooksRecords {
     };
   }
 
+  async account(userId: string): Promise<{ phone: string | null; name: string } | null> {
+    if (!UUID.test(userId)) return null;
+    const [u] = await executor().select({ phone: users.phone, name: users.name }).from(users).where(and(eq(users.id, userId), isNull(users.deletedAt))).limit(1);
+    return u ?? null;
+  }
+
   async payment(id: string): Promise<PaymentSnapshot | null> {
     if (!UUID.test(id)) return null;
     const [p] = await executor().select().from(crmPayments).where(eq(crmPayments.id, id)).limit(1);
