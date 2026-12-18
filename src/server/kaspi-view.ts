@@ -1,6 +1,6 @@
 import "server-only";
 import QRCode from "qrcode";
-import { kaspiPhone, type PaymentInvoice, type PaymentTarget } from "@/modules/ordering";
+import { EXTERNAL_PAY_PREFIX, kaspiPhone, type PaymentInvoice, type PaymentTarget } from "@/modules/ordering";
 import { maskPhone } from "@/modules/access";
 import { container } from "@/server/container";
 import type { KaspiInvoiceView } from "@/modules/ordering/ui/kaspi";
@@ -17,19 +17,32 @@ function kaspiLink(url: string | null) {
   }
 }
 
+/** Страница оплаты счёта внешней CRM: адрес пришёл из её API (сервер к серверу), в браузер — только https. */
+function payPageLink(url: string | null) {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Счёт для страницы оплаты: статус, ссылка в Kaspi, QR-код картинкой (SVG) и срок. Счёт из чата открывают по ссылке
  * без входа (её могли переслать) — номер в нём только с маской: +7 701 ••• •• 67.
  */
 export async function invoiceView(invoice: PaymentInvoice): Promise<KaspiInvoiceView> {
   const s = invoice.snapshot();
+  const external = s.externalId.startsWith(EXTERNAL_PAY_PREFIX);
   return {
     id: s.id,
     method: s.method,
     status: s.status,
     amount: s.amount,
     phone: s.target.kind === "deal_invoice" && s.phone ? maskPhone(s.phone) : s.phone,
-    link: kaspiLink(s.checkoutUrl),
+    link: external ? null : kaspiLink(s.checkoutUrl),
+    payPage: external && s.status === "pending" ? payPageLink(s.checkoutUrl) : null,
     qrSvg: s.method === "qr" && s.qrToken && s.status === "pending" ? await QRCode.toString(s.qrToken, { type: "svg", margin: 1, errorCorrectionLevel: "M" }) : null,
     expiresAt: s.expiresAt?.toISOString() ?? null,
     paidAt: s.paidAt?.toISOString() ?? null,

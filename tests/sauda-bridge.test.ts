@@ -636,7 +636,7 @@ describe("сценарий 2: постоплата заказа счётом Sau
     expect(w.api.orders.get(saudaId)!.custom).toMatchObject({ recipient_name: "Тест", city: "Алматы", track: "TRK-0002", gift_note: "из выгрузки" });
   });
 
-  it("счёт на заказ Sauda (остаток, в тиынах) и QR — на страницу MyBooks с префиксом ext:", async () => {
+  it("счёт на заказ Sauda (остаток, в тиынах) — клиенту страница счёта Sauda, без попытки по ключу API; префикс ext:", async () => {
     const api = new FakeSauda();
     const records = new MemoryRecords();
     const o = order();
@@ -647,7 +647,9 @@ describe("сценарий 2: постоплата заказа счётом Sau
     const view = await pay.issue({ sale: { kind: "order", orderId: o.id }, amount: 15_000, method: "qr", phone: null });
     const inv = [...api.invoices.values()][0];
     expect(inv).toMatchObject({ target: { type: "order", id: "sauda-order-1" }, purpose: "remainder", amount: 1_500_000 });
-    expect(view).toMatchObject({ externalId: `ext:${inv.id}`, status: "pending", amount: 15_000, qrToken: "https://pay.kaspi.kz/qr/test" });
+    expect(view).toMatchObject({ externalId: `ext:${inv.id}`, status: "pending", amount: 15_000, checkoutUrl: "https://app.sauda.test/pay/token-1", qrToken: null });
+    expect(api.lastInvoiceBody).toMatchObject({ allowedMethods: ["kaspi_qr", "kaspi_phone"] });
+    expect(api.calls).not.toContain("createAttempt kaspi_qr");
     inv.status = "paid";
     expect((await pay.details(view.externalId))?.status).toBe("paid");
     expect(await pay.details("kaspi-operation-1")).toBeNull();
@@ -685,7 +687,8 @@ describe("сценарий 2: постоплата заказа счётом Sau
     const order = [...w.api.orders.values()][0];
     expect(order.items[0].name).toBe("Пакет запросов ИИ-дизайнера MyBooks A3");
     expect(order.contactId).toBe(w.api.refs.get(`contacts|mybooks|${userId}`));
-    expect(w.api.calls).toContain("createAttempt kaspi_phone");
+    expect(w.api.calls).toContain("createInvoice");
+    expect(w.api.calls.some((c) => c.startsWith("createAttempt"))).toBe(false);
   });
 
   it("счёт из чата: счёт Sauda на парную сделку, своя сумма — «другое», открытый счёт менеджера не отменяется", async () => {

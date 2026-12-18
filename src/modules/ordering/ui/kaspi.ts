@@ -11,6 +11,8 @@ export interface KaspiInvoiceView {
   link: string | null;
   /** QR-код картинкой (SVG), пока QR-счёт ждёт оплаты. */
   qrSvg: string | null;
+  /** Страница оплаты счёта внешней CRM (оплата через Sauda): клиента ведём туда, QR и счёт на номер — на ней. */
+  payPage?: string | null;
   expiresAt: string | null;
   paidAt: string | null;
 }

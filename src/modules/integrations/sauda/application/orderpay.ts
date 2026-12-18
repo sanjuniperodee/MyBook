@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { externalPayId, kaspiStatusOf, saleRef, saleTitle, saudaAttemptMethod, saudaInvoiceOf, saudaInvoicePurpose, type SaudaSaleKind } from "../domain/orderpay";
+import { externalPayId, kaspiStatusOf, saleRef, saleTitle, saudaInvoiceOf, saudaInvoicePurpose, type SaudaSaleKind } from "../domain/orderpay";
 import { fromTiyn, toTiyn } from "../domain/mapping";
-import { e164 } from "../domain/records";
 import { isNotFound, SaudaApiError, type SaudaApi } from "./api";
 import type { MyBooksRecords, SettingsReader } from "./ports";
 import type { SaudaPusher } from "./push";
@@ -18,6 +17,9 @@ export interface PayView {
 
 const date = (v: string | null | undefined) => (v ? new Date(v) : null);
 
+/** Способы на странице счёта Sauda: QR и счёт Kaspi на номер контакта. */
+const PAY_PAGE_METHODS = ["kaspi_qr", "kaspi_phone"];
+
 /** Что оплачивается (зеркало ExternalSale контекста «Заказы» — модули не импортируют друг друга). */
 export type PaySale =
   | { kind: "order"; orderId: string }
@@ -27,8 +29,8 @@ export type PaySale =
 type InvoiceTarget = { target: { type: "order" | "deal"; id: string }; purpose: string; onOpen: "replace" | "reuse" };
 
 /**
- * Сценарий 2, постоплата: счёт выставляет Sauda (POST /invoices + попытка Kaspi), страница MyBooks показывает её QR и
- * ссылку. Заказ — счётом на его заказ Sauda; счёт из чата — на парную сделку; сертификат и пакеты — на заказ Sauda,
+ * Сценарий 2, постоплата: счёт выставляет Sauda (POST /invoices), страница MyBooks ведёт клиента на страницу счёта
+ * Sauda (payUrl) — там QR или счёт Kaspi на номер. Заказ — счётом на его заказ Sauda; счёт из чата — на парную сделку; сертификат и пакеты — на заказ Sauda,
  * заведённый на покупателя (ensureSale). Оплату подтверждает вебхук payment.received (или сверка счёта) — покупка
  * отмечается оплаченной тем же путём, что ответ Kaspi. Выключено (sauda.enabled или sauda.orderPay) — всё как раньше.
  */
@@ -47,18 +49,17 @@ export class SaudaOrderPay {
 
   async issue(input: { sale: PaySale; amount: number; method: "invoice" | "qr"; phone: string | null }): Promise<PayView> {
     const { target, purpose, onOpen } = await this.target(input.sale, input.amount);
-    const method = saudaAttemptMethod(input.method);
-    // Каждое нажатие — новый ключ: повтор того же нажатия MyBooks отсекает сам (возвращает открытую попытку).
-    const invoice = await this.api.createInvoice({ target, purpose, amount: toTiyn(input.amount), allowedMethods: [method], onOpen }, `mybooks:pay:${randomUUID()}`);
-    const phone = input.method === "invoice" ? e164(input.phone) : null;
-    const attempt = await this.api.createAttempt(invoice.id, phone ? { method, phone } : { method }, `mybooks:pay:${invoice.id}:attempt`);
+    // Попытку Kaspi API-ключ не выпускает (в Sauda касса — только у сотрудника и у публичной страницы счёта): клиент
+    // платит на странице счёта Sauda /pay/<токен>, там сам выбирает QR или счёт на номер контакта.
+    // Каждое нажатие — новый ключ: повтор того же нажатия MyBooks отсекает сам (возвращает открытый счёт).
+    const invoice = await this.api.createInvoice({ target, purpose, amount: toTiyn(input.amount), allowedMethods: PAY_PAGE_METHODS, onOpen }, `mybooks:pay:${randomUUID()}`);
     return {
       externalId: externalPayId(invoice.id),
-      status: kaspiStatusOf(attempt.status),
-      amount: fromTiyn(attempt.amount || invoice.amount),
-      checkoutUrl: attempt.url ?? invoice.payUrl ?? null,
-      qrToken: attempt.qrPayload,
-      expiresAt: date(attempt.expiresAt ?? invoice.expiresAt),
+      status: kaspiStatusOf(invoice.status),
+      amount: fromTiyn(invoice.amount),
+      checkoutUrl: invoice.payUrl || null,
+      qrToken: null,
+      expiresAt: date(invoice.expiresAt),
     };
   }
 

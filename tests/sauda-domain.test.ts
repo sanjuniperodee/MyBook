@@ -11,7 +11,7 @@ import {
   saudaStage,
   toTiyn,
 } from "@/modules/integrations/sauda/domain/mapping";
-import { EXTERNAL_PAY_PREFIX, externalPayId, isExternalPayRef, kaspiStatusOf, saudaAttemptMethod, saudaInvoiceOf } from "@/modules/integrations/sauda/domain/orderpay";
+import { EXTERNAL_PAY_PREFIX, externalPayId, isExternalPayRef, kaspiStatusOf, saudaInvoiceOf } from "@/modules/integrations/sauda/domain/orderpay";
 import { almatyDay, compareTotals, describe as describeDiscrepancies, fingerprint, paymentKey } from "@/modules/integrations/sauda/domain/reconcile";
 import { SAUDA_SIGNATURE_WINDOW_SEC, signSauda, verifySauda } from "@/modules/integrations/sauda/domain/signature";
 import { dataNumber, dataString, isEcho, isStaleVersion, parseWebhook, saudaWins } from "@/modules/integrations/sauda/domain/webhook";
@@ -324,11 +324,6 @@ describe("оплата заказа счётом Sauda", () => {
     expect(saudaInvoiceOf(externalPayId("00000000-0000-4000-8000-000000000001"))).toBe("00000000-0000-4000-8000-000000000001");
     expect(saudaInvoiceOf("kaspi-123")).toBe(null);
     expect(saudaInvoiceOf("ext:")).toBe(null);
-  });
-
-  it("saudaAttemptMethod: счёт — по номеру телефона, QR — QR", () => {
-    expect(saudaAttemptMethod("invoice")).toBe("kaspi_phone");
-    expect(saudaAttemptMethod("qr")).toBe("kaspi_qr");
   });
 
   it("kaspiStatusOf: известные статусы — в словарь Kaspi, остальное — pending", () => {

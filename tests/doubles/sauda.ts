@@ -263,20 +263,22 @@ export class FakeSauda implements SaudaApi {
     return { id: uuid() };
   }
 
+  lastInvoiceBody: object | null = null;
   async createInvoice(body: object) {
     this.calls.push("createInvoice");
+    this.lastInvoiceBody = body;
     const b = body as { target: { type: "deal" | "order"; id: string }; purpose: string; amount: number };
-    const inv: SaudaInvoice = { id: uuid(), version: 1, number: "S-1", target: b.target, purpose: b.purpose, amount: b.amount, status: "open", payUrl: "https://pay.kaspi.kz/pay/test", expiresAt: null, paidAt: null };
+    const inv: SaudaInvoice = { id: uuid(), version: 1, number: "S-1", target: b.target, purpose: b.purpose, amount: b.amount, status: "open", payUrl: "https://app.sauda.test/pay/token-1", expiresAt: null, paidAt: null };
     this.invoices.set(inv.id, inv);
     return inv;
   }
   async getInvoice(id: string) {
     return this.invoices.get(id) ?? null;
   }
-  async createAttempt(invoiceId: string, body: { method: string; phone?: string }): Promise<SaudaAttempt> {
+  /** Как в Sauda: попытку Kaspi выпускает сотрудник или публичная страница счёта, API-ключ — нет. */
+  async createAttempt(_invoiceId: string, body: { method: string }): Promise<SaudaAttempt> {
     this.calls.push(`createAttempt ${body.method}`);
-    const inv = this.invoices.get(invoiceId)!;
-    return { id: uuid(), invoiceId, method: body.method, status: "pending", amount: inv.amount, url: "https://pay.kaspi.kz/pay/test", qrPayload: body.method === "kaspi_qr" ? "https://pay.kaspi.kz/qr/test" : null, expiresAt: null };
+    throw new SaudaApiError(403, "permission.denied", "Недостаточно прав для этого действия.");
   }
   async cancelInvoice(id: string) {
     this.calls.push("cancelInvoice");

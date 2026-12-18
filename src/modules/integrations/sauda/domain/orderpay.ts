@@ -14,9 +14,6 @@ export function saudaInvoiceOf(externalId: string): string | null {
   return isExternalPayRef(externalId) ? externalId.slice(EXTERNAL_PAY_PREFIX.length) || null : null;
 }
 
-/** Способ оплаты страницы MyBooks → способ попытки Sauda. */
-export const saudaAttemptMethod = (method: "invoice" | "qr") => (method === "invoice" ? "kaspi_phone" : "kaspi_qr");
-
 /**
  * Статус счёта или попытки Sauda → статус в словаре Kaspi, который понимает страница оплаты MyBooks (kaspiOutcome):
  * paid / cancelled / expired / failed; остальное — ждёт.
