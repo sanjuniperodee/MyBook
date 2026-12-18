@@ -101,12 +101,12 @@ describe("файлы лендинга в хранилище", () => {
 
   it("перенос файлов по умолчанию: кладёт недостающие, повтор ничего не делает, сбой — в отчёт", async () => {
     const { files, service } = store();
-    files.set("hero.mp4", Buffer.from("old"));
-    const first = await service.seedMedia(async (n) => (n === "live.mp4" ? null : Buffer.from(n)));
+    files.set("hero-v2.mp4", Buffer.from("old"));
+    const first = await service.seedMedia(async (n) => (n === "live-v2.mp4" ? null : Buffer.from(n)));
     expect(first.copied).toHaveLength(25);
-    expect(first.failed).toEqual(["live.mp4"]);
-    expect(files.get("hero.mp4")?.toString()).toBe("old");
+    expect(first.failed).toEqual(["live-v2.mp4"]);
+    expect(files.get("hero-v2.mp4")?.toString()).toBe("old");
     const again = await service.seedMedia(async (n) => Buffer.from(n));
-    expect(again).toEqual({ copied: ["live.mp4"], failed: [] });
+    expect(again).toEqual({ copied: ["live-v2.mp4"], failed: [] });
   });
 });
