@@ -47,6 +47,6 @@ describe("SaudaHttpClient: чек платежа", () => {
     expect(id).toBe("f-2");
     expect(keys[0]).toBe("mybooks:e1:payment.receipt:init");
     expect(keys[1]).toMatch(/^mybooks:e1:payment\.receipt:init:[0-9a-f-]{36}$/);
-    expect(keys[2]).toBe("mybooks:e1:payment.receipt:complete");
+    expect(keys[2]).toBe("mybooks:e1:payment.receipt:complete:f-2");
   });
 });

@@ -401,7 +401,9 @@ export class SaudaPusher {
     let receiptFileId: string | null = null;
     const receipt = target ? await this.records.receipt(p) : null;
     if (receipt && target) receiptFileId = await this.api.uploadFile({ name: receipt.fileName, mime: receipt.mime, ownerType: target.type, ownerId: target.id }, receipt.data, ctx.idem("payment.receipt"));
-    const created = await this.api.createManualPayment(paymentBody(p, ctx.s.mapping, target, receiptFileId), ctx.idem("payment.create"));
+    // Ключ — с id чека: Sauda хранит и отказ 4xx (409 file.not_ready), повтор с новым чеком под прежним ключом — 422 key_reused.
+    // Дубля не будет: уже созданный платёж находится выше по внешнему id.
+    const created = await this.api.createManualPayment(paymentBody(p, ctx.s.mapping, target, receiptFileId), ctx.idem(receiptFileId ? `payment.create.${receiptFileId}` : "payment.create"));
     await this.link("payment", paymentId, created.id, ctx, created.version);
     return "sent";
   }

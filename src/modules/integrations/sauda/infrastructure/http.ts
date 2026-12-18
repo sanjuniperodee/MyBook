@@ -207,7 +207,8 @@ export class SaudaHttpClient implements SaudaApi {
       throw new SaudaApiError(0, "bridge.network", `загрузка чека не удалась: ${err instanceof Error ? err.message : String(err)}`);
     }
     if (!put.ok) throw new SaudaApiError(put.status, "bridge.upload_failed", `загрузка чека: ${put.status}`);
-    await this.request("POST", `/files/${ticket.fileId}/complete`, { body: {}, idem: `${idem}:complete` });
+    // Ключ — с id файла: после новой загрузки (выше) у прежнего ключа уже сохранён ответ для другого файла — 422 key_reused.
+    await this.request("POST", `/files/${ticket.fileId}/complete`, { body: {}, idem: `${idem}:complete:${ticket.fileId}` });
     return ticket.fileId;
   }
 }

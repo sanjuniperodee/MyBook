@@ -828,4 +828,23 @@ describe("очередь моста: отказы Sauda, которые не п�
     expect(asciiKey("TRK-0001")).toBe("TRK-0001");
     expect(asciiKey("курьер")).toMatch(/^h[0-9a-f]{24}$/);
   });
+
+  it("платёж с чеком после отказа Sauda (409 file.not_ready): повтор того же события — новый чек и новый ключ платежа", async () => {
+    const w = world();
+    const mine = deal();
+    w.records.deals.set(mine.id, mine);
+    await push(w, "deal", mine.id);
+    const id = uuid();
+    w.records.payments.set(id, { id, table: "deal", dealId: mine.id, orderId: null, clientId: null, amount: 20_000, kind: "prepayment", method: "manual", payForm: "cash", paidAt: NOW, note: "", receiptId: uuid(), voided: false, externalRef: null });
+    w.records.receipts.set(id, { fileName: "чек.pdf", mime: "application/pdf", data: new Uint8Array([1]) });
+    w.api.failNextPayment = new SaudaApiError(409, "file.not_ready", "Файл ещё не готов или загрузка закрыта.");
+    const item = { entity: "payment" as const, mybooksId: id, op: "upsert" as const, eventId: uuid(), changedAt: NOW, attempts: 0 };
+    await expect(w.pusher.push(item)).rejects.toThrow("Файл ещё не готов");
+    expect(await w.pusher.push({ ...item, attempts: 1 })).toBe("sent");
+    const keys = w.api.idems.filter((k) => k.includes(":payment.create"));
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).not.toBe(keys[1]);
+    expect(w.api.calls.filter((c) => c === "createManualPayment")).toHaveLength(2);
+    expect(w.api.payments.size).toBe(1);
+  });
 });

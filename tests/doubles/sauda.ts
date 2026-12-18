@@ -263,8 +263,16 @@ export class FakeSauda implements SaudaApi {
     const items = [...this.payments.values()].filter((p) => (!query.paidFrom || p.paidAt >= String(query.paidFrom)) && (!query.paidTo || p.paidAt < String(query.paidTo)));
     return { items, nextCursor: null, total: items.length };
   }
-  async createManualPayment(body: object) {
+  /** Отказ Sauda на ближайшее создание платежа (например, 409 file.not_ready). */
+  failNextPayment: SaudaApiError | null = null;
+  async createManualPayment(body: object, idem?: string) {
     this.calls.push("createManualPayment");
+    this.header(idem);
+    if (this.failNextPayment) {
+      const e = this.failNextPayment;
+      this.failNextPayment = null;
+      throw e;
+    }
     const b = body as { target: { type: "deal" | "order"; id: string }; amount: number; payForm: string; paidAt?: string };
     const p: SaudaPayment = { id: uuid(), version: 1, invoiceId: null, target: b.target, contactId: null, amount: b.amount, payForm: b.payForm, origin: "manual", provider: null, status: "received", refundedAmount: 0, paidAt: b.paidAt ?? iso(this.clock()) };
     this.payments.set(p.id, p);
@@ -304,8 +312,9 @@ export class FakeSauda implements SaudaApi {
     inv.status = "cancelled";
     return inv;
   }
-  async uploadFile() {
+  async uploadFile(_meta?: object, _data?: Uint8Array, idem?: string) {
     this.calls.push("uploadFile");
+    this.header(idem);
     return uuid();
   }
 }
@@ -409,8 +418,10 @@ export class MemoryRecords implements MyBooksRecords {
   async order(id: string) {
     return this.orders.get(id) ?? null;
   }
-  async receipt() {
-    return null;
+  /** Чеки платежей по id платежа. */
+  receipts = new Map<string, { fileName: string; mime: string; data: Uint8Array }>();
+  async receipt(p: { id: string }) {
+    return this.receipts.get(p.id) ?? null;
   }
   /** Аккаунты не-клиентов (сотрудники): contact() их не видит, номер — отсюда. */
   accounts = new Map<string, { phone: string | null; name: string }>();
