@@ -156,6 +156,9 @@ export const common: Messages["common"] = {
     sentSteps: "Open the Kaspi.kz app → the invoice notification (or “My payments” → “Invoices to pay”) and confirm the payment. The page will update by itself.",
     scanQr: "Scan the QR code with the camera in the Kaspi.kz app and confirm the payment.",
     openKaspi: "Open in Kaspi",
+    /** Оплата через страницу счёта (Sauda): кнопка туда и подсказка. */
+    goToPay: "Go to payment",
+    payPageNote: "The invoice page will open: pay by QR code or with a Kaspi invoice to your number.",
     timeLeft: (t: string) => `The invoice is valid for another ${t}`,
     waiting: "Waiting for the payment to be confirmed…",
     paid: "Payment received! Confirming your order…",

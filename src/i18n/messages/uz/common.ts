@@ -158,6 +158,9 @@ export const common: Messages["common"] = {
     sentSteps: "Kaspi.kz ilovasini oching → hisob haqidagi bildirishnoma (yoki «To‘lovlarim» → «To‘lov hisoblari») va to‘lovni tasdiqlang. Sahifa o‘zi yangilanadi.",
     scanQr: "QR-kodni Kaspi.kz ilovasidagi kamera bilan skanerlang va to‘lovni tasdiqlang.",
     openKaspi: "Kaspi ilovasida ochish",
+    /** Оплата через страницу счёта (Sauda): кнопка туда и подсказка. */
+    goToPay: "To‘lovga o‘tish",
+    payPageNote: "Hisob sahifasi ochiladi: QR-kod yoki raqamga Kaspi hisobi orqali to‘lang.",
     timeLeft: (t: string) => `Hisob yana ${t} amal qiladi`,
     waiting: "To‘lov tasdiqlanishini kutyapmiz…",
     paid: "To‘lov qabul qilindi! Buyurtmani tasdiqlayapmiz…",
