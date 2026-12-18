@@ -19,7 +19,7 @@ describe("настройки лендинга «Книга о тех, кого �
     const c = landingConfigFrom({
       copy: { ru: { titleAccent: "любите", nav: [{ href: "#video", label: "Видео" }], badge: 5, лишнее: "x" } },
       discount: "10%",
-      creatives: [{ key: " Zima ", ru: "Хочу зимнюю книгу" }, { key: "плохо", ru: "x" }, { key: "pusto", ru: " " }],
+      creatives: [{ key: " Zima ", ru: "Хочу зимнюю книгу" }, { key: "плохо!", ru: "x" }, { key: "  Мама   Дома ", ru: "Хочу книгу для мамы" }, { key: "pusto", ru: " " }],
       pixelId: "abc",
       media: { reactions: [{ src: "r-1.mp4", poster: "r-1.jpg" }], covers: [{ src: "c.jpg" }] },
       hack: "<script>",
@@ -30,7 +30,10 @@ describe("настройки лендинга «Книга о тех, кого �
     expect(c.copy.ru.lead).toBe(PODAROK_DEFAULTS.copy.ru.lead);
     expect(c.copy.kk).toBeNull();
     expect(c.discount).toBe("10%");
-    expect(c.creatives).toEqual([{ key: "zima", ru: "Хочу зимнюю книгу", kk: "" }]);
+    expect(c.creatives).toEqual([
+      { key: "zima", ru: "Хочу зимнюю книгу", kk: "" },
+      { key: "мама дома", ru: "Хочу книгу для мамы", kk: "" },
+    ]);
     expect(c.pixelId).toBe("");
     expect(c.media.reactions).toEqual([{ src: "r-1.mp4", poster: "r-1.jpg", name: "", city: "" }]);
     // На первом экране нужны четыре обложки — меньше нельзя.
@@ -48,6 +51,11 @@ describe("настройки лендинга «Книга о тех, кого �
     expect(podarokWhatsappText(c, "нет", "kk")).toBe("Сәлеметсіз бе");
     expect(podarokWhatsappText(PODAROK_DEFAULTS, "", "kk")).toBe(PODAROK_DEFAULTS.defaultText.ru);
     expect(podarokWhatsappText(PODAROK_DEFAULTS, "novyigod", "ru")).toBe(AD_CREATIVES.novyigod.ru);
+    // Имя объявления Meta из utm_content — без учёта регистра и лишних пробелов.
+    expect(podarokWhatsappText(PODAROK_DEFAULTS, " Мама  Дома ", "kk")).toBe("Здравствуйте, хочу книгу для мамы");
+    expect(podarokWhatsappText(PODAROK_DEFAULTS, "ЕРНАР", "ru")).toBe("Здравствуйте, хочу заказать книгу");
+    expect(podarokWhatsappText(PODAROK_DEFAULTS, "Смм сидя", "ru")).toBe("Здравствуйте, как заказать книгу?");
+    expect(podarokWhatsappText(PODAROK_DEFAULTS, "Неизвестное", "ru")).toBe("Здравствуйте! Хочу получить скидку на книгу");
   });
 
   it("кнопка со скидкой — по шаблону из текстов", () => {

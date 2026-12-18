@@ -104,9 +104,9 @@ describe("код перехода и разбор адреса лендинга"
     // Фраза — на языке страницы; казахской ещё нет (ждёт согласования) — русская.
     for (const [c, p] of Object.entries(AD_CREATIVES)) expect(adCreativeText(c, "kk")).toBe(p.kk ?? p.ru);
     expect(adCreativeText(null, "kk")).toBe(AD_DEFAULT_TEXT.kk ?? AD_DEFAULT_TEXT.ru);
-    // Слова — латиница в нижнем регистре (их сверяют с адресом без учёта регистра); код перехода разбирается после каждой фразы.
+    // Слова — в нижнем регистре, латиницей или как имя объявления Meta (сверяются с адресом без учёта регистра); код перехода разбирается после каждой фразы.
     for (const [c, { ru: text }] of Object.entries(AD_CREATIVES)) {
-      expect(c).toMatch(/^[a-z0-9-]+$/);
+      expect(c).toMatch(/^[\p{Ll}\p{N}-]+( [\p{Ll}\p{N}-]+)*$/u);
       const code = newLandingCode();
       expect(linkCodeFromText(new URL(whatsappLink("77775932124", text, code)).searchParams.get("text")!)).toBe(code);
     }
@@ -123,6 +123,10 @@ describe("код перехода и разбор адреса лендинга"
     expect(landingLeadParams(new URLSearchParams("c=NurTik"))).toEqual({ content_name: "nurtik" });
     expect(landingLeadParams(new URLSearchParams("utm_source=ig"))).toEqual({ content_name: "site" });
     expect(landingLeadParams(new URLSearchParams("c=%20"))).toEqual({ content_name: "site" });
+    // Без ?c= креатив — имя объявления из utm_content; ?c= важнее; шаблон Meta — не креатив.
+    expect(landingLeadParams(new URLSearchParams("utm_content=%D0%9C%D0%B0%D0%BC%D0%B0%20%D0%B4%D0%BE%D0%BC%D0%B0"))).toEqual({ content_name: "мама дома" });
+    expect(landingLeadParams(new URLSearchParams("c=nurtik&utm_content=Ернар"))).toEqual({ content_name: "nurtik" });
+    expect(landingLeadParams(new URLSearchParams("utm_content=%7B%7Bad.name%7D%7D"))).toEqual({ content_name: "site" });
     const calls: unknown[][] = [];
     (globalThis as { window?: unknown }).window = { fbq: (...a: unknown[]) => calls.push(a) };
     try {

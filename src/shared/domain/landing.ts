@@ -54,10 +54,19 @@ export const LANDING_FIELD_MAX = 300;
 /** Параметр адреса с креативом рекламы (?c=nurtik): от него зависит первое сообщение в WhatsApp. */
 export const LANDING_CREATIVE_PARAM = "c";
 
-/** Креатив из адреса (?c=) — без пробелов и в нижнем регистре; нет — пусто. */
-export const landingCreative = (search: URLSearchParams) => (search.get(LANDING_CREATIVE_PARAM) ?? "").trim().toLowerCase().slice(0, LANDING_FIELD_MAX);
+/** Слово креатива в сравнимом виде: нижний регистр, без пробелов по краям, внутри — по одному («Мама  дома» → «мама дома»). */
+export const normalizeCreative = (v: string | null | undefined) => (v ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
 
-/** Параметры Lead в Meta Pixel: content_name — креатив из ?c=, без него — «site». */
+/**
+ * Креатив из адреса: ?c=, а без него — utm_content (Meta подставляет туда имя объявления, «Мама дома»); нет — пусто.
+ * Незаполненный шаблон Meta («{{ad.name}}») — не креатив.
+ */
+export const landingCreative = (search: URLSearchParams) => {
+  const raw = search.get(LANDING_CREATIVE_PARAM)?.trim() || search.get("utm_content")?.trim() || "";
+  return /^\{\{.*\}\}$/.test(raw) ? "" : normalizeCreative(raw).slice(0, LANDING_FIELD_MAX);
+};
+
+/** Параметры Lead в Meta Pixel: content_name — креатив (?c= или utm_content), без него — «site». */
 export const landingLeadParams = (search: URLSearchParams) => ({ content_name: landingCreative(search) || "site" });
 
 /**

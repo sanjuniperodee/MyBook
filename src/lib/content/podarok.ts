@@ -1,6 +1,9 @@
 import { toPublic, type Locale } from "@/i18n/config";
 import { AD_CREATIVES } from "@/lib/content/ad-skidka";
-import { LANDING_META_PIXEL_ID } from "@/shared/domain/landing";
+import { LANDING_META_PIXEL_ID, normalizeCreative } from "@/shared/domain/landing";
+
+/** Слово креатива: латиница или кириллица, цифры, пробел, «-», «_» (как имя объявления в Meta: «Мама дома»). */
+const CREATIVE_KEY = /^[\p{L}\p{N}_ -]{1,40}$/u;
 
 /*
  * ─── ЛЕНДИНГ «Книга о тех, кого любишь» (главная и /podarok): ТЕКСТЫ, КРЕАТИВЫ, ПИКСЕЛЬ, ФАЙЛЫ ──────────────────────
@@ -240,7 +243,7 @@ export function landingConfigFrom(raw: unknown): PodarokConfig {
   return {
     ...merged,
     copy: { ru: merged.copy.ru, kk: copy.kk && typeof copy.kk === "object" ? merged.copy.kk : null },
-    creatives: merged.creatives.map((c) => ({ ...c, key: c.key.trim().toLowerCase() })).filter((c) => /^[a-z0-9_-]{1,40}$/.test(c.key) && c.ru.trim()),
+    creatives: merged.creatives.map((c) => ({ ...c, key: normalizeCreative(c.key) })).filter((c) => CREATIVE_KEY.test(c.key) && c.ru.trim()),
     pixelId: /^\d{5,20}$/.test(merged.pixelId.trim()) ? merged.pixelId.trim() : "",
     // На первом экране и в финале нужны четыре обложки.
     media: { ...merged.media, covers: merged.media.covers.length >= 4 ? merged.media.covers : PODAROK_DEFAULTS.media.covers },
@@ -253,7 +256,7 @@ export const podarokCopy = (c: PodarokConfig, locale: Locale): PodarokCopy => (t
 /** Первое сообщение в WhatsApp: фраза креатива (?c=) на языке страницы, иначе фраза по умолчанию. */
 export function podarokWhatsappText(c: PodarokConfig, creative: string | null | undefined, locale: Locale): string {
   const kk = toPublic(locale) === "kk";
-  const key = (creative ?? "").trim().toLowerCase();
+  const key = normalizeCreative(creative);
   const hit = key ? c.creatives.find((x) => x.key === key) : undefined;
   if (hit) return (kk && hit.kk) || hit.ru;
   return (kk && c.defaultText.kk) || c.defaultText.ru;
