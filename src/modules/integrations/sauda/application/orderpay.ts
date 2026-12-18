@@ -52,7 +52,13 @@ export class SaudaOrderPay {
     // Попытку Kaspi API-ключ не выпускает (в Sauda касса — только у сотрудника и у публичной страницы счёта): клиент
     // платит на странице счёта Sauda /pay/<токен>, там сам выбирает QR или счёт на номер контакта.
     // Каждое нажатие — новый ключ: повтор того же нажатия MyBooks отсекает сам (возвращает открытый счёт).
-    const invoice = await this.api.createInvoice({ target, purpose, amount: toTiyn(input.amount), allowedMethods: PAY_PAGE_METHODS, onOpen }, `mybooks:pay:${randomUUID()}`);
+    // origin «automation»: счёт выставляет внешняя система, не сотрудник. Проверки окна сотрудника (остаток ровно «сумма
+    // заказа минус его платежи», минимум предоплаты) к нему не относятся: предоплата MyBooks лежит на сделке Sauda, а не
+    // на заказе, и остаток заказа MyBooks меньше суммы заказа в Sauda. Сумма всё равно не больше остатка цели.
+    const invoice = await this.api.createInvoice(
+      { target, purpose, amount: toTiyn(input.amount), allowedMethods: PAY_PAGE_METHODS, onOpen, origin: "automation" },
+      `mybooks:pay:${randomUUID()}`,
+    );
     return {
       externalId: externalPayId(invoice.id),
       status: kaspiStatusOf(invoice.status),

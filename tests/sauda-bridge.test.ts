@@ -648,7 +648,7 @@ describe("сценарий 2: постоплата заказа счётом Sau
     const inv = [...api.invoices.values()][0];
     expect(inv).toMatchObject({ target: { type: "order", id: "sauda-order-1" }, purpose: "remainder", amount: 1_500_000 });
     expect(view).toMatchObject({ externalId: `ext:${inv.id}`, status: "pending", amount: 15_000, checkoutUrl: "https://app.sauda.test/pay/token-1", qrToken: null });
-    expect(api.lastInvoiceBody).toMatchObject({ allowedMethods: ["kaspi_qr", "kaspi_phone"] });
+    expect(api.lastInvoiceBody).toMatchObject({ allowedMethods: ["kaspi_qr", "kaspi_phone"], origin: "automation" });
     expect(api.calls).not.toContain("createAttempt kaspi_qr");
     inv.status = "paid";
     expect((await pay.details(view.externalId))?.status).toBe("paid");
