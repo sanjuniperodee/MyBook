@@ -20,7 +20,10 @@ export class DesignEditionsController {
   ) {}
 
   private enabledFor(bookId: string): boolean {
-    return this.config.approvedDesignEditions === true && this.config.approvedDesignEditionPilotBooks?.includes(bookId) === true;
+    if (this.config.approvedDesignEditions !== true) return false;
+    const pilot = this.config.approvedDesignEditionPilotBooks;
+    // A non-empty pilot list remains an explicit operator restriction.
+    return !pilot?.length || pilot.includes(bookId);
   }
 
   @Endpoint("designEditionsGet")
