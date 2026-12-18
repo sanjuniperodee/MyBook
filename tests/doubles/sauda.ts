@@ -56,6 +56,11 @@ export class FakeSauda implements SaudaApi {
   deals = new Map<string, SaudaDeal>();
   tasks = new Map<string, SaudaTask>();
   orders = new Map<string, SaudaOrder>();
+  /** Товары, выключенные в каталоге: заказ с ними Sauda не принимает (404 product.not_found). */
+  inactiveProducts = new Set<string>();
+  private checkProducts(items: { productId?: string | null }[] | undefined) {
+    if (items?.some((i) => i.productId && this.inactiveProducts.has(i.productId))) throw new SaudaApiError(404, "product.not_found", "Товар не найден.");
+  }
   payments = new Map<string, SaudaPayment>();
   invoices = new Map<string, SaudaInvoice>();
   refs = new Map<string, string>(); // `${records}|${source}|${externalId}` → id
@@ -203,6 +208,7 @@ export class FakeSauda implements SaudaApi {
   async createOrder(body: object) {
     this.calls.push("createOrder");
     const b = body as { statusId: string; items: SaudaOrder["items"]; dealId?: string; contactId?: string; customFields?: Record<string, unknown> };
+    this.checkProducts(b.items);
     const st = this.statuses.find((s) => s.id === b.statusId)!;
     const total = b.items.reduce((s, i) => s + i.price * i.quantity - (i.discount ?? 0), 0);
     const o: SaudaOrder = { id: uuid(), version: 1, number: this.orders.size + 1, contactId: b.contactId ?? null, dealId: b.dealId ?? null, statusId: st.id, statusKind: st.kind, total, paidTotal: 0, paymentState: null, trackingNumber: null, ownerMemberId: null, items: b.items, custom: b.customFields ?? {}, updatedAt: iso(this.clock()) };
@@ -211,6 +217,7 @@ export class FakeSauda implements SaudaApi {
   }
   async updateOrder(id: string, _v: number, body: object) {
     this.calls.push("updateOrder");
+    this.checkProducts((body as { items?: { productId?: string | null }[] }).items);
     const o = this.orders.get(id)!;
     // Как Sauda: customFields запроса сливаются с прежними и отдаются полем custom.
     const { customFields, ...rest } = body as { customFields?: Record<string, unknown> };

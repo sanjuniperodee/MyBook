@@ -6,6 +6,10 @@ import type { BridgeLogger, BridgeSettings, LinkStore, MyBooksRecords, OutboundI
 
 const VERSION_TRIES = 3;
 const STATUS_CACHE_MS = 5 * 60_000;
+/** Столько помним товар, который Sauda не приняла в заказ (выключен или удалён в каталоге), — потом пробуем снова. */
+const REJECTED_PRODUCT_MS = 60 * 60_000;
+
+type OrderLine = ReturnType<typeof orderItems>[number];
 
 const RECORDS: Partial<Record<SaudaEntity, SaudaRecords>> = { contact: "contacts", deal: "deals", task: "tasks", order: "orders", payment: "payments" };
 
@@ -29,6 +33,8 @@ export type PushResult = "sent" | "unchanged" | "skipped";
  */
 export class SaudaPusher {
   #statuses: { at: number; list: SaudaOrderStatus[] } | null = null;
+  /** Товары Sauda, отвергнутые в заказе (product.not_found): id → когда. Такие строки уходят без товара. */
+  readonly #rejectedProducts = new Map<string, number>();
 
   constructor(
     private readonly api: SaudaApi,
@@ -413,11 +419,34 @@ export class SaudaPusher {
     return st.id;
   }
 
+  /** Позиции заказа; товар, который Sauda недавно не приняла, — строкой без товара (название и цена те же). */
+  private orderLines(o: OrderSnapshot, m: BridgeSettings["mapping"]): OrderLine[] {
+    const now = Date.now();
+    for (const [id, at] of this.#rejectedProducts) if (now - at > REJECTED_PRODUCT_MS) this.#rejectedProducts.delete(id);
+    return orderItems(o, m).map((i) => (i.productId && this.#rejectedProducts.has(i.productId) ? { ...i, productId: null } : i));
+  }
+
+  /**
+   * Запись заказа с позициями. Товар из сопоставления выключен или удалён в каталоге Sauda (product.not_found) — те же
+   * позиции без товара: заказ и его сумма важнее ссылки на карточку товара. Отвергнутый товар запоминается (orderLines).
+   */
+  private async withLines<T>(items: OrderLine[], send: (items: OrderLine[], free: boolean) => Promise<T>): Promise<T> {
+    try {
+      return await send(items, false);
+    } catch (e) {
+      const ids = items.map((i) => i.productId).filter((x): x is string => !!x);
+      if (!(SaudaApiError.is(e) && e.code === "product.not_found") || !ids.length) throw e;
+      for (const id of ids) this.#rejectedProducts.set(id, Date.now());
+      this.logger.warn("товар из сопоставления не принят Sauda — позиции заказа без товара", { productIds: ids });
+      return send(items.map((i) => ({ ...i, productId: null })), true);
+    }
+  }
+
   private async order(orderId: string, ctx: Ctx): Promise<string | null> {
     const o = await this.records.order(orderId);
     if (!o) return null;
     const m = ctx.s.mapping;
-    const items = orderItems(o, m);
+    const items = this.orderLines(o, m);
     const code = saudaOrderStatusCode(m, o.status);
     let saudaId = await this.linked("order", orderId, ctx);
     if (!saudaId) {
@@ -425,18 +454,21 @@ export class SaudaPusher {
       const contactId = (await this.contact(o.userId, ctx)) ?? (await this.phoneContact(o.contactPhone, o.contactName, ctx, "order.contact.create"));
       if (!contactId) return null;
       const dealId = o.dealId ? await this.deal(o.dealId, ctx) : null;
-      const created = await this.api.createOrder(
-        {
-          contactId,
-          dealId,
-          items,
-          ...(o.status !== "cancelled" ? { statusId: await this.statusId(code) } : {}),
-          ownerMemberId: ctx.s.members.member(o.assigneeId),
-          comment: `Заказ MyBooks №${o.number}`,
-          source: "api",
-          ...(m.orderCustomFields ? { customFields: orderCustom(o, m) } : {}),
-        },
-        ctx.idem("order.create"),
+      const statusId = o.status !== "cancelled" ? await this.statusId(code) : null;
+      const created = await this.withLines(items, (lines, free) =>
+        this.api.createOrder(
+          {
+            contactId,
+            dealId,
+            items: lines,
+            ...(statusId ? { statusId } : {}),
+            ownerMemberId: ctx.s.members.member(o.assigneeId),
+            comment: `Заказ MyBooks №${o.number}`,
+            source: "api",
+            ...(m.orderCustomFields ? { customFields: orderCustom(o, m) } : {}),
+          },
+          ctx.idem(free ? "order.create.free" : "order.create"),
+        ),
       );
       await this.link("order", orderId, created.id, ctx, created.version);
       saudaId = created.id;
@@ -448,17 +480,18 @@ export class SaudaPusher {
 
   private async syncOrder(id: string, o: OrderSnapshot, ctx: Ctx) {
     const m = ctx.s.mapping;
-    const items = orderItems(o, m);
+    const items = this.orderLines(o, m);
     await this.withVersion(
       () => this.api.getOrder(id),
       (cur) => {
         const patch: Record<string, unknown> = {};
-        if (!sameItems(items, cur.items)) patch.items = items;
+        const lines = !sameItems(items, cur.items);
         if (m.orderCustomFields) {
           const custom = orderCustom(o, m);
           if (Object.entries(custom).some(([k, v]) => cur.custom?.[k] !== v)) patch.customFields = custom;
         }
-        return Object.keys(patch).length ? this.api.updateOrder(id, cur.version, patch, ctx.idem(`order.patch.${cur.version}`)) : null;
+        if (!lines) return Object.keys(patch).length ? this.api.updateOrder(id, cur.version, patch, ctx.idem(`order.patch.${cur.version}`)) : null;
+        return this.withLines(items, (its, free) => this.api.updateOrder(id, cur.version, { ...patch, items: its }, ctx.idem(`order.patch.${cur.version}${free ? ".free" : ""}`)));
       },
     );
     const cur = await this.api.getOrder(id);

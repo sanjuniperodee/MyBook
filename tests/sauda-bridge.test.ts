@@ -696,6 +696,22 @@ describe("сценарий 2: постоплата заказа счётом Sau
     expect(createInvoice.mock.calls[0][0]).toMatchObject({ target: { type: "deal", id: "sauda-deal-1" }, purpose: "other", amount: 1_000_000, onOpen: "reuse" });
   });
 
+  it("товар тарифа выключен в каталоге Sauda: заказ заводится строкой без товара, повторная отправка не правит позиции", async () => {
+    const w = world({ mapping: { ...settings().mapping, products: { standard: "product-standard" } } });
+    const o = order({ plan: "standard" });
+    w.records.contacts.set(o.userId, { id: o.userId, name: "Тест", phone: "77010000066", extraPhones: [], email: null, locale: "ru", managerId: null, deleted: false, updatedAt: NOW });
+    w.records.orders.set(o.id, o);
+    w.api.inactiveProducts.add("product-standard");
+    const run = () => w.pusher.push({ entity: "order", mybooksId: o.id, op: "upsert", eventId: uuid(), changedAt: NOW, attempts: 0 });
+    expect(await run()).toBe("sent");
+    const saudaOrder = w.api.orders.get(w.api.refs.get(`orders|mybooks|${o.id}`)!)!;
+    expect(saudaOrder.items[0]).toMatchObject({ productId: null, name: "Книга, тариф «standard»", price: 3_000_000 });
+    expect(w.api.calls.filter((c) => c === "createOrder")).toHaveLength(2); // первая — с товаром, отвергнута
+    await run();
+    expect(w.api.calls.filter((c) => c === "updateOrder")).toEqual([]);
+    // Товар включили снова (через час кэш забыт): позиции вернутся к товару обычной правкой.
+  });
+
   it("заказ из аккаунта сотрудника (тестовый): контакт по номеру заказа, заказ и счёт в Sauda заводятся", async () => {
     const w = world();
     const pay = new SaudaOrderPay(w.api, w.pusher, w.records, async () => w.s);
