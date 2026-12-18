@@ -36,10 +36,13 @@ export async function invoiceView(invoice: PaymentInvoice): Promise<KaspiInvoice
   };
 }
 
-/** Данные для блока оплаты через Kaspi на странице заказа или сертификата; null — Kaspi не подключён. */
+/**
+ * Данные для блока оплаты через Kaspi на странице заказа или сертификата; null — платить нечем. Заказ при включённой
+ * оплате через Sauda платится её счётом — кассир Kaspi MyBooks для этого не нужен (как в приложении, order-view.ts).
+ */
 export async function kaspiPaymentProps(target: PaymentTarget, defaultPhone: string) {
   const kaspi = container().ordering.kaspi;
-  if (!(await kaspi.available())) return null;
+  if (!(await (target.kind === "order" ? kaspi.availableForOrders() : kaspi.available()))) return null;
   const current = await kaspi.current(target);
   return { initial: current ? await invoiceView(current) : null, defaultPhone };
 }

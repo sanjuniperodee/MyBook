@@ -341,6 +341,7 @@ describe("API v1 Раздел 3 (web-orders): оформление, заказы
       },
       kaspi: {
         available: async () => true,
+        availableForOrders: async () => true,
         current: async (target: { kind: "order" | "deal_invoice"; id: string }) => makeKaspiPayment(target),
       },
       kaspiRecipient: async () => "ИП MyBooks",
