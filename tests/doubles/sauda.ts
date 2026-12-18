@@ -65,6 +65,17 @@ export class FakeSauda implements SaudaApi {
   invoices = new Map<string, SaudaInvoice>();
   refs = new Map<string, string>(); // `${records}|${source}|${externalId}` → id
   calls: string[] = [];
+  /** Этап → воронка: этап другой воронки вместе с pipelineId Sauda не принимает (404 deal.stage_not_found). */
+  stagePipelines = new Map<string, string>();
+  /** Сделки с активным заказом: сумму считает заказ (422 deal.amount_locked_by_order). */
+  amountLocked = new Set<string>();
+  /** Ключи идемпотентности, с которыми пришли запросы (заголовок HTTP — только ASCII). */
+  idems: string[] = [];
+  private header(idem: string | undefined) {
+    if (idem === undefined) return;
+    if (/[^\x20-\x7e]/.test(idem)) throw new TypeError("Cannot convert argument to a ByteString because the character is greater than 255.");
+    this.idems.push(idem);
+  }
   /** Сколько следующих правок сделки ответят 409 (кто-то успел изменить сделку). */
   dealConflicts = 0;
   statuses: SaudaOrderStatus[] = ["awaiting_payment", "paid", "in_production", "shipped", "delivered", "cancelled"].map((code) => ({ id: uuid(), code, name: code, kind: code, archivedAt: null }));
@@ -134,6 +145,9 @@ export class FakeSauda implements SaudaApi {
   }
   async createDeal(body: object) {
     this.calls.push("createDeal");
+    const pb = body as { pipelineId?: string; stageId?: string };
+    const own = pb.stageId ? this.stagePipelines.get(pb.stageId) : undefined;
+    if (pb.pipelineId && own && own !== pb.pipelineId) throw new SaudaApiError(404, "deal.stage_not_found", "Этап не найден — проверьте воронку сделки.");
     const b = body as { title: string; stageId?: string; amount: number; ownerMemberId?: string | null; contactId?: string; custom?: Record<string, unknown>; createdByKind?: string };
     const d: SaudaDeal = { id: uuid(), version: 1, title: b.title, pipelineId: PIPELINE, stageId: b.stageId ?? STAGE_S_NEW, amount: b.amount, ownerMemberId: b.ownerMemberId ?? null, custom: b.custom ?? {}, closedAt: null, wonAt: null, lostReasonId: null, contacts: b.contactId ? [{ contactId: b.contactId, isPrimary: true }] : [], createdByKind: b.createdByKind ?? "api_key", updatedAt: iso(this.clock()) };
     this.deals.set(d.id, d);
@@ -148,6 +162,7 @@ export class FakeSauda implements SaudaApi {
       throw new SaudaApiError(409, "common.version_conflict", "версия");
     }
     if (d.version !== version) throw new SaudaApiError(409, "common.version_conflict", "версия");
+    if ((body as { amount?: number }).amount !== undefined && this.amountLocked.has(id)) throw new SaudaApiError(422, "deal.amount_locked_by_order", "Сумма сделки считается по заказу.");
     // Как Sauda: custom сливается с прежним ({ ...prev, ...body.custom }), остальные поля заменяются.
     const b = body as { custom?: Record<string, unknown> };
     Object.assign(d, body, b.custom ? { custom: { ...d.custom, ...b.custom } } : {});
@@ -183,8 +198,9 @@ export class FakeSauda implements SaudaApi {
   }
   async createTask(body: object) {
     this.calls.push("createTask");
-    const b = body as { title: string; dealId?: string };
-    const t: SaudaTask = { id: uuid(), version: 1, title: b.title, status: "open", dealId: b.dealId ?? null, contactId: null, orderId: null, assigneeMemberId: MEMBER_S, dueAt: null, result: null, updatedAt: iso(this.clock()) };
+    const b = body as { title: string; dealId?: string; dueAt?: string };
+    if (b.dueAt && new Date(b.dueAt).getTime() < this.clock().getTime()) throw new SaudaApiError(400, "task.due_in_past", "Срок задачи нельзя поставить в прошлом.");
+    const t: SaudaTask = { id: uuid(), version: 1, title: b.title, status: "open", dealId: b.dealId ?? null, contactId: null, orderId: null, assigneeMemberId: MEMBER_S, dueAt: b.dueAt ?? null, result: null, updatedAt: iso(this.clock()) };
     this.tasks.set(t.id, t);
     return t;
   }
@@ -219,6 +235,7 @@ export class FakeSauda implements SaudaApi {
     this.calls.push("updateOrder");
     this.checkProducts((body as { items?: { productId?: string | null }[] }).items);
     const o = this.orders.get(id)!;
+    if ((body as { items?: unknown }).items !== undefined && o.paymentState && o.paymentState !== "none") throw new SaudaApiError(422, "order.paid_cannot_edit_items", "Заказ оплачен — менять его состав нельзя.");
     // Как Sauda: customFields запроса сливаются с прежними и отдаются полем custom.
     const { customFields, ...rest } = body as { customFields?: Record<string, unknown> };
     Object.assign(o, rest, customFields ? { custom: { ...o.custom, ...customFields } } : {});
@@ -229,7 +246,8 @@ export class FakeSauda implements SaudaApi {
     o.statusId = statusId;
     return this.bump(o);
   }
-  async setOrderTracking(id: string, trackingNumber: string | null) {
+  async setOrderTracking(id: string, trackingNumber: string | null, idem?: string) {
+    this.header(idem);
     const o = this.orders.get(id)!;
     o.trackingNumber = trackingNumber;
     return this.bump(o);

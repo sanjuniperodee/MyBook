@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { isExternalPayRef } from "../domain/orderpay";
 import { contactBody, dealCreateBody, dealPatch, e164, orderCustom, orderItems, paymentBody, sameItems, taskBody, type DealSnapshot, type OrderSnapshot } from "../domain/records";
 import { saudaOrderStatusCode, saudaStage, toTiyn } from "../domain/mapping";
@@ -278,7 +279,7 @@ export class SaudaPusher {
       () => this.api.getDeal(id),
       (cur) => {
         const patch = dealPatch(d, m, cur);
-        return Object.keys(patch).length ? this.api.updateDeal(id, cur.version, patch, ctx.idem(`deal.patch.${cur.version}`)) : null;
+        return Object.keys(patch).length ? this.patchDeal(id, cur.version, patch, ctx) : null;
       },
     );
     const stage = saudaStage(m, d.stageId);
@@ -299,6 +300,21 @@ export class SaudaPusher {
     // Ответственный без пары в Sauda (сотрудник не сопоставлен) — не трогаем; снятый ответственный — снимаем.
     if ((owner || !d.assigneeId) && owner !== first.ownerMemberId) await this.api.assignDeal(id, owner, ctx.idem(`deal.assign.${owner ?? "none"}`));
     return id;
+  }
+
+  /**
+   * Правка сделки. У сделки с активным заказом Sauda сама считает сумму по заказам (422 deal.amount_locked_by_order) —
+   * тогда та же правка без суммы: сумму в Sauda ведёт заказ, а он приходит из MyBooks отдельной записью.
+   */
+  private async patchDeal(id: string, version: number, patch: ReturnType<typeof dealPatch>, ctx: Ctx): Promise<unknown> {
+    try {
+      return await this.api.updateDeal(id, version, patch, ctx.idem(`deal.patch.${version}`));
+    } catch (e) {
+      if (!(SaudaApiError.is(e) && e.code === "deal.amount_locked_by_order") || patch.amount === undefined) throw e;
+      const rest = { ...patch };
+      delete rest.amount;
+      return Object.keys(rest).length ? this.api.updateDeal(id, version, rest, ctx.idem(`deal.patch.${version}.noamount`)) : null;
+    }
   }
 
   // ─── заметки и задачи ────────────────────────────────────────────────────
@@ -328,7 +344,7 @@ export class SaudaPusher {
     const contactId = !dealId && t.clientId ? await this.contact(t.clientId, ctx) : null;
     if (!dealId && !contactId) return "skipped";
     const orderId = t.orderId ? await this.linked("order", t.orderId, ctx) : null;
-    const body = taskBody(t, { dealId, contactId, orderId }, ctx.s.members);
+    const body = taskBody(t, { dealId, contactId, orderId }, ctx.s.members, this.now());
     const existing = await this.linked("task", taskId, ctx);
     if (!existing) {
       if (t.archived) return "skipped";
@@ -345,7 +361,8 @@ export class SaudaPusher {
       if (!this.mybooksNewer(ctx, cur.updatedAt) || cur.status !== "open") return null;
       const patch: Record<string, unknown> = {};
       if (body.title !== cur.title) patch.title = body.title;
-      if ((body.dueAt ?? null) !== (cur.dueAt ? new Date(cur.dueAt).toISOString() : null) && body.dueAt) patch.dueAt = body.dueAt;
+      // Срок, ушедший в прошлое, Sauda не примет — правим только срок в будущем (taskBody сдвигает только просроченную открытую).
+      if (body.dueAt && body.dueAt !== (cur.dueAt ? new Date(cur.dueAt).toISOString() : null) && (t.dueAt?.getTime() ?? 0) >= this.now().getTime()) patch.dueAt = body.dueAt;
       if (body.assigneeMemberId && body.assigneeMemberId !== cur.assigneeMemberId) patch.assigneeMemberId = body.assigneeMemberId;
       return Object.keys(patch).length ? this.api.updateTask(existing, cur.version, patch, ctx.idem(`task.patch.${cur.version}`)) : null;
     });
@@ -485,7 +502,8 @@ export class SaudaPusher {
       () => this.api.getOrder(id),
       (cur) => {
         const patch: Record<string, unknown> = {};
-        const lines = !sameItems(items, cur.items);
+        // Оплаченный заказ Sauda не даёт менять позиции (422 order.paid_cannot_edit_items): состав после оплаты — в MyBooks.
+        const lines = !sameItems(items, cur.items) && (!cur.paymentState || cur.paymentState === "none");
         if (m.orderCustomFields) {
           const custom = orderCustom(o, m);
           if (Object.entries(custom).some(([k, v]) => cur.custom?.[k] !== v)) patch.customFields = custom;
@@ -502,6 +520,14 @@ export class SaudaPusher {
       const statusId = await this.statusId(saudaOrderStatusCode(m, o.status));
       if (cur.statusId !== statusId) await this.api.setOrderStatus(id, statusId, ctx.idem(`order.status.${o.status}`));
     }
-    if ((o.trackingNumber ?? null) !== (cur.trackingNumber ?? null) && o.trackingNumber) await this.api.setOrderTracking(id, o.trackingNumber, ctx.idem(`order.tracking.${o.trackingNumber}`));
+    if ((o.trackingNumber ?? null) !== (cur.trackingNumber ?? null) && o.trackingNumber) await this.api.setOrderTracking(id, o.trackingNumber, ctx.idem(`order.tracking.${asciiKey(o.trackingNumber)}`));
   }
+}
+
+/**
+ * Часть ключа идемпотентности из текста пользователя (трек-номер может быть «самовывоз», «курьер Алматы»): заголовок HTTP
+ * — только ASCII, иначе fetch падает ещё до запроса (ByteString). Латиница и цифры остаются как есть, прочее — хэш.
+ */
+export function asciiKey(value: string): string {
+  return /^[A-Za-z0-9._-]{1,64}$/.test(value) ? value : `h${createHash("sha256").update(value).digest("hex").slice(0, 24)}`;
 }

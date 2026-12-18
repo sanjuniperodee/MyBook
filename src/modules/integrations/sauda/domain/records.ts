@@ -142,8 +142,9 @@ export function dealCreateBody(d: DealSnapshot, m: SaudaMapping, members: Member
   return {
     title: d.title || `Сделка Д${d.number}`,
     contactId,
-    ...(m.pipelineId ? { pipelineId: m.pipelineId } : {}),
-    ...(stageId ? { stageId } : {}),
+    // Этап сам задаёт воронку (у MyBooks их несколько). Воронка из настроек — только для сделки без сопоставленного этапа:
+    // этап другой воронки вместе с ней Sauda отвергает (404 deal.stage_not_found).
+    ...(stageId ? { stageId } : m.pipelineId ? { pipelineId: m.pipelineId } : {}),
     amount: toTiyn(d.amount),
     ownerMemberId: members.member(d.assigneeId),
     custom: dealCustom(d, m),
@@ -162,8 +163,18 @@ export function dealPatch(d: DealSnapshot, m: SaudaMapping, current: { title: st
   return patch;
 }
 
-export function taskBody(t: TaskSnapshot, ids: { dealId: string | null; contactId: string | null; orderId: string | null }, members: MemberMap) {
+/** Срок в прошлом Sauda не принимает (400 task.due_in_past) — выполненная задача уходит без срока, открытая просроченная — со сроком через минуту (сразу станет просроченной и видна в «Сегодня»). */
+export const PAST_DUE_SHIFT_MS = 60_000;
+
+export function taskDue(t: Pick<TaskSnapshot, "dueAt" | "doneAt">, now: Date): string | null {
+  if (!t.dueAt) return null;
+  if (t.dueAt.getTime() >= now.getTime()) return t.dueAt.toISOString();
+  return t.doneAt ? null : new Date(now.getTime() + PAST_DUE_SHIFT_MS).toISOString();
+}
+
+export function taskBody(t: TaskSnapshot, ids: { dealId: string | null; contactId: string | null; orderId: string | null }, members: MemberMap, now: Date) {
   const assignee = members.member(t.assigneeId);
+  const dueAt = taskDue(t, now);
   return {
     title: t.title.slice(0, 500) || "Задача",
     description: t.description,
@@ -171,7 +182,7 @@ export function taskBody(t: TaskSnapshot, ids: { dealId: string | null; contactI
     contactId: ids.contactId,
     orderId: ids.orderId,
     ...(assignee ? { assigneeMemberId: assignee } : {}),
-    ...(t.dueAt ? { dueAt: t.dueAt.toISOString() } : {}),
+    ...(dueAt ? { dueAt } : {}),
   };
 }
 

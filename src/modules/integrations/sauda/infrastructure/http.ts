@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Page, Query, SaudaApi, SaudaAttempt, SaudaContact, SaudaDeal, SaudaInvoice, SaudaOrder, SaudaOrderStatus, SaudaPayment, SaudaRecords, SaudaTask } from "../application/api";
 import { SaudaApiError } from "../application/api";
 
@@ -183,10 +184,21 @@ export class SaudaHttpClient implements SaudaApi {
   }
 
   async uploadFile(meta: { name: string; mime: string; ownerType: "deal" | "order"; ownerId: string }, data: Uint8Array, idem: string) {
-    const ticket = await this.request<{ fileId: string; mode: string; url?: string; headers?: Record<string, string> }>("POST", "/files", {
-      body: { name: meta.name.slice(0, 200), mime: meta.mime, size: data.byteLength, class: "doc", ownerType: meta.ownerType, ownerId: meta.ownerId },
-      idem: `${idem}:init`,
-    });
+    type Ticket = { fileId: string; mode: string; url?: string; headers?: Record<string, string> };
+    const init = (key: string) =>
+      this.request<Ticket>("POST", "/files", {
+        body: { name: meta.name.slice(0, 200), mime: meta.mime, size: data.byteLength, class: "doc", ownerType: meta.ownerType, ownerId: meta.ownerId },
+        idem: key,
+      });
+    let ticket: Ticket;
+    try {
+      ticket = await init(`${idem}:init`);
+    } catch (e) {
+      // Повтор после сбоя на следующем шаге (платёж не создался): тот же ключ возвращает прежний файл, а он уже загружен
+      // или его окно закрыто — 409 file.not_ready. Чек загружается заново под новым ключом (прежний файл Sauda уберёт сама).
+      if (!(SaudaApiError.is(e) && e.code === "file.not_ready")) throw e;
+      ticket = await init(`${idem}:init:${randomUUID()}`);
+    }
     if (ticket.mode !== "single" || !ticket.url) throw new SaudaApiError(0, "bridge.upload_mode", "Sauda выдала загрузку частями — чек больше ожидаемого");
     let put: Response;
     try {

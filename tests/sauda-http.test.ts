@@ -28,3 +28,25 @@ describe("SaudaHttpClient: лимит запросов", () => {
     expect([0, 1, 2].map((a) => rateWaitMs(res({}), a))).toEqual([500, 1000, 2000]);
   });
 });
+
+describe("SaudaHttpClient: чек платежа", () => {
+  it("повтор после сбоя: прежний файл уже загружен (409 file.not_ready) — загрузка заново под новым ключом", async () => {
+    const keys: string[] = [];
+    const answers = [
+      reply(409, { error: { code: "file.not_ready", message: "Файл ещё не готов или загрузка закрыта." } }),
+      reply(201, { fileId: "f-2", mode: "single", url: "https://s3.test/put" }),
+      reply(200, null),
+      reply(200, { id: "f-2" }),
+    ];
+    const client = new SaudaHttpClient(config, async (_url, init) => {
+      const key = new Headers((init as RequestInit | undefined)?.headers).get("idempotency-key");
+      if (key) keys.push(key);
+      return answers.shift()!;
+    }, async () => undefined);
+    const id = await client.uploadFile({ name: "чек.pdf", mime: "application/pdf", ownerType: "deal", ownerId: "d-1" }, new Uint8Array([1, 2, 3]), "mybooks:e1:payment.receipt");
+    expect(id).toBe("f-2");
+    expect(keys[0]).toBe("mybooks:e1:payment.receipt:init");
+    expect(keys[1]).toMatch(/^mybooks:e1:payment\.receipt:init:[0-9a-f-]{36}$/);
+    expect(keys[2]).toBe("mybooks:e1:payment.receipt:complete");
+  });
+});

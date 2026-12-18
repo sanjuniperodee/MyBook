@@ -6,11 +6,11 @@ import { SaudaOrderPay } from "@/modules/integrations/sauda/application/orderpay
 import { ALERT_AFTER_ATTEMPTS, retryDelayMs, SaudaOutbound } from "@/modules/integrations/sauda/application/outbound";
 import type { BridgeSettings } from "@/modules/integrations/sauda/application/ports";
 import { SaudaProvision } from "@/modules/integrations/sauda/application/provision";
-import { SaudaPusher } from "@/modules/integrations/sauda/application/push";
+import { asciiKey, SaudaPusher } from "@/modules/integrations/sauda/application/push";
 import { SaudaReconcile } from "@/modules/integrations/sauda/application/reconcile";
 import { apiBase, parseSettings } from "@/modules/integrations/sauda/application/settings";
 import { signSauda } from "@/modules/integrations/sauda/domain/signature";
-import { orderCustom, type OrderSnapshot } from "@/modules/integrations/sauda/domain/records";
+import { orderCustom, PAST_DUE_SHIFT_MS, type OrderSnapshot, type TaskSnapshot } from "@/modules/integrations/sauda/domain/records";
 import { BRIDGE_KEY_ID, deal, FakeSauda, MEMBER_S, MemoryInbound, MemoryLinks, MemoryProvisions, MemoryQueue, MemoryRecords, MemoryWriter, PIPELINE, settings, STAFF_MB, STAGE_MB_NEW, STAGE_MB_PAID, STAGE_S_NEW, STAGE_S_PAID, TAG_PROVISION, uuid } from "./doubles/sauda";
 
 const NOW = new Date("2026-12-17T08:00:00Z");
@@ -766,5 +766,66 @@ describe("свои поля заказа", () => {
   it("трек — и своим полем track (шаблоны Sauda видят {заказ.custom.*}), получатель — recipient_name", () => {
     const o = { contactName: "Тест Получателей", contactPhone: "87010000009", deliveryMethod: "courier", city: "Алматы", address: null, desiredDate: null, trackingNumber: "TRK-0001" } as unknown as OrderSnapshot;
     expect(orderCustom(o, settings().mapping)).toEqual({ recipient_name: "Тест Получателей", recipient_phone: "+77010000009", delivery_method: "courier", city: "Алматы", track: "TRK-0001" });
+  });
+});
+
+describe("очередь моста: отказы Sauda, которые не проходят повтором", () => {
+  const push = (w: ReturnType<typeof world>, entity: "deal" | "task" | "order", mybooksId: string, changedAt = NOW) =>
+    w.pusher.push({ entity, mybooksId, op: "upsert", eventId: uuid(), changedAt, attempts: 0 });
+
+  it("сделка на этапе другой воронки: создаётся по этапу, без воронки из настроек (иначе 404 deal.stage_not_found)", async () => {
+    const w = world();
+    w.api.stagePipelines.set(STAGE_S_PAID, "другая-воронка");
+    const mine = deal({ stageId: STAGE_MB_PAID });
+    w.records.deals.set(mine.id, mine);
+    expect(await push(w, "deal", mine.id)).toBe("sent");
+    expect(w.api.deals.get(w.api.refs.get(`deals|mybooks|${mine.id}`)!)!.stageId).toBe(STAGE_S_PAID);
+  });
+
+  it("сумма сделки с заказом считается в Sauda по заказу: правка уходит без суммы", async () => {
+    const w = world();
+    const mine = deal();
+    w.records.deals.set(mine.id, mine);
+    await push(w, "deal", mine.id);
+    const saudaId = w.api.refs.get(`deals|mybooks|${mine.id}`)!;
+    w.api.amountLocked.add(saudaId);
+    mine.amount = 99_000;
+    mine.title = "Новое название";
+    await push(w, "deal", mine.id, new Date(NOW.getTime() + 1000));
+    expect(w.api.deals.get(saudaId)).toMatchObject({ title: "Новое название", amount: 4_500_000 });
+  });
+
+  it("задача со сроком в прошлом: выполненная — без срока, открытая — срок через минуту", async () => {
+    const w = world();
+    const mine = deal();
+    w.records.deals.set(mine.id, mine);
+    const task = (over: Partial<TaskSnapshot>): TaskSnapshot => ({ id: uuid(), title: "Перезвонить", description: null, dealId: mine.id, clientId: null, orderId: null, dueAt: new Date(NOW.getTime() - 86_400_000), assigneeId: STAFF_MB, doneAt: null, result: null, archived: false, updatedAt: NOW, ...over });
+    const open = task({});
+    const done = task({ doneAt: NOW, result: "Готово" });
+    w.records.tasks.set(open.id, open);
+    w.records.tasks.set(done.id, done);
+    expect(await push(w, "task", open.id)).toBe("sent");
+    expect(await push(w, "task", done.id)).toBe("sent");
+    const byRef = (id: string) => w.api.tasks.get(w.api.refs.get(`tasks|mybooks|${id}`)!)!;
+    expect(byRef(open.id).dueAt).toBe(new Date(NOW.getTime() + PAST_DUE_SHIFT_MS).toISOString());
+    expect(byRef(done.id)).toMatchObject({ dueAt: null, status: "done" });
+  });
+
+  it("оплаченный заказ: позиции не правим (422 order.paid_cannot_edit_items), трек кириллицей — ключ ASCII", async () => {
+    const w = world();
+    const o: OrderSnapshot = { id: uuid(), number: 9, userId: uuid(), dealId: null, plan: "standard", planName: "standard", quantity: 1, itemsAmount: 30_000, discountAmount: 0, deliveryAmount: 0, addons: [], addonsAmount: 0, prepaidAmount: 0, amount: 30_000, status: "paid", trackingNumber: null, contactName: "Тест", contactPhone: "77010000004", deliveryMethod: null, city: null, address: null, desiredDate: null, assigneeId: null, updatedAt: NOW };
+    w.records.contacts.set(o.userId, { id: o.userId, name: "Тест", phone: "77010000004", extraPhones: [], email: null, locale: "ru", managerId: null, deleted: false, updatedAt: NOW });
+    w.records.orders.set(o.id, o);
+    await push(w, "order", o.id);
+    const saudaId = w.api.refs.get(`orders|mybooks|${o.id}`)!;
+    w.api.orders.get(saudaId)!.paymentState = "paid";
+    o.itemsAmount = 35_000;
+    o.amount = 35_000;
+    o.trackingNumber = "курьер, Алматы";
+    expect(await push(w, "order", o.id, new Date(NOW.getTime() + 1000))).toBe("sent");
+    expect(w.api.orders.get(saudaId)!.trackingNumber).toBe("курьер, Алматы");
+    expect(w.api.idems.every((k) => /^[\x20-\x7e]+$/.test(k))).toBe(true);
+    expect(asciiKey("TRK-0001")).toBe("TRK-0001");
+    expect(asciiKey("курьер")).toMatch(/^h[0-9a-f]{24}$/);
   });
 });
