@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { BookAccessGuard } from "./book-access.guard";
 import { BooksController } from "./books.controller";
+import { DesignEditionsController } from "./design-editions.controller";
 import { CoverController } from "./cover.controller";
 import { LettersController } from "./letters.controller";
 import { PhotosController } from "./photos.controller";
@@ -14,7 +15,7 @@ import { WebBookPagesQuery } from "./web-book-pages.query";
  * Порты смежных контекстов приходят из глобального LegacyModule; предметная область — без декораторов Nest.
  */
 @Module({
-  controllers: [BooksController, WebBookPagesController, PhotosController, LettersController, CoverController, PreviewController],
+  controllers: [BooksController, WebBookPagesController, PhotosController, LettersController, CoverController, DesignEditionsController, PreviewController],
   providers: [BookAccessGuard, WebBookPagesQuery],
 })
 export class AuthoringApiModule {}

@@ -2,9 +2,13 @@ import type { Clock, UnitOfWork } from "@/shared/application";
 import { bookEntitlements, kindAllowed } from "@/shared/domain/entitlements";
 import type { Locale } from "@/i18n/config";
 import { CHAPTER_EPIGRAPH_MAX, CHAPTER_TITLE_MAX, hasOutline, MAX_CHAPTERS, progressChanged, SECTION_PROMPT_MAX, SECTION_TITLE_MAX } from "@/lib/content/kinds";
-import type { DesignEdition } from "@/lib/book/covers/openletter-rollout";
+import { APPROVED_DESIGNS_V1, hasEditionCover, type DesignEdition } from "@/lib/book/covers/openletter-rollout";
+import { isKnownCover } from "@/lib/book/covers";
+import { isEditionCover } from "@/lib/book/design-edition-ids";
+import { isInteriorId } from "@/lib/book/interiors";
 import { LAYOUT_REV_2, type ChapterSide } from "@/lib/book/layout";
 import {
+  assertThemeEditionDefaults,
   AuthoringError,
   Book,
   entitlementKinds,
@@ -35,6 +39,11 @@ import type { FileStore, IdGenerator, ImageProcessor, OrdersLookup, ThemeCatalog
 import type { LayoutUpgrade } from "./layout-rev2";
 import { photoVersion, rotateEditCW, type PhotoEdit } from "@/lib/photo-edit/doc";
 import { applyProofFixes, type ProofFix } from "@/lib/proofread/book";
+
+export interface DesignEditionIdentity {
+  coverTemplate: string;
+  interior: string;
+}
 
 /**
  * Загрузка книги с проверкой доступа: чужая книга (для правки — и книга, которую сотруднику менять нельзя) — как будто её нет.
@@ -84,6 +93,7 @@ export class BooksService {
     if (!this.themes.isTheme(input.theme)) throw new AuthoringError("unknownTheme");
     const { entitlementId, ...rest } = input;
     const theme = this.themes.get(input.theme, input.language);
+    assertThemeEditionDefaults(theme);
     return this.uow.run(async () => {
       let entitlement: Entitlement | null = null;
       if (this.tariffs?.launched() && !(await this.tariffs.exempt?.(userId))) {
@@ -100,6 +110,21 @@ export class BooksService {
     });
   }
 
+  /** Explicit owner-only edition switch, not metadata accepted by the legacy editor. */
+  async selectDesignEdition(
+    bookId: string,
+    viewer: BookViewer,
+    selection: { expected: DesignEditionIdentity; next: Partial<DesignEditionIdentity> },
+    photos: PhotoRepository,
+    catalogEnabled: boolean,
+  ) {
+    return this.updateSettings(
+      bookId, viewer, selection.next, photos,
+      catalogEnabled ? APPROVED_DESIGNS_V1 : undefined,
+      selection.expected,
+    );
+  }
+
   /** Настройки из редактора (включая смену языка книги). */
   async updateSettings(
     bookId: string,
@@ -107,10 +132,35 @@ export class BooksService {
     patch: BookSettings & { language?: Locale; openersLeft?: boolean; chapterSide?: ChapterSide; coverPhotoId?: string | null; backPhotoId?: string | null; coverPhotoExtra?: string[]; backPhotoExtra?: string[]; photoFrames?: unknown; tocLines?: unknown; interiorStyle?: unknown; coverDesign?: unknown; coverBack?: unknown },
     photos: PhotoRepository,
     edition?: DesignEdition,
+    expectedEdition?: DesignEditionIdentity,
   ) {
     return this.uow.run(async () => {
       // Блокировка: save пишет снимок книги целиком (и статус) — заказ, оформленный посреди правки, не откатится в черновик.
       const book = await loadBook(this.books, bookId, viewer, { editable: true, lock: true });
+      if (expectedEdition) {
+        if (book.userId !== viewer.userId) throw new AuthoringError("bookNotFound");
+        const current = book.snapshot();
+        if (expectedEdition.coverTemplate !== current.coverTemplate || expectedEdition.interior !== current.interior) {
+          throw new AuthoringError("designEditionStale");
+        }
+        if (edition !== APPROVED_DESIGNS_V1) {
+          throw new AuthoringError("designEditionUnavailable");
+        }
+        const coverChanged = patch.coverTemplate !== undefined && patch.coverTemplate !== current.coverTemplate;
+        const interiorChanged = patch.interior !== undefined && patch.interior !== current.interior;
+        if (!coverChanged && !interiorChanged) return book;
+        if (patch.coverTemplate !== undefined && coverChanged &&
+            (!isKnownCover(patch.coverTemplate) || (isEditionCover(patch.coverTemplate) && !hasEditionCover(patch.coverTemplate)))) {
+          throw new AuthoringError("unknownCover");
+        }
+        if (patch.interior !== undefined && interiorChanged && !isInteriorId(patch.interior)) throw new AuthoringError("unknownInterior");
+        // Rectify only the layers anchored to the changed design after the compare point.
+        patch = {
+          ...patch,
+          ...(coverChanged ? { coverDesign: null, coverBack: null } : {}),
+          ...(interiorChanged ? { interiorStyle: {} } : {}),
+        };
+      }
       const { language, openersLeft, chapterSide, coverPhotoId, backPhotoId, coverPhotoExtra, backPhotoExtra, photoFrames, tocLines, interiorStyle, coverDesign, coverBack, ...settings } = patch;
       // Validate under the row lock, before layout upgrades or any photo/text operations.
       book.assertDesignEdition({ ...settings, interiorStyle, coverDesign, coverBack }, edition);

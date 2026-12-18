@@ -35,6 +35,7 @@ export function openerArtShapes(art: OpenerArt, ctx: ArtContext): Shape[] {
     case "oyu":
       return oyuArt(ctx);
     case "herbarium-opal":
+    case "herbarium-opal-edition":
       return []; // The luminance proof uses a different, opt-in editorial image layer.
     case "herbarium":
       return herbariumArt(ctx);

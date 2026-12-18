@@ -22,7 +22,7 @@ describe("обложки", () => {
     const t = allCoverTemplates.find((x) => x.id === id)!;
     for (const g of [coverFrontGeometry(getFormat("a5")), coverSpreadGeometry(getFormat("square"), 96)]) {
       const svg = renderCoverSvg(t, g, { uid: `t${id}` }, { pxPerMm: 0.6, noTexture: true });
-      expect(svg).not.toMatch(/NaN|undefined/);
+      expect(svg.replace(/data:image\/jpeg;base64,[A-Za-z0-9+/=]+/g, "")).not.toMatch(/NaN|undefined/);
       const meta = await sharp(Buffer.from(svg)).png().toBuffer({ resolveWithObject: true });
       expect(meta.info.width).toBe(Math.round(g.width * 0.6));
     }

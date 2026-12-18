@@ -1,8 +1,8 @@
 import { AggregateRoot } from "@/shared/domain";
 import type { Locale } from "@/i18n/config";
 import { isKnownCover } from "@/lib/book/covers";
-import { customCover } from "@/lib/book/cover-registry";
-import { canChooseOpenLetter, canTransitionOpenLetter, OPEN_LETTER_COVER, OPEN_LETTER_INTERIOR, type DesignEdition } from "@/lib/book/covers/openletter-rollout";
+import { hasEditionCover, mayEditEdition, mayTransitionEdition, type DesignEdition } from "@/lib/book/covers/openletter-rollout";
+import { isEditionInterior } from "@/lib/book/design-edition-ids";
 import { formats } from "@/lib/book/formats";
 import { DEFAULT_INTERIOR, isInteriorId, parseInteriorStyle } from "@/lib/book/interiors";
 import { coverDesignPhotoIds, dropCoverPhoto, parseCoverBack, parseCoverDesign } from "@/lib/book/cover-design";
@@ -192,6 +192,8 @@ export class Book extends AggregateRoot<BookProps> {
    * редактор открывается сразу на нём; ключ главы даёт newKey (uuid).
    */
   static start(id: string, input: StartInput, theme: ThemeOnLanguage, now: Date, newKey?: () => string) {
+    // Theme defaults are not an edition-selection flow; do not create a gated ID through a legacy client.
+    assertThemeEditionDefaults(theme);
     const occasion = input.occasion && getOccasion(input.occasion) ? input.occasion : null;
     const book = new Book(id, {
       userId: input.userId,
@@ -325,15 +327,14 @@ export class Book extends AggregateRoot<BookProps> {
     s: Pick<BookSettings, "coverTemplate" | "interior"> & { coverDesign?: unknown; coverBack?: unknown; interiorStyle?: unknown },
     edition?: DesignEdition,
   ) {
-    if (!customCover(OPEN_LETTER_COVER)) {
-      const hasNewCover = this.props.coverTemplate === OPEN_LETTER_COVER;
-      if (!canTransitionOpenLetter(this.props.coverTemplate, s.coverTemplate, OPEN_LETTER_COVER, edition) ||
-          (hasNewCover && !canChooseOpenLetter(edition) && (s.coverDesign !== undefined || s.coverBack !== undefined))) {
-        throw new AuthoringError("unknownCover");
-      }
+    const currentCover = this.props.coverTemplate;
+    const currentInterior = this.props.interior;
+    if (!mayTransitionEdition("cover", currentCover, s.coverTemplate, edition) ||
+        (hasEditionCover(currentCover) && !mayEditEdition("cover", currentCover, edition) && (s.coverDesign !== undefined || s.coverBack !== undefined))) {
+      throw new AuthoringError("unknownCover");
     }
-    if (!canTransitionOpenLetter(this.props.interior, s.interior, OPEN_LETTER_INTERIOR, edition) ||
-        (this.props.interior === OPEN_LETTER_INTERIOR && s.interiorStyle !== undefined && !canChooseOpenLetter(edition))) {
+    if (!mayTransitionEdition("interior", currentInterior, s.interior, edition) ||
+        (isEditionInterior(currentInterior) && !mayEditEdition("interior", currentInterior, edition) && s.interiorStyle !== undefined)) {
       throw new AuthoringError("unknownInterior");
     }
   }
@@ -511,8 +512,8 @@ export class Book extends AggregateRoot<BookProps> {
     const p = this.props;
     const suggestion = from.titleSuggestions.indexOf(p.title.trim());
     if (suggestion >= 0 || !p.title.trim()) p.title = to.titleSuggestions[Math.max(0, suggestion)] ?? to.titleSuggestions[0] ?? p.title;
-    if (p.coverTemplate === from.defaultCover) p.coverTemplate = to.defaultCover;
-    if (p.interior === from.defaultInterior && isInteriorId(to.defaultInterior)) p.interior = to.defaultInterior;
+    if (p.coverTemplate === from.defaultCover && mayTransitionEdition("cover", p.coverTemplate, to.defaultCover)) p.coverTemplate = to.defaultCover;
+    if (p.interior === from.defaultInterior && isInteriorId(to.defaultInterior) && mayTransitionEdition("interior", p.interior, to.defaultInterior)) p.interior = to.defaultInterior;
     if (to.kind !== "autobiography") p.recordedBy = "";
     const name = recipient?.name?.trim();
     if (to.recipient === "none") p.recipientName = "";
@@ -534,6 +535,12 @@ export class Book extends AggregateRoot<BookProps> {
     if (!this.props.inviteToken) throw new AuthoringError("letterClosed");
     if (!this.isEditable) throw new AuthoringError("letterPrinted");
   }
+}
+
+/** Run before claiming an entitlement and creating any book records. */
+export function assertThemeEditionDefaults(theme: Pick<ThemeOnLanguage, "defaultCover" | "defaultInterior">) {
+  if (hasEditionCover(theme.defaultCover)) throw new AuthoringError("unknownCover");
+  if (isEditionInterior(theme.defaultInterior)) throw new AuthoringError("unknownInterior");
 }
 
 /** Вопрос книги для смены темы: что в нём написано. */

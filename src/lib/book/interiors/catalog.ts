@@ -1,7 +1,9 @@
+import { approvedDesignEditions, availableDesignEditions } from "../approved-design-editions";
+import { isEditionCover, type ApprovedInteriorId } from "../design-edition-ids";
 /** Каталог оформлений: порядок в выборе, поиск по id, пары к обложкам. */
 import { airmail } from "./collection/airmail";
 import { airmailOpenletter } from "./collection/airmail-openletter";
-import { canChooseOpenLetter, OPEN_LETTER_INTERIOR, type DesignEdition } from "../covers/openletter-rollout";
+import { APPROVED_DESIGNS_V1, canChooseOpenLetter, OPEN_LETTER_INTERIOR, type DesignEdition } from "../covers/openletter-rollout";
 import { customCover } from "../cover-registry";
 import { airy } from "./collection/airy";
 import { album } from "./collection/album";
@@ -38,6 +40,7 @@ import { classic, minimal, modern } from "./legacy";
 import type { InteriorDesign, InteriorId, StyleDirection } from "./types";
 
 export const byId: Record<InteriorId, InteriorDesign> = {
+  ...Object.fromEntries(approvedDesignEditions.map(({ interior }) => [interior.id, interior])) as Record<ApprovedInteriorId, InteriorDesign>,
   classic,
   modern,
   minimal,
@@ -90,9 +93,9 @@ export const interiorDesigns: InteriorDesign[] = (
 
 /** Temporary rollout override for the synchronized web/mobile readers; default order stays byte-for-byte unchanged. */
 export function pickerInteriorDesigns(edition?: DesignEdition): InteriorDesign[] {
-  return canChooseOpenLetter(edition)
-    ? interiorDesigns.flatMap((d) => d.id === "airmail" ? [d, byId[OPEN_LETTER_INTERIOR]] : [d])
-    : interiorDesigns;
+  const letter = canChooseOpenLetter(edition) && !customCover("openletter");
+  const base = letter ? interiorDesigns.flatMap((d) => d.id === "airmail" ? [d, byId[OPEN_LETTER_INTERIOR]] : [d]) : interiorDesigns;
+  return edition === APPROVED_DESIGNS_V1 ? [...availableDesignEditions().map(({ interior }) => interior), ...base] : base;
 }
 
 export const DEFAULT_INTERIOR: InteriorId = "classic";
@@ -107,7 +110,7 @@ export function getInteriorDesign(id: string): InteriorDesign {
 
 /** Дизайны в пару к обложке — для подсказки «к вашей обложке». */
 export function interiorsForCover(coverId: string, edition?: DesignEdition): InteriorDesign[] {
-  if (coverId === "openletter" && customCover(coverId)) return [];
+  if (isEditionCover(coverId) && customCover(coverId)) return [];
   return pickerInteriorDesigns(edition).filter((d) => d.pairsWith.includes(coverId));
 }
 
@@ -116,6 +119,7 @@ export function interiorsForCover(coverId: string, edition?: DesignEdition): Int
  * книги (кэш превью), и новое поле у прежних дизайнов пересобрало бы превью всех уже начатых книг.
  */
 const LEGACY_DIRECTIONS: Partial<Record<InteriorId, StyleDirection>> = {
+  ...Object.fromEntries(approvedDesignEditions.map(({ interior, direction }) => [interior.id, direction])),
   classic: "literature",
   modern: "editorial",
   minimal: "minimal",

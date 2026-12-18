@@ -39,7 +39,8 @@ import {
 import { coverBackImagePath, coverBackVersion, coverImageVersion } from "@/lib/book/cover-image-version";
 import { coverNames } from "@/lib/book/cover-names";
 import { coverMoods, coverPhotoIds, coverPhotoSlots, getCoverTemplate, PICKER_SHOWN, pickerCovers, type CoverTemplate as Template } from "@/lib/book/covers";
-import { type DesignEdition, OPEN_LETTER_COVER } from "@/lib/book/covers/openletter-rollout";
+import type { DesignEdition } from "@/lib/book/covers/openletter-rollout";
+import { isEditionCover } from "@/lib/book/design-edition-ids";
 import { coverMeta } from "@/lib/book/covers/meta";
 import { fontCategories, fontFaces, fontKeys, fontWeights } from "@/lib/book/fonts";
 import { coverSpreadGeometry, getFormat } from "@/lib/book/formats";
@@ -481,11 +482,11 @@ export function buildCoverView(book: BookRow, viewer: BookViewer, rawLocale: str
   const catalogLocale = isLocale(rawLocale) ? rawLocale : locale;
   const choices = pickerCovers(edition).filter((x) => !x.hidden);
   // A rollout pause hides discovery, not the selected design saved during a prior compatible pilot.
-  if (book.coverTemplate === OPEN_LETTER_COVER && !choices.some((x) => x.id === OPEN_LETTER_COVER)) {
-    const selected = getCoverTemplate(OPEN_LETTER_COVER);
+  if (isEditionCover(book.coverTemplate) && !choices.some((x) => x.id === book.coverTemplate)) {
+    const selected = getCoverTemplate(book.coverTemplate);
     if (!selected.custom) choices.unshift(selected);
   }
-  const templates = choices.map((x) => toTemplate(x, book.format, x.id === OPEN_LETTER_COVER && !x.custom ? catalogLocale : locale));
+  const templates = choices.map((x) => toTemplate(x, book.format, isEditionCover(x.id) && !x.custom ? catalogLocale : locale));
   const slots = coverPhotoSlots(getCoverTemplate(book.coverTemplate));
   const kind = cover.kind;
   const names = cover.namesOnCover.trim() || cover.autoNames;

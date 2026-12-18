@@ -1,7 +1,9 @@
+import { approvedCoverNames, approvedInteriorNames } from "@/i18n/approved-design-editions";
 import type { catalog as ru } from "../ru/catalog";
 
 export const catalog: typeof ru = {
   covers: {
+    ...approvedCoverNames("uz"),
     peony: "Oq pionlar",
     roses: "Atirgullar",
     velvet: "Baxmal",
@@ -78,6 +80,7 @@ export const catalog: typeof ru = {
   },
   moods: { all: "Hammasi", romance: "Romantika", tender: "Nozik", classic: "Klassika", bright: "Yorqin", photo: "Surat bilan" },
   interiors: {
+    ...approvedInteriorNames("uz"),
     novel: { name: "Roman", description: "EB Garamond, abzats chekinishi va uch qatorli bezakli bosh harf — klassik nashrdagidek" },
     journal: { name: "Tahririyat", description: "Kontrastli Noto Serif Display, ulkan bob raqamlari va iqtiboslarda yirik tirnoq" },
     airy: { name: "Havo", description: "Nozik bosh harflardagi Raleway, tor ustun va ko‘p oq joy" },

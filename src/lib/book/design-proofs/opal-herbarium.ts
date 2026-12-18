@@ -1,4 +1,5 @@
 /** Isolated optical-botanical concept. Kept out of the customer catalog and enabled only in the local proof harness. */
+import { opalHerbariumReviewAssets } from "./opal-herbarium-assets";
 import type { Rect } from "../formats";
 import { herbarium } from "../covers/collection/herbarium";
 import { n } from "../covers/svg-kit";
@@ -14,7 +15,8 @@ export function setOpalHerbariumProof(assets?: Props) {
   art = assets ? { ...assets } : undefined;
 }
 
-export const opalCoverProof: CoverTemplate = {
+function buildOpalCover(assets: () => Props | undefined): CoverTemplate {
+  return {
   ...herbarium,
   id: "opalherbariumproof",
   swatch: "#EDF3F1",
@@ -28,6 +30,7 @@ export const opalCoverProof: CoverTemplate = {
   spine: { font: "lora", color: "#343F39" },
   back: { font: "lora", color: "#273833", area: { x: 0.13, y: 0.56, w: 0.72, h: 0.32 } },
   art(g, { uid }) {
+    const art = assets();
     if (!art) return herbarium.art(g, { uid });
     const f = g.front,
       b = g.back;
@@ -50,7 +53,11 @@ export const opalCoverProof: CoverTemplate = {
       : "";
     return `<rect width="${n(g.width)}" height="${n(g.height)}" fill="#EDF3F1"/>${sample}${foreground}${rear}`;
   },
-};
+  };
+}
+
+export const opalCoverProof = buildOpalCover(() => art);
+export const opalEditionCover = buildOpalCover(() => opalHerbariumReviewAssets);
 
 export function opalInteriorProof(source: InteriorDesign): InteriorDesign {
   return {
@@ -69,12 +76,13 @@ export function opalInteriorProof(source: InteriorDesign): InteriorDesign {
 }
 
 export function opalPlate(artName: string | undefined, pageWidth: number, flowTop: number, customerPhoto: boolean) {
-  if (!art || artName !== "herbarium-opal" || customerPhoto) return null;
+  const assets = artName === "herbarium-opal-edition" ? opalHerbariumReviewAssets : artName === "herbarium-opal" ? art : undefined;
+  if (!assets || customerPhoto) return null;
   const h = Math.min(((pageWidth + 3) * 2) / 3, flowTop - 9);
   const w = h * 1.5;
   if (h < 30) return null;
   // Start at the real print bleed; a subject crop on the top and fore-edge only. The almost-white bottom of the
   // original artwork flows into the untouched page. No box, rails or forced crop on customer photography.
   const rect: Rect = { x: pageWidth + 3 - w, y: -3, w, h };
-  return { href: art.opener, rect };
+  return { href: assets.opener, rect };
 }

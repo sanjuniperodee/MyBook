@@ -1,9 +1,11 @@
 /** Типы оформлений блока: шрифты, палитра, начальные полосы, заголовки, колонтитулы, фото. */
+import type { ApprovedInteriorId } from "../design-edition-ids";
 import type { FontKey, Typography } from "../fonts";
 import type { Drawing } from "../interior-art";
 import type { PhotoCaption, PhotoFrame } from "../photo-pages";
 
 export type InteriorId =
+  | ApprovedInteriorId
   | "classic"
   | "modern"
   | "minimal"
@@ -50,7 +52,7 @@ export const interiorMoods: InteriorMood[] = ["classic", "romance", "tender", "b
 export type GlyphId = "diamond" | "heart" | "sparkle" | "ram" | "sprig" | "fan" | "dot" | "bar" | "shanyrak" | "peak" | "wave" | "hedera" | "scribble" | "confetti";
 
 /** Рисунок на начальной полосе главы. */
-export type OpenerArt = "openletter" | "sunrise-quiet-sky" | "deco-foyer-impression" | "mountainLightStudy" | "breaker-study" | "oyu-blockprint" | "herbarium-opal" | "stars" | "oyu" | "herbarium" | "sunburst" | "watercolor" | "shanyrak" | "mountains" | "waves" | "tape" | "confetti";
+export type OpenerArt = "openletter" | "sunrise-quiet-sky" | "deco-foyer-impression" | "mountainLightStudy" | "breaker-study" | "oyu-blockprint" | "herbarium-opal" | "herbarium-opal-edition" | "stars" | "oyu" | "herbarium" | "sunburst" | "watercolor" | "shanyrak" | "mountains" | "waves" | "tape" | "confetti";
 
 /** Рамка «парадных» полос: титул, посвящение, начала глав, финал. */
 export type FrameKind = "none" | "double" | "deco" | "corners" | "airmail" | "vintage";

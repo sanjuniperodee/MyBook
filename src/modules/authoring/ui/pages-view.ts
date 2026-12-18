@@ -18,7 +18,8 @@ import { messagesFor } from "@/i18n/messages";
 import { bookMessagesFor } from "@/i18n/messages/partial";
 import { buildBookContent } from "@/lib/book/book-content";
 import type { ChapterStart } from "@/lib/book/chapter-head";
-import { OPEN_LETTER_INTERIOR, type DesignEdition } from "@/lib/book/covers/openletter-rollout";
+import type { DesignEdition } from "@/lib/book/covers/openletter-rollout";
+import { isEditionInterior } from "@/lib/book/design-edition-ids";
 import { fontFile, type FontKey } from "@/lib/book/fonts";
 import { getFormat } from "@/lib/book/formats";
 import {
@@ -135,8 +136,8 @@ export function buildPagesView(input: {
 }): PagesViewOutput {
   const { book, viewer, locale, sample, edition } = input;
   const choices = pickerInteriorDesigns(edition);
-  const interiorDesigns = book.interior === OPEN_LETTER_INTERIOR && !choices.some((d) => d.id === OPEN_LETTER_INTERIOR)
-    ? [getInteriorDesign(OPEN_LETTER_INTERIOR), ...choices] : choices;
+  const interiorDesigns = isEditionInterior(book.interior) && !choices.some((d) => d.id === book.interior)
+    ? [getInteriorDesign(book.interior), ...choices] : choices;
   const m = messagesFor(locale);
   const t = m.books.pages;
   const sx = m.design.ui.studio.pages;

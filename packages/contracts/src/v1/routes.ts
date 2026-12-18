@@ -16,6 +16,7 @@ import { lettersRoutes } from "./letters";
 import { previewRoutes } from "./preview";
 import { reviewsRoutes } from "./reviews";
 import { coverRoutes } from "./cover";
+import { designEditionRoutes } from "./design-editions";
 import { pagesRoutes } from "./pages";
 import { photoEditorRoutes } from "./photo-editor";
 import { crmListsRoutes } from "./crm-lists";
@@ -53,6 +54,7 @@ export * from "./letters";
 export * from "./preview";
 export * from "./reviews";
 export * from "./cover";
+export * from "./design-editions";
 export * from "./pages";
 export * from "./photo-editor";
 export * from "./crm-lists";
@@ -88,6 +90,7 @@ export const v1 = {
   ...previewRoutes,
   ...reviewsRoutes,
   ...coverRoutes,
+  ...designEditionRoutes,
   ...pagesRoutes,
   ...photoEditorRoutes,
   ...crmListsRoutes,

@@ -1,8 +1,10 @@
+import { approvedCoverNames, approvedInteriorNames } from "@/i18n/approved-design-editions";
 import type { InteriorId, StyleDirection } from "@/lib/book/interiors";
 
 /** Названия обложек, оформлений страниц и форматов. Ключи — id из src/lib/book/*. */
 export const catalog = {
   covers: {
+    ...approvedCoverNames("ru"),
     peony: "Белые пионы",
     roses: "Розы",
     velvet: "Бархат",
@@ -79,6 +81,7 @@ export const catalog = {
   } as Record<string, string>,
   moods: { all: "Все", romance: "Романтика", tender: "Нежные", classic: "Классика", bright: "Яркие", photo: "С фото" },
   interiors: {
+    ...approvedInteriorNames("ru"),
     novel: { name: "Роман", description: "EB Garamond, красная строка и буквица на три строки — как в классическом издании" },
     journal: { name: "Редакция", description: "Контрастный Noto Serif Display, огромные номера глав и крупная кавычка в цитатах" },
     airy: { name: "Воздух", description: "Тонкие прописные Raleway, узкая колонка и много белого поля" },

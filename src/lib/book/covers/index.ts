@@ -3,6 +3,8 @@
  * функция рисует и превью на сайте, и развёртку для типографии в 300 dpi.
  * Текст (название, имена) накладывается поверх: HTML на сайте и векторный текст в PDF.
  */
+import { approvedDesignEditions, availableDesignEditions } from "../approved-design-editions";
+import { isEditionCover } from "../design-edition-ids";
 import { activeCustomCovers, customCover } from "../cover-registry";
 import type { CoverGeometry, Rect } from "../formats";
 import { classicTemplates, linen } from "./classic";
@@ -10,7 +12,7 @@ import { clientPhotoOrder, clientPhotoTemplates } from "./client-photo";
 import { collectionTemplates } from "./collection";
 import { photoCollection } from "./photo";
 import { withoutLines } from "./lines";
-import { canChooseOpenLetter, OPEN_LETTER_COVER, type DesignEdition } from "./openletter-rollout";
+import { APPROVED_DESIGNS_V1, canChooseOpenLetter, OPEN_LETTER_COVER, type DesignEdition } from "./openletter-rollout";
 import { grainFilter, linenFilter, n, type ArtContext } from "./svg-kit";
 import type { CoverTemplate } from "./types";
 
@@ -18,7 +20,7 @@ export type { ArtContext } from "./svg-kit";
 export { stripLines, withoutLines } from "./lines";
 export { coverMoods, type CoverMood, type CoverTemplate, type CoverTextContent, type CoverTextStyle } from "./types";
 
-const builtIn = [...classicTemplates, ...collectionTemplates, ...photoCollection, ...clientPhotoTemplates];
+const builtIn = [...classicTemplates, ...collectionTemplates, ...photoCollection, ...clientPhotoTemplates, ...approvedDesignEditions.map((e) => e.cover)];
 const byId: Record<string, CoverTemplate> = Object.fromEntries(builtIn.map((t) => [t.id, t]));
 
 /**
@@ -46,10 +48,13 @@ export const coverTemplates: CoverTemplate[] = [
 export function pickerCovers(edition?: DesignEdition): CoverTemplate[] {
   const custom = activeCustomCovers();
   const base = custom.length ? [...custom, ...coverTemplates] : coverTemplates;
-  // A pre-existing CRM id keeps its old artwork and label and is never replaced by a new built-in.
-  return canChooseOpenLetter(edition) && !customCover(OPEN_LETTER_COVER)
-    ? base.flatMap((t) => t.id === "letter" && !t.custom ? [t, byId[OPEN_LETTER_COVER]] : [t])
-    : base;
+  // Discovery is scoped; used-but-hidden identities still resolve in persisted books and print.
+  const letter = canChooseOpenLetter(edition) && !customCover(OPEN_LETTER_COVER);
+  if (edition !== APPROVED_DESIGNS_V1 && !letter) return base;
+  return [
+    ...(edition === APPROVED_DESIGNS_V1 ? availableDesignEditions().map(({ cover }) => ({ ...cover, hidden: false })) : []),
+    ...base.flatMap((t) => letter && t.id === "letter" && !t.custom ? [t, byId[OPEN_LETTER_COVER]] : [t]),
+  ];
 }
 
 /** Сколько фото клиента нужно обложке: 0 — обложка без фото клиента. */
@@ -69,19 +74,19 @@ export const PICKER_SHOWN = 12;
 
 /** Шаблон по id; lines = false — без декоративных линий (books.cover_lines): тот же объект на каждый вызов. */
 export function getCoverTemplate(id: string, lines = true): CoverTemplate {
-  const template = (id === OPEN_LETTER_COVER ? customCover(id) : undefined) ?? byId[id] ?? customCover(id) ?? linen;
+  const template = (isEditionCover(id) ? customCover(id) : undefined) ?? (Object.hasOwn(byId, id) ? byId[id] : customCover(id)) ?? linen;
   return lines ? template : withoutLines(template);
 }
 
 /** Шаблон существует (встроенный — даже убранный из выбора — или из CRM). */
 export function isKnownCover(id: string): boolean {
-  return id in byId || !!customCover(id);
+  return Object.hasOwn(byId, id) || !!customCover(id);
 }
 
 /** Название обложки на языке страницы: встроенные — из словаря, из CRM — своё. */
 export function coverLabel(template: CoverTemplate, names: Record<string, string>, locale: string): string {
   const own = template.name?.[locale as "ru" | "kk"] ?? template.name?.ru;
-  return (template.custom && template.id === OPEN_LETTER_COVER ? own : undefined) ?? names[template.id] ?? own ?? template.id;
+  return (template.custom && isEditionCover(template.id) ? own : undefined) ?? names[template.id] ?? own ?? template.id;
 }
 
 /**

@@ -57,6 +57,8 @@ export const api: typeof ru = {
   notInPlan: "This is not included in the book’s plan — contact your manager to upgrade",
   photosPlanLimit: (max: number) => `Your plan allows up to ${max} photos. Contact your manager to upgrade`,
   outlineNotAllowed: "Chapters and sections can only be changed in your own book",
+  designEditionStale: "The design has changed. Refresh the page and make your selection again.",
+  designEditionUnavailable: "New designs are not available yet.",
   outlineOutdated: "The contents were changed in another window — refreshing the page",
   chaptersLimit: (max: number) => `A book can have up to ${max} chapters`,
   chapterNotFound: "Chapter not found",

@@ -13,6 +13,8 @@ export type AuthoringErrorCode =
   | "photosLimit"
   | "photosOutdated"
   | "photoEditInvalid"
+  | "designEditionStale"
+  | "designEditionUnavailable"
   | "unknownCover"
   | "unknownInterior"
   | "unknownBackLayout"

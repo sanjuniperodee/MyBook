@@ -1,7 +1,9 @@
+import { approvedCoverNames, approvedInteriorNames } from "@/i18n/approved-design-editions";
 import type { catalog as ru } from "../ru/catalog";
 
 export const catalog: typeof ru = {
   covers: {
+    ...approvedCoverNames("en"),
     peony: "White peonies",
     roses: "Roses",
     velvet: "Velvet",
@@ -78,6 +80,7 @@ export const catalog: typeof ru = {
   } as Record<string, string>,
   moods: { all: "All", romance: "Romance", tender: "Soft", classic: "Classic", bright: "Bright", photo: "With photo" },
   interiors: {
+    ...approvedInteriorNames("en"),
     novel: { name: "Novel", description: "EB Garamond, indented paragraphs and a three-line drop cap, as in a classic edition" },
     journal: { name: "Editorial", description: "High-contrast Noto Serif Display, huge chapter numbers and a large quotation mark on quotes" },
     airy: { name: "Airy", description: "Thin Raleway capitals, a narrow column and plenty of white space" },

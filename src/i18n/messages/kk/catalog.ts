@@ -1,7 +1,9 @@
+import { approvedCoverNames, approvedInteriorNames } from "@/i18n/approved-design-editions";
 import type { catalog as ru } from "../ru/catalog";
 
 export const catalog: typeof ru = {
   covers: {
+    ...approvedCoverNames("kk"),
     peony: "Ақ пиондар",
     roses: "Раушандар",
     velvet: "Барқыт",
@@ -78,6 +80,7 @@ export const catalog: typeof ru = {
   },
   moods: { all: "Барлығы", romance: "Романтика", tender: "Нәзік", classic: "Классика", bright: "Жарқын", photo: "Суретпен" },
   interiors: {
+    ...approvedInteriorNames("kk"),
     novel: { name: "Роман", description: "EB Garamond, азат жол және үш жолға түсетін бас әріп — классикалық басылымдағыдай" },
     journal: { name: "Редакция", description: "Контрастты Noto Serif Display, тараулардың ірі нөмірлері және дәйексөздегі үлкен тырнақша" },
     airy: { name: "Ауа", description: "Raleway-дің жіңішке бас әріптері, тар баған және көп ақ кеңістік" },

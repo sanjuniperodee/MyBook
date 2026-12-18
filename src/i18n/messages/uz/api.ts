@@ -57,6 +57,8 @@ export const api: typeof ru = {
   notInPlan: "Bu kitob tarifiga kirmaydi — paketni kengaytirish uchun menejerga murojaat qiling",
   photosPlanLimit: (max: number) => `Tarifingizda — ${max} tagacha foto. Paketni kengaytirish uchun menejerga murojaat qiling`,
   outlineNotAllowed: "Bob va bo‘limlarni faqat o‘zingizning kitobingizda o‘zgartirish mumkin",
+  designEditionStale: "Bezak allaqachon o‘zgargan. Sahifani yangilab, qayta tanlang.",
+  designEditionUnavailable: "Yangi bezaklar hozircha mavjud emas.",
   outlineOutdated: "Mundarija boshqa oynada o‘zgargan — sahifani yangilayapmiz",
   chaptersLimit: (max: number) => `Kitobda ${max} tagacha bob bo‘lishi mumkin`,
   chapterNotFound: "Bob topilmadi",

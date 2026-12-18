@@ -1,3 +1,4 @@
+import { designEditionIds, type ApprovedInteriorId } from "@/lib/book/design-edition-ids";
 import { createHash } from "node:crypto";
 import type { Locale } from "@/i18n/config";
 import { formats, type FormatId } from "@/lib/book/formats";
@@ -40,6 +41,7 @@ function fixtureId(seed: string) {
 
 /** Обложка и оборот — из пар оформления: обложки без фото, со снимком из каталога и на 1, 2, 3, 4 и 6 фото. */
 const COVERS: Record<InteriorId, { cover: string; back: BackLayout }> = {
+  ...Object.fromEntries(designEditionIds.map(({ cover, interior }) => [interior, { cover, back: "minimal" }])) as Record<ApprovedInteriorId, { cover: string; back: BackLayout }>,
   classic: { cover: "linen", back: "quote" },
   photobook: { cover: "mosaic", back: "polaroids" },
   gallery: { cover: "passepartout", back: "photo" },

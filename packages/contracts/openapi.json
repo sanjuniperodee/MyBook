@@ -1559,6 +1559,102 @@
         "x-auth": "user"
       }
     },
+    "/api/v1/books/{bookId}/design-editions": {
+      "get": {
+        "operationId": "designEditionsGet",
+        "tags": [
+          "cover"
+        ],
+        "summary": "Редакции обложки и страниц, доступные владельцу книги",
+        "parameters": [
+          {
+            "name": "bookId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignEditionCatalog"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка: текст для экрана и код",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "x-auth": "user"
+      },
+      "post": {
+        "operationId": "designEditionsApply",
+        "tags": [
+          "cover"
+        ],
+        "summary": "Явная смена оформления книги с проверкой открытой версии",
+        "parameters": [
+          {
+            "name": "bookId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DesignEditionSelection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesignEditionCatalog"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка: текст для экрана и код",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "x-auth": "user"
+      }
+    },
     "/api/v1/books/{bookId}/pages": {
       "get": {
         "operationId": "pagesGet",
@@ -21843,6 +21939,135 @@
         },
         "required": [
           "side"
+        ],
+        "additionalProperties": false
+      },
+      "DesignEditionIdentity": {
+        "type": "object",
+        "properties": {
+          "coverTemplate": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "interior": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "coverTemplate",
+          "interior"
+        ],
+        "additionalProperties": false
+      },
+      "DesignEditionChoice": {
+        "type": "object",
+        "properties": {
+          "coverTemplate": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "interior": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "coverImageUrl": {
+            "type": "string",
+            "minLength": 1
+          },
+          "openerImageUrl": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "coverTemplate",
+          "interior",
+          "name",
+          "coverImageUrl",
+          "openerImageUrl"
+        ],
+        "additionalProperties": false
+      },
+      "DesignEditionCatalog": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "const": "v1"
+          },
+          "canChoose": {
+            "type": "boolean"
+          },
+          "selected": {
+            "$ref": "#/components/schemas/DesignEditionIdentity"
+          },
+          "protected": {
+            "type": "object",
+            "properties": {
+              "cover": {
+                "type": "boolean"
+              },
+              "interior": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "cover",
+              "interior"
+            ],
+            "additionalProperties": false
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DesignEditionChoice"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "canChoose",
+          "selected",
+          "protected",
+          "choices"
+        ],
+        "additionalProperties": false
+      },
+      "DesignEditionSelection": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "$ref": "#/components/schemas/DesignEditionIdentity"
+          },
+          "next": {
+            "type": "object",
+            "properties": {
+              "coverTemplate": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "interior": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "expected",
+          "next"
         ],
         "additionalProperties": false
       },

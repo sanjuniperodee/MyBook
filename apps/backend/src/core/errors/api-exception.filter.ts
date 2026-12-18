@@ -70,6 +70,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const { status, code, params } = this.classify(err, t);
     void reply
       .status(status)
+      .header("cache-control", "no-store")
       .send({ error: errorText(t, code, params), code: isErrorKey(t, code) ? code : undefined });
   }
 
