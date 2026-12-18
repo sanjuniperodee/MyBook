@@ -65,8 +65,8 @@ export interface MyBooksRecords {
   order(id: string): Promise<OrderSnapshot | null>;
   /** Чек платежа (картинка или PDF) для Sauda; нет — null. */
   receipt(payment: PaymentSnapshot): Promise<{ fileName: string; mime: string; data: Uint8Array } | null>;
-  /** Платёж заказа, записанный по этой операции (ext:<счёт Sauda>). */
-  orderPaymentByRef(externalRef: string): Promise<{ id: string } | null>;
+  /** Платёж заказа или сделки (счёт из чата), записанный по этой операции (ext:<счёт Sauda>). */
+  paymentByRef(externalRef: string): Promise<{ id: string } | null>;
   /** Самая новая задача сделки с этим заголовком (только что заведённая мостом). */
   newestTask(dealId: string, title: string): Promise<{ id: string } | null>;
   /** Сумма тех же цифр, что у Sauda, за окно: платежи по дням и формам, сделки по этапам, заказы по статусам. */

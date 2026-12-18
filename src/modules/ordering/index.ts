@@ -22,7 +22,7 @@ import { CloudPaymentsWebhook } from "./infrastructure/payments/CloudPayments";
 import { KaspiPosClient, verifyKaspiSignature } from "./infrastructure/payments/KaspiPosClient";
 
 export * from "./domain";
-export type { ExternalOrderPay, InvoiceOwner, KaspiAiPacks, KaspiConfigStore, KaspiSession, KaspiWatchSettingKey, PlaceOrderCommand, PromoCheck, PromoView, PurchaseGiftCommand, UpdateOrderCommand } from "./application";
+export type { ExternalOrderPay, ExternalSale, InvoiceOwner, KaspiAiPacks, KaspiConfigStore, KaspiSession, KaspiWatchSettingKey, PlaceOrderCommand, PromoCheck, PromoView, PurchaseGiftCommand, UpdateOrderCommand } from "./application";
 export type { OrderDetailsView, GiftView } from "./infrastructure/persistence/DrizzleOrderingQueries";
 export { isOnlinePayment } from "./infrastructure/payments/CloudPayments";
 export { redeemUrl } from "./infrastructure/notifications/OrderingMailer";

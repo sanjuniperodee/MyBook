@@ -37,12 +37,12 @@ export async function invoiceView(invoice: PaymentInvoice): Promise<KaspiInvoice
 }
 
 /**
- * Данные для блока оплаты через Kaspi на странице заказа или сертификата; null — платить нечем. Заказ при включённой
- * оплате через Sauda платится её счётом — кассир Kaspi MyBooks для этого не нужен (как в приложении, order-view.ts).
+ * Данные для блока оплаты через Kaspi на странице заказа, сертификата или пакета; null — платить нечем. При включённой
+ * оплате через Sauda покупка платится её счётом — кассир Kaspi MyBooks для этого не нужен.
  */
 export async function kaspiPaymentProps(target: PaymentTarget, defaultPhone: string) {
   const kaspi = container().ordering.kaspi;
-  if (!(await (target.kind === "order" ? kaspi.availableForOrders() : kaspi.available()))) return null;
+  if (!(await kaspi.canPay())) return null;
   const current = await kaspi.current(target);
   return { initial: current ? await invoiceView(current) : null, defaultPhone };
 }
@@ -53,7 +53,7 @@ export async function kaspiPaymentProps(target: PaymentTarget, defaultPhone: str
  */
 export async function dealInvoiceKaspiProps(invoiceId: string, phone: string | null) {
   const ordering = container().ordering;
-  if (!(await ordering.kaspi.available())) return null;
+  if (!(await ordering.kaspi.canPay())) return null;
   const [current, recipient] = await Promise.all([ordering.kaspi.current({ kind: "deal_invoice", id: invoiceId }), ordering.kaspiRecipient()]);
   // Номер чата не годится для Kaspi (не казахстанский мобильный) — клиент вводит свой.
   const own = kaspiPhone(phone);

@@ -278,10 +278,47 @@ describe("вебхук Sauda → MyBooks: деньги рождаются в о�
     const saudaOrder = uuid();
     const invoiceId = uuid();
     await w.links.save({ entity: "order", mybooksId: orderId, saudaId: saudaOrder, origin: "mybooks", originVersion: 1 });
+    w.writer.knownExternal.add(`ext:${invoiceId}`);
     const r = await w.inbound.apply({ ...event("payment.received", { paymentId: uuid(), orderId: saudaOrder, invoiceId, amount: 1_500_000 }), occurredAt: NOW } as never, w.s);
     expect(r).toBe("order_paid");
     expect(w.writer.paidExternal.has(`ext:${invoiceId}`)).toBe(true);
   });
+
+  it("счёт Sauda на заказ MyBooks, выставленный не со страницы MyBooks, — в сделку не пишется", async () => {
+    const w = world();
+    const saudaOrder = uuid();
+    await w.links.save({ entity: "order", mybooksId: uuid(), saudaId: saudaOrder, origin: "mybooks", originVersion: 1 });
+    const r = await w.inbound.apply({ ...event("payment.received", { paymentId: uuid(), orderId: saudaOrder, dealId: uuid(), invoiceId: uuid(), amount: 1_500_000 }), occurredAt: NOW } as never, w.s);
+    expect(r).toBe("order_invoice_unknown");
+    expect(w.writer.calls.filter((c) => c.startsWith("recordDealPayment"))).toEqual([]);
+  });
+
+  it("сертификат, оплаченный счётом Sauda на заказ продажи (пары с заказом MyBooks нет), — подтверждается, в сделку не пишется", async () => {
+    const w = world();
+    const invoiceId = uuid();
+    w.writer.knownExternal.add(`ext:${invoiceId}`);
+    const r = await w.inbound.apply({ ...event("payment.received", { paymentId: uuid(), orderId: uuid(), invoiceId, amount: 2_000_000 }), occurredAt: NOW } as never, w.s);
+    expect(r).toBe("order_paid");
+    expect(w.writer.paidExternal.has(`ext:${invoiceId}`)).toBe(true);
+    expect(w.writer.calls.filter((c) => c.startsWith("recordDealPayment"))).toEqual([]);
+  });
+
+  it("счёт из чата, оплаченный счётом Sauda на сделку: подтверждает счёт MyBooks, платёж сделки — один, в паре с Sauda", async () => {
+    const w = world();
+    const invoiceId = uuid();
+    const paymentId = uuid();
+    const theirs = await w.api.createDeal({ title: "Сделка", amount: 2_000_000, stageId: STAGE_S_NEW });
+    await w.links.save({ entity: "deal", mybooksId: uuid(), saudaId: theirs.id, origin: "mybooks", originVersion: 1 });
+    w.writer.knownExternal.add(`ext:${invoiceId}`);
+    // Как счёт из чата MyBooks: подтверждение записало платёж сделки с операцией ext:<счёт>.
+    const mine = uuid();
+    w.records.payments.set(mine, { id: mine, table: "deal", dealId: uuid(), orderId: null, clientId: null, amount: 20_000, kind: "prepayment", method: "kaspi", payForm: null, paidAt: NOW, note: "", receiptId: null, voided: false, externalRef: `ext:${invoiceId}` });
+    const r = await w.inbound.apply({ ...event("payment.received", { paymentId, dealId: theirs.id, invoiceId, amount: 2_000_000 }), occurredAt: NOW } as never, w.s);
+    expect(r).toBe("order_paid");
+    expect(w.writer.calls.filter((c) => c.startsWith("recordDealPayment"))).toEqual([]);
+    expect((await w.links.bySauda("payment", paymentId))?.mybooksId).toBe(mine);
+  });
+
 
   it("отмена платежа Sauda убирает платёж, пришедший из Sauda", async () => {
     const w = world();
@@ -363,6 +400,15 @@ describe("сценарий 1: provision", () => {
     expect((await w.inbound.handle(second.raw, second.header)).body.outcome).toBe("recorded");
     expect(w.writer.calls.filter((c) => c.startsWith("recordDealPayment"))).toHaveLength(2);
     expect([...w.writer.rights.values()]).toEqual([2]);
+  });
+
+  it("счёт сделки, выставленный в Sauda менеджером, — платёж пишется в сделку MyBooks как раньше", async () => {
+    const w = world();
+    const d = await paidSaudaDeal(w);
+    const p = delivery(w.s.webhookSecret, event("payment.received", { paymentId: uuid(), dealId: d.id, invoiceId: uuid(), amount: 1_000_000, payForm: "kaspi_gold", currency: "KZT" }));
+    expect((await w.inbound.handle(p.raw, p.header)).body.outcome).toMatch(/^recorded/);
+    expect(w.writer.calls.filter((c) => c.startsWith("recordDealPayment"))).toHaveLength(1);
+    expect(w.writer.calls.some((c) => c.startsWith("orderPaid"))).toBe(false);
   });
 
   it("первая оплата, но тарифа нет: платёж записан, заметка менеджеру, прав нет", async () => {
@@ -595,16 +641,59 @@ describe("сценарий 2: постоплата заказа счётом Sau
     const records = new MemoryRecords();
     const o = order();
     records.orders.set(o.id, o);
-    const pusher = { ensureOrder: async () => "sauda-order-1" } as unknown as SaudaPusher;
+    const pusher = { ensureOrder: async () => "sauda-order-1", markOrderPaid: async () => undefined } as unknown as SaudaPusher;
     const pay = new SaudaOrderPay(api, pusher, records, async () => settings());
     expect(await pay.active()).toBe(true);
-    const view = await pay.issue({ orderId: o.id, amount: 15_000, method: "qr", phone: null });
+    const view = await pay.issue({ sale: { kind: "order", orderId: o.id }, amount: 15_000, method: "qr", phone: null });
     const inv = [...api.invoices.values()][0];
     expect(inv).toMatchObject({ target: { type: "order", id: "sauda-order-1" }, purpose: "remainder", amount: 1_500_000 });
     expect(view).toMatchObject({ externalId: `ext:${inv.id}`, status: "pending", amount: 15_000, qrToken: "https://pay.kaspi.kz/qr/test" });
     inv.status = "paid";
     expect((await pay.details(view.externalId))?.status).toBe("paid");
     expect(await pay.details("kaspi-operation-1")).toBeNull();
+  });
+
+  it("сертификат без аккаунта покупателя: контакт по номеру, заказ продажи с одной позицией «ждёт оплаты», счёт на него; повтор — тот же заказ", async () => {
+    const w = world();
+    const pay = new SaudaOrderPay(w.api, w.pusher, w.records, async () => w.s);
+    const giftId = uuid();
+    const sale = { kind: "gift" as const, id: giftId, number: 12, buyer: { userId: null, phone: "87010000044", name: "Покупатель" } };
+    const view = await pay.issue({ sale, amount: 20_000, method: "qr", phone: null });
+    const orderId = w.api.refs.get(`orders|mybooks|gift:${giftId}`)!;
+    const order = w.api.orders.get(orderId)!;
+    expect(order.items).toEqual([{ name: "Подарочный сертификат MyBooks G12", price: 2_000_000, quantity: 1 }]);
+    expect(w.api.statuses.find((x) => x.id === order.statusId)?.code).toBe(w.s.mapping.orderStatuses.pending_payment);
+    expect(w.api.contacts.get(order.contactId!)?.phones[0].value).toBe("+77010000044");
+    const inv = [...w.api.invoices.values()][0];
+    expect(inv).toMatchObject({ target: { type: "order", id: orderId }, purpose: "full", amount: 2_000_000 });
+    expect(view.externalId).toBe(`ext:${inv.id}`);
+    await pay.issue({ sale, amount: 20_000, method: "qr", phone: null });
+    expect(w.api.calls.filter((c) => c === "createOrder")).toHaveLength(1);
+    expect(w.api.calls.filter((c) => c === "createContact")).toHaveLength(1);
+    // Оплачен: заказ продажи — в «оплачен», иначе сверка увидит в Sauda вечно ждущий заказ.
+    inv.status = "paid";
+    expect((await pay.details(view.externalId))?.status).toBe("paid");
+    expect(w.api.statuses.find((x) => x.id === w.api.orders.get(orderId)!.statusId)?.code).toBe(w.s.mapping.orderStatuses.paid);
+  });
+
+  it("пакет ИИ: покупатель — клиент MyBooks, его контакт; название позиции — пакет и номер", async () => {
+    const w = world();
+    const pay = new SaudaOrderPay(w.api, w.pusher, w.records, async () => w.s);
+    const userId = uuid();
+    w.records.contacts.set(userId, { id: userId, name: "Клиент", phone: "77010000055", extraPhones: [], email: null, locale: "ru", managerId: null, deleted: false, updatedAt: NOW });
+    await pay.issue({ sale: { kind: "ai_pack", id: uuid(), number: 3, buyer: { userId, phone: null, name: "" } }, amount: 2_990, method: "invoice", phone: "77010000055" });
+    const order = [...w.api.orders.values()][0];
+    expect(order.items[0].name).toBe("Пакет запросов ИИ-дизайнера MyBooks A3");
+    expect(order.contactId).toBe(w.api.refs.get(`contacts|mybooks|${userId}`));
+    expect(w.api.calls).toContain("createAttempt kaspi_phone");
+  });
+
+  it("счёт из чата: счёт Sauda на парную сделку, своя сумма — «другое», открытый счёт менеджера не отменяется", async () => {
+    const w = world();
+    const createInvoice = vi.spyOn(w.api, "createInvoice");
+    const pay = new SaudaOrderPay(w.api, { ensureDeal: async () => "sauda-deal-1" } as unknown as SaudaPusher, w.records, async () => w.s);
+    await pay.issue({ sale: { kind: "deal_invoice", dealId: uuid(), purpose: "custom" }, amount: 10_000, method: "qr", phone: null });
+    expect(createInvoice.mock.calls[0][0]).toMatchObject({ target: { type: "deal", id: "sauda-deal-1" }, purpose: "other", amount: 1_000_000, onOpen: "reuse" });
   });
 
   it("флаг orderPay выключен — оплата идёт как раньше, через Kaspi MyBooks", async () => {

@@ -180,7 +180,7 @@ describe("API v1 Раздел 4 (public): страницы без входа и 
           return t === GIFT_TOKEN ? { token: GIFT_TOKEN } : null;
         },
       },
-      kaspi: { available: async () => false, current: async () => null },
+      kaspi: { available: async () => false, canPay: async () => false, current: async () => null },
     };
   });
 

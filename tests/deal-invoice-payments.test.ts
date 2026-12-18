@@ -5,6 +5,7 @@ import { DealInvoicesService } from "@/modules/ordering/application/DealInvoices
 import { GiftsService } from "@/modules/ordering/application/GiftsService";
 import { KaspiPaymentsService } from "@/modules/ordering/application/KaspiPaymentsService";
 import { CloudPaymentsWebhook } from "@/modules/ordering/infrastructure/payments/CloudPayments";
+import type { ExternalOrderPay, ExternalSale } from "@/modules/ordering/application/ports";
 import { FakeUow, MemGifts, MemPromos, setup } from "./doubles/ordering";
 import { FakeInvoiceSales, FakeKaspi, MemDealInvoices, MemInvoices, type LockLog } from "./doubles/kaspi";
 
@@ -13,7 +14,7 @@ import { FakeInvoiceSales, FakeKaspi, MemDealInvoices, MemInvoices, type LockLog
  * CloudPayments с InvoiceId «P<n>», ссылка /pay/<token>. Деньги и статус счёта решает DealInvoicesService; здесь —
  * что платёжные системы доводят до него каждую операцию ровно один раз и в правильном порядке блокировок.
  */
-function dealSetup() {
+function dealSetup(external: ExternalOrderPay | null = null, kaspiOn = true) {
   const base = setup();
   const locks: LockLog = [];
   const attempts = new MemInvoices(locks);
@@ -27,7 +28,7 @@ function dealSetup() {
   const kaspi = new FakeKaspi();
   const logger = { ...consoleLogger("test"), warn: () => {}, error: () => {} };
   const ports = { repo: deals, service: invoices, sales, clock: base.c };
-  const svc = new KaspiPaymentsService(attempts, base.orders, gifts, base.svc, giftsService, kaspi, async () => true, uow, base.c, logger, ports);
+  const svc = new KaspiPaymentsService(attempts, base.orders, gifts, base.svc, giftsService, kaspi, async () => kaspiOn, uow, base.c, logger, ports, null, null, undefined, external);
   const cloud = new CloudPaymentsWebhook(base.svc, giftsService, () => "cp-secret", ports);
   sales.addDeal("deal-1");
   const issue = async (amount = 15000, dealId = "deal-1") =>
@@ -418,5 +419,28 @@ describe("«клиент открыл счёт» (deals-12, chats-20)", () => {
     const facts = { paid: 0, agreed: 30000, batchSize: null, payments: [], orders: [], invoices: [{ number: 7, amount: 15000, purpose: "prepayment", status: "pending_payment" as const, method: null, at: "2026-10-01T05:00:00Z", paidAt: null, viewedAt: "2026-10-01T08:00:00Z" }] };
     expect(paymentFactsText(facts, "Asia/Almaty")).toContain("Клиент открывал ссылку");
     expect(paymentFactsText({ ...facts, invoices: [{ ...facts.invoices[0], viewedAt: null }] }, "Asia/Almaty")).not.toContain("открывал ссылку");
+  });
+});
+
+describe("счёт из чата, оплаченный счётом Sauda (кассир Kaspi MyBooks выбит)", () => {
+  it("счёт Sauda — на сделку счёта; оплата там закрывает счёт MyBooks и пишет платёж сделки один раз", async () => {
+    const issued: ExternalSale[] = [];
+    const paid = new Set<string>();
+    const external: ExternalOrderPay = {
+      active: async () => true,
+      issue: async ({ sale, amount }) => (issued.push(sale), { externalId: `ext:inv-${issued.length}`, status: "pending", amount, checkoutUrl: null, qrToken: "q", expiresAt: null }),
+      details: async (externalId) => ({ externalId, status: paid.has(externalId) ? "paid" : "pending", amount: null, checkoutUrl: null, qrToken: null, expiresAt: null }),
+      cancel: async () => undefined,
+    };
+    const t = dealSetup(external, false);
+    const invoice = await t.issue();
+    const attempt = await t.svc.payDealInvoice(invoice.snapshot().token, { method: "qr" });
+    expect(issued).toEqual([{ kind: "deal_invoice", dealId: "deal-1", purpose: "prepayment" }]);
+    expect(t.kaspi.created).toEqual([]);
+    paid.add(attempt.externalId);
+    expect(await t.svc.onExternalPaid(attempt.externalId)).toBe("ok");
+    expect(await t.svc.onExternalPaid(attempt.externalId)).toBe("ok");
+    expect(await t.dealInvoice(invoice.id)).toMatchObject({ status: "paid", paidRef: attempt.externalId });
+    expect(t.sales.payments.filter((p) => p.externalRef === attempt.externalId)).toHaveLength(1);
   });
 });

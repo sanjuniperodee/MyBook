@@ -36,7 +36,7 @@ export async function orderModel(order: Order, own: boolean, locale: Locale, m: 
   const at = steps.findIndex((s) => s.status === order.status);
   const kaspi = container().ordering.kaspi;
   const payable = own && order.status === "pending_payment";
-  const [kaspiOn, current, manual] = payable ? await Promise.all([kaspi.availableForOrders(), kaspi.current({ kind: "order", id: order.id }), manualPaymentProps(m)]) : [false, null, null];
+  const [kaspiOn, current, manual] = payable ? await Promise.all([kaspi.canPay(), kaspi.current({ kind: "order", id: order.id }), manualPaymentProps(m)]) : [false, null, null];
   const deliveryQuoted = isQuotedDelivery(order.deliveryMethod) && !order.deliveryAmount;
   const facts: { label: string; value: string }[] = [
     { label: t.plan, value: `${planName(order.plan, locale)}${order.quantity > 1 ? ` × ${order.quantity}` : ""}` },

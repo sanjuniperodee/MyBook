@@ -385,7 +385,7 @@ export class MemoryRecords implements MyBooksRecords {
   async receipt() {
     return null;
   }
-  async orderPaymentByRef(ref: string) {
+  async paymentByRef(ref: string) {
     const p = [...this.payments.values()].find((x) => x.externalRef === ref);
     return p ? { id: p.id } : null;
   }
@@ -426,6 +426,8 @@ export class MemoryWriter implements MyBooksWriter {
   clients: { id: string; name: string; phone: string | null; locale: string }[] = [];
   rights = new Map<string, number>(); // dealId → выдано прав
   paidExternal = new Set<string>();
+  /** Попытки ext:<счёт>, выставленные со страницы MyBooks (как payment_invoices): остальные — «не наш счёт». */
+  knownExternal = new Set<string>();
   constructor(private readonly records: MemoryRecords) {}
   async clientsByPhone(phone: string) {
     const digits = phone.replace(/\D/g, "");
@@ -497,6 +499,7 @@ export class MemoryWriter implements MyBooksWriter {
     this.records.payments.delete(id);
   }
   async orderPaid(externalId: string) {
+    if (!this.knownExternal.has(externalId)) return "unknown" as const;
     this.calls.push(`orderPaid ${externalId}`);
     this.paidExternal.add(externalId);
     return "ok" as const;

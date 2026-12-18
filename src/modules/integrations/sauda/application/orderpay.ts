@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { externalPayId, kaspiStatusOf, saudaAttemptMethod, saudaInvoiceOf } from "../domain/orderpay";
+import { externalPayId, kaspiStatusOf, saleRef, saleTitle, saudaAttemptMethod, saudaInvoiceOf, saudaInvoicePurpose, type SaudaSaleKind } from "../domain/orderpay";
 import { fromTiyn, toTiyn } from "../domain/mapping";
 import { e164 } from "../domain/records";
 import { isNotFound, SaudaApiError, type SaudaApi } from "./api";
@@ -18,10 +18,19 @@ export interface PayView {
 
 const date = (v: string | null | undefined) => (v ? new Date(v) : null);
 
+/** Что оплачивается (зеркало ExternalSale контекста «Заказы» — модули не импортируют друг друга). */
+export type PaySale =
+  | { kind: "order"; orderId: string }
+  | { kind: "deal_invoice"; dealId: string; purpose: "prepayment" | "remainder" | "full" | "custom" }
+  | { kind: SaudaSaleKind; id: string; number: number; buyer: { userId: string | null; phone: string | null; name: string } };
+
+type InvoiceTarget = { target: { type: "order" | "deal"; id: string }; purpose: string; onOpen: "replace" | "reuse" };
+
 /**
- * Сценарий 2, постоплата: счёт заказа выставляет Sauda (POST /invoices на заказ Sauda + попытка Kaspi), страница
- * MyBooks показывает её QR и ссылку. Оплату подтверждает вебхук payment.received (или сверка счёта) — заказ
- * отмечается оплаченным тем же путём, что ответ Kaspi. Выключено (sauda.enabled или sauda.orderPay) — всё как раньше.
+ * Сценарий 2, постоплата: счёт выставляет Sauda (POST /invoices + попытка Kaspi), страница MyBooks показывает её QR и
+ * ссылку. Заказ — счётом на его заказ Sauda; счёт из чата — на парную сделку; сертификат и пакеты — на заказ Sauda,
+ * заведённый на покупателя (ensureSale). Оплату подтверждает вебхук payment.received (или сверка счёта) — покупка
+ * отмечается оплаченной тем же путём, что ответ Kaspi. Выключено (sauda.enabled или sauda.orderPay) — всё как раньше.
  */
 export class SaudaOrderPay {
   constructor(
@@ -36,18 +45,11 @@ export class SaudaOrderPay {
     return s.enabled && s.orderPay && !!s.baseUrl;
   }
 
-  async issue(input: { orderId: string; amount: number; method: "invoice" | "qr"; phone: string | null }): Promise<PayView> {
-    const order = await this.records.order(input.orderId);
-    if (!order) throw new SaudaApiError(404, "bridge.order_missing", "заказ MyBooks не найден");
-    // Заказ в Sauda мог ещё не доехать очередью — заводим его сейчас (тот же код, что у очереди: пара и повтор безопасны).
-    const saudaOrderId = await this.pusher.ensureOrder(order.id, `pay:${randomUUID()}`);
-    if (!saudaOrderId) throw new SaudaApiError(409, "bridge.order_not_synced", "заказ не удалось завести в Sauda");
+  async issue(input: { sale: PaySale; amount: number; method: "invoice" | "qr"; phone: string | null }): Promise<PayView> {
+    const { target, purpose, onOpen } = await this.target(input.sale, input.amount);
     const method = saudaAttemptMethod(input.method);
     // Каждое нажатие — новый ключ: повтор того же нажатия MyBooks отсекает сам (возвращает открытую попытку).
-    const invoice = await this.api.createInvoice(
-      { target: { type: "order", id: saudaOrderId }, purpose: order.prepaidAmount > 0 ? "remainder" : "full", amount: toTiyn(input.amount), allowedMethods: [method], onOpen: "replace" },
-      `mybooks:pay:${randomUUID()}`,
-    );
+    const invoice = await this.api.createInvoice({ target, purpose, amount: toTiyn(input.amount), allowedMethods: [method], onOpen }, `mybooks:pay:${randomUUID()}`);
     const phone = input.method === "invoice" ? e164(input.phone) : null;
     const attempt = await this.api.createAttempt(invoice.id, phone ? { method, phone } : { method }, `mybooks:pay:${invoice.id}:attempt`);
     return {
@@ -60,11 +62,38 @@ export class SaudaOrderPay {
     };
   }
 
+  /** Куда в Sauda выставить счёт: заказ, сделка или заказ продажи на покупателя. */
+  private async target(sale: PaySale, amount: number): Promise<InvoiceTarget> {
+    switch (sale.kind) {
+      case "order": {
+        const order = await this.records.order(sale.orderId);
+        if (!order) throw new SaudaApiError(404, "bridge.order_missing", "заказ MyBooks не найден");
+        // Заказ в Sauda мог ещё не доехать очередью — заводим его сейчас (тот же код, что у очереди: пара и повтор безопасны).
+        const id = await this.pusher.ensureOrder(order.id, `pay:${randomUUID()}`);
+        if (!id) throw new SaudaApiError(409, "bridge.order_not_synced", "заказ не удалось завести в Sauda");
+        return { target: { type: "order", id }, purpose: order.prepaidAmount > 0 ? "remainder" : "full", onOpen: "replace" };
+      }
+      case "deal_invoice": {
+        const id = await this.pusher.ensureDeal(sale.dealId, `pay:${randomUUID()}`);
+        if (!id) throw new SaudaApiError(409, "bridge.deal_not_synced", "сделку не удалось завести в Sauda");
+        // Открытый счёт сделки мог выставить менеджер в Sauda — не отменяем его: та же сумма — тот же счёт, иначе 409.
+        return { target: { type: "deal", id }, purpose: saudaInvoicePurpose(sale.purpose), onOpen: "reuse" };
+      }
+      default: {
+        const id = await this.pusher.ensureSale({ ref: saleRef(sale.kind, sale.id), title: saleTitle(sale.kind, sale.number), amount, buyer: sale.buyer });
+        if (!id) throw new SaudaApiError(409, "bridge.buyer_missing", "покупателя не удалось завести в Sauda — нет аккаунта и номера");
+        return { target: { type: "order", id }, purpose: "full", onOpen: "replace" };
+      }
+    }
+  }
+
   async details(externalId: string): Promise<PayView | null> {
     const id = saudaInvoiceOf(externalId);
     if (!id) return null;
     const invoice = await this.api.getInvoice(id);
     if (!invoice) return null;
+    // Оплачен счёт на заказ Sauda — заказ из «ждёт оплаты» в «оплачен» (продажам без заказа MyBooks — только здесь).
+    if (invoice.status === "paid" && invoice.target?.type === "order") await this.pusher.markOrderPaid(invoice.target.id).catch(() => undefined);
     return { externalId, status: kaspiStatusOf(invoice.status), amount: fromTiyn(invoice.amount), checkoutUrl: null, qrToken: null, expiresAt: date(invoice.expiresAt) };
   }
 

@@ -21,7 +21,7 @@ import {
 import type { DealInvoicesService, InvoiceSales } from "./DealInvoicesService";
 import type { GiftsService } from "./GiftsService";
 import type { OrdersService } from "./OrdersService";
-import type { ExternalOrderPay, KaspiGateway } from "./ports";
+import type { ExternalOrderPay, ExternalSale, KaspiGateway } from "./ports";
 
 /** Кто спрашивает о счёте: владелец заказа, держатель ссылки на сертификат или на счёт из чата (/pay/<token>). */
 export type InvoiceOwner = { userId: string } | { giftToken: string } | { dealInvoiceToken: string };
@@ -80,17 +80,17 @@ export class KaspiPaymentsService {
      * устройства — сессия на месте, но оплаты не пройдут. Не подключено — не учитывается.
      */
     private readonly watchDown: () => Promise<boolean> = async () => false,
-    /** Оплата заказов через внешнюю CRM (мост Sauda); не подключена или выключена — заказы платят через Kaspi MyBooks. */
+    /** Оплата через внешнюю CRM (мост Sauda); не подключена или выключена — всё платится через Kaspi MyBooks. */
     private readonly external: ExternalOrderPay | null = null,
   ) {}
 
-  /** Заказы сейчас оплачиваются через внешнюю CRM (её счёт и QR на нашей странице). */
+  /** Покупки сейчас оплачиваются через внешнюю CRM (её счёт и QR на нашей странице) — заказы, сертификаты, пакеты, счета из чата. */
   async externalOn(): Promise<boolean> {
     return !!this.external && (await this.external.active().catch(() => false));
   }
 
-  /** Показывать ли клиенту оплату заказа: через внешнюю CRM или через Kaspi MyBooks. */
-  async availableForOrders(): Promise<boolean> {
+  /** Показывать ли клиенту оплату: через внешнюю CRM или через Kaspi MyBooks. */
+  async canPay(): Promise<boolean> {
     return (await this.externalOn()) || this.available();
   }
 
@@ -122,14 +122,17 @@ export class KaspiPaymentsService {
     const order = await this.orders.findOwned(orderId, userId);
     if (!order) throw new OrderingError("orderNotFound");
     if (order.status !== "pending_payment" || order.isFree) throw new OrderingError("notPayable");
-    return this.issue({ kind: "order", id: order.id }, order.amount, `MyBooks №${order.number}`, input, await this.externalOn());
+    const ext: ExternalSale | null = (await this.externalOn()) ? { kind: "order", orderId: order.id } : null;
+    return this.issue({ kind: "order", id: order.id }, order.amount, `MyBooks №${order.number}`, input, ext);
   }
 
   async payGift(token: string, input: { method: KaspiMethod; phone?: string | null }) {
     const gift = await this.gifts.findByToken(token);
     if (!gift) throw new OrderingError("giftNotFound");
     if (gift.status !== "pending_payment") throw new OrderingError("notPayable");
-    return this.issue({ kind: "gift", id: gift.id }, gift.amount, `MyBooks G${gift.number}`, input);
+    const g = gift.snapshot();
+    const ext: ExternalSale | null = (await this.externalOn()) ? { kind: "gift", id: gift.id, number: g.number, buyer: { userId: g.buyerUserId, phone: g.buyerPhone, name: g.buyerName } } : null;
+    return this.issue({ kind: "gift", id: gift.id }, gift.amount, `MyBooks G${gift.number}`, input, ext);
   }
 
   /** Пакет запросов к ИИ-дизайнеру: платит сам покупатель (вошедший клиент), комментарий «MyBooks A<n>». */
@@ -137,7 +140,7 @@ export class KaspiPaymentsService {
     const purchase = await this.packs().find(purchaseId);
     if (!purchase || purchase.userId !== userId) throw new OrderingError("invoiceNotFound");
     if (purchase.status !== "pending_payment") throw new OrderingError("notPayable");
-    return this.issue({ kind: "ai_pack", id: purchase.id }, purchase.amount, `MyBooks A${purchase.number}`, input);
+    return this.issue({ kind: "ai_pack", id: purchase.id }, purchase.amount, `MyBooks A${purchase.number}`, input, await this.packSale("ai_pack", purchase));
   }
 
   /** Пакет минут для своих видео и аудио в книге: платит сам покупатель, комментарий «MyBooks M<n>». */
@@ -145,7 +148,7 @@ export class KaspiPaymentsService {
     const purchase = await this.media().find(purchaseId);
     if (!purchase || purchase.userId !== userId) throw new OrderingError("invoiceNotFound");
     if (purchase.status !== "pending_payment") throw new OrderingError("notPayable");
-    return this.issue({ kind: "media_pack", id: purchase.id }, purchase.amount, `MyBooks M${purchase.number}`, input);
+    return this.issue({ kind: "media_pack", id: purchase.id }, purchase.amount, `MyBooks M${purchase.number}`, input, await this.packSale("media_pack", purchase));
   }
 
   /**
@@ -157,7 +160,7 @@ export class KaspiPaymentsService {
     if (!invoice) throw new OrderingError("invoiceNotFound");
     await this.assertPayable(invoice);
     const phone = input.method === "invoice" ? input.phone?.trim() || invoice.snapshot().phone : null;
-    return this.issue(dealTarget(invoice), invoice.amount, dealComment(invoice), { method: input.method, phone });
+    return this.issue(dealTarget(invoice), invoice.amount, dealComment(invoice), { method: input.method, phone }, await this.dealSale(invoice));
   }
 
   /** Счёт Kaspi на номер клиента сразу при выпуске счёта из CRM (номер WhatsApp-чата подставляет сервер). */
@@ -165,7 +168,19 @@ export class KaspiPaymentsService {
     const invoice = await this.deals().repo.findById(invoiceId);
     if (!invoice) throw new OrderingError("invoiceNotFound");
     await this.assertPayable(invoice);
-    return this.issue(dealTarget(invoice), invoice.amount, dealComment(invoice), { method: "invoice", phone });
+    return this.issue(dealTarget(invoice), invoice.amount, dealComment(invoice), { method: "invoice", phone }, await this.dealSale(invoice));
+  }
+
+  /** Пакет ИИ или минут: продажа во внешней CRM на покупателя (вошедший клиент); внешняя оплата выключена — null. */
+  private async packSale(kind: "ai_pack" | "media_pack", purchase: { id: string; userId: string; number: number }): Promise<ExternalSale | null> {
+    return (await this.externalOn()) ? { kind, id: purchase.id, number: purchase.number, buyer: { userId: purchase.userId, phone: null, name: "" } } : null;
+  }
+
+  /** Счёт из чата: счёт внешней CRM на парную ей сделку; внешняя оплата выключена — null. */
+  private async dealSale(invoice: DealInvoice): Promise<ExternalSale | null> {
+    if (!(await this.externalOn())) return null;
+    const s = invoice.snapshot();
+    return { kind: "deal_invoice", dealId: s.dealId, purpose: s.purpose };
   }
 
   /** Текущий счёт для страницы оплаты: ждущий или только что оплаченный (истёкший и отменённый — уже не нужен). */
@@ -323,7 +338,8 @@ export class KaspiPaymentsService {
     if (!(await this.payable(invoice))) throw new OrderingError("notPayable");
   }
 
-  private async issue(target: PaymentTarget, amount: number, comment: string, input: { method: KaspiMethod; phone?: string | null }, external = false): Promise<PaymentInvoice> {
+  private async issue(target: PaymentTarget, amount: number, comment: string, input: { method: KaspiMethod; phone?: string | null }, sale: ExternalSale | null = null): Promise<PaymentInvoice> {
+    const external = !!sale;
     const phone = input.method === "invoice" ? kaspiPhone(input.phone) : null;
     if (input.method === "invoice" && !phone) throw new OrderingError("phoneInvalid");
     if (!external && !(await this.available())) throw new OrderingError("kaspiNotConnected");
@@ -340,9 +356,8 @@ export class KaspiPaymentsService {
         if (closed === "unknown") throw new OrderingError("kaspiUnavailable");
       } else await this.close(last);
     }
-    const view =
-      external && target.kind === "order"
-        ? await this.external!.issue({ orderId: target.id, amount, method: input.method, phone, comment })
+    const view = sale
+        ? await this.external!.issue({ sale, amount, method: input.method, phone, comment })
         : input.method === "invoice"
           ? await this.kaspi.createInvoice(phone!, amount, comment)
           : await this.kaspi.createQr(amount);

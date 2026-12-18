@@ -1,11 +1,12 @@
 import "server-only";
 import { and, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { executor } from "@/shared/infrastructure/database";
-import { crmDeals, crmNotes, crmPayments, crmReceipts, crmStages, crmTasks, orderPayments, orders, users } from "@/shared/infrastructure/db/schema";
+import { crmDeals, crmNotes, crmPayments, crmReceipts, crmStages, crmTasks, orderPayments, orders, paymentInvoices, users } from "@/shared/infrastructure/db/schema";
 import { getFile } from "@/shared/infrastructure/storage";
 import type { MyBooksRecords } from "../application/ports";
 import { saudaPayForm, toTiyn, MYBOOKS_ORDER_STATUSES, type MyBooksOrderStatus, type SaudaMapping } from "../domain/mapping";
 import type { ContactSnapshot, DealSnapshot, NoteSnapshot, OrderSnapshot, PaymentSnapshot, TaskSnapshot } from "../domain/records";
+import { EXTERNAL_PAY_PREFIX } from "../domain/orderpay";
 import { paymentKey, type Totals } from "../domain/reconcile";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -169,9 +170,12 @@ export class DrizzleMyBooksRecords implements MyBooksRecords {
     };
   }
 
-  async orderPaymentByRef(externalRef: string): Promise<{ id: string } | null> {
+  async paymentByRef(externalRef: string): Promise<{ id: string } | null> {
     const [r] = await executor().select({ id: orderPayments.id }).from(orderPayments).where(eq(orderPayments.externalRef, externalRef)).limit(1);
-    return r ?? null;
+    if (r) return r;
+    // Счёт из чата, оплаченный счётом Sauda: платёж сделки MyBooks с той же операцией.
+    const [d] = await executor().select({ id: crmPayments.id }).from(crmPayments).where(eq(crmPayments.externalRef, externalRef)).limit(1);
+    return d ?? null;
   }
 
   async newestTask(dealId: string, title: string): Promise<{ id: string } | null> {
@@ -221,6 +225,28 @@ export class DrizzleMyBooksRecords implements MyBooksRecords {
       if (!code) continue;
       const cur = ordersOut[code] ?? { count: 0, total: 0 };
       ordersOut[code] = { count: cur.count + r.n, total: cur.total + toTiyn(Number(r.total)) };
+    }
+
+    // Сертификаты и пакеты, оплаченные счётом Sauda: в Sauda это заказ продажи и платёж по нему, в MyBooks — только
+    // попытка оплаты ext:… (денег по заказу или сделке нет). Считаем их так же, как их видит Sauda.
+    const sales = await ex
+      .select({ kind: paymentInvoices.targetKind, targetId: paymentInvoices.targetId, status: paymentInvoices.status, amount: paymentInvoices.amount, paidAt: paymentInvoices.paidAt, createdAt: paymentInvoices.createdAt })
+      .from(paymentInvoices)
+      .where(and(inArray(paymentInvoices.targetKind, ["gift", "ai_pack", "media_pack"]), sql`${paymentInvoices.externalId} like ${`${EXTERNAL_PAY_PREFIX}%`}`))
+      .orderBy(paymentInvoices.createdAt);
+    const saleOrders = new Map<string, { createdAt: Date; amount: number; paid: boolean }>();
+    for (const r of sales) {
+      if (r.status === "paid" && r.paidAt && r.paidAt >= from && r.paidAt < to) add(r.paidAt, saudaPayForm(m, null, "kaspi"), r.amount);
+      const key = `${r.kind}:${r.targetId}`;
+      const cur = saleOrders.get(key) ?? { createdAt: r.createdAt, amount: r.amount, paid: false };
+      saleOrders.set(key, { ...cur, paid: cur.paid || r.status === "paid" });
+    }
+    for (const sale of saleOrders.values()) {
+      if (sale.createdAt < from || sale.createdAt >= to) continue;
+      const code = m.orderStatuses[sale.paid ? "paid" : "pending_payment"];
+      if (!code) continue;
+      const cur = ordersOut[code] ?? { count: 0, total: 0 };
+      ordersOut[code] = { count: cur.count + 1, total: cur.total + toTiyn(sale.amount) };
     }
     return { payments, deals, orders: ordersOut };
   }

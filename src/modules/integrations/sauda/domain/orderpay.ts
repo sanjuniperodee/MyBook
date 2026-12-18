@@ -35,3 +35,24 @@ export function kaspiStatusOf(status: string): string {
       return "pending";
   }
 }
+
+/** Покупка без заказа MyBooks, которая платится счётом Sauda: её заказ Sauda и внешний id «<вид>:<id>». */
+export type SaudaSaleKind = "gift" | "ai_pack" | "media_pack";
+
+/** Внешний id заказа Sauda для покупки без заказа MyBooks — не пересекается с id заказов MyBooks (у тех uuid без вида). */
+export const saleRef = (kind: SaudaSaleKind, id: string) => `${kind}:${id}`;
+
+/** Название позиции заказа Sauda для покупки — его видят сотрудники в Sauda. */
+export function saleTitle(kind: SaudaSaleKind, number: number): string {
+  switch (kind) {
+    case "gift":
+      return `Подарочный сертификат MyBooks G${number}`;
+    case "ai_pack":
+      return `Пакет запросов ИИ-дизайнера MyBooks A${number}`;
+    case "media_pack":
+      return `Минуты видео и аудио MyBooks M${number}`;
+  }
+}
+
+/** Назначение счёта из чата MyBooks → назначение счёта Sauda (своя сумма — «другое»). */
+export const saudaInvoicePurpose = (purpose: "prepayment" | "remainder" | "full" | "custom") => (purpose === "custom" ? "other" : purpose);

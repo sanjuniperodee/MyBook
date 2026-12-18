@@ -23,7 +23,7 @@ export const payLink = (invoice: DealInvoice) => `${env.appUrl}${{ ru: "", kk: "
 /** Способы оплаты, которые увидит клиент; пусто — выставлять счёт нельзя. */
 export async function availableMethods() {
   const c = container();
-  const [kaspi, transfer] = await Promise.all([c.ordering.kaspi.available().catch(() => false), transferRequisites()]);
+  const [kaspi, transfer] = await Promise.all([c.ordering.kaspi.canPay().catch(() => false), transferRequisites()]);
   return { kaspi, card: isOnlinePayment(), transfer: !!transfer };
 }
 

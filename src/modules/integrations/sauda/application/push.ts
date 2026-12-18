@@ -71,6 +71,49 @@ export class SaudaPusher {
     return this.deal(dealId, { s, idem: (step) => `mybooks:${eventKey}:${step}`, changedAt: this.now() });
   }
 
+  /**
+   * Продажа без заказа MyBooks (сертификат, пакет): счёт Sauda выставляется только на сделку или заказ, поэтому на
+   * покупателя заводится заказ Sauda с одной позицией (название и цена, без каталога) в статусе «ждёт оплаты». Пара —
+   * внешним id `ref` в Sauda; повтор находит тот же заказ. Покупателя без аккаунта ищем по номеру, иначе заводим.
+   */
+  async ensureSale(sale: { ref: string; title: string; amount: number; buyer: { userId: string | null; phone: string | null; name: string } }): Promise<string | null> {
+    const s = await this.settings();
+    const ctx: Ctx = { s, idem: (step) => `mybooks:sale:${sale.ref}:${step}`, changedAt: this.now() };
+    const found = await this.api.findByExternal("orders", s.source, sale.ref);
+    if (found) return found;
+    let contactId = sale.buyer.userId ? await this.contact(sale.buyer.userId, ctx) : null;
+    if (!contactId) {
+      const phone = e164(sale.buyer.phone);
+      contactId = await this.contactByPhone(phone);
+      if (!contactId && phone) contactId = (await this.api.createContact({ name: sale.buyer.name.trim() || phone, phones: [{ phone, kind: "mobile", isPrimary: true }] }, ctx.idem("contact.create"))).id;
+    }
+    if (!contactId) return null;
+    const created = await this.api.createOrder(
+      {
+        contactId,
+        items: [{ name: sale.title, price: toTiyn(sale.amount), quantity: 1 }],
+        statusId: await this.statusId(saudaOrderStatusCode(s.mapping, "pending_payment")),
+        comment: sale.title,
+        source: "api",
+      },
+      ctx.idem("order.create"),
+    );
+    await this.api.linkExternal("orders", created.id, s.source, sale.ref, ctx.idem("order.link"));
+    return created.id;
+  }
+
+  /**
+   * Счёт на заказ Sauda оплачен: заказ из статуса «ждёт оплаты» — в «оплачен» (коды из сопоставления). Заказы MyBooks
+   * потом приводит к своему статусу обычная отправка; продажам без заказа MyBooks статус ставится только здесь.
+   */
+  async markOrderPaid(saudaOrderId: string): Promise<void> {
+    const s = await this.settings();
+    const cur = await this.api.getOrder(saudaOrderId);
+    if (!cur) return;
+    const [pending, paid] = await Promise.all([this.statusId(saudaOrderStatusCode(s.mapping, "pending_payment")), this.statusId(saudaOrderStatusCode(s.mapping, "paid"))]);
+    if (cur.statusId === pending && pending !== paid) await this.api.setOrderStatus(saudaOrderId, paid, `mybooks:order:${saudaOrderId}:paid`);
+  }
+
   // ─── пары ────────────────────────────────────────────────────────────────
 
   /** Уже связанная запись: кэш, затем внешний id в Sauda (её могла связать выгрузка или прошлый проход). */

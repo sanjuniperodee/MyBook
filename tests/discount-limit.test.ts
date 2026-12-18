@@ -211,7 +211,7 @@ describe("счёт бота — тоже точка продажи", () => {
     const limits: unknown[] = [];
     fake.messaging = { queries: { conversation: async () => ({ id: "c1", channel: "whatsapp", chatId: "77011234567" }) } };
     fake.ordering = {
-      kaspi: { available: async () => false },
+      kaspi: { available: async () => false, canPay: async () => false },
       invoices: { issue: async (input: { agreedTotal: number; maxDiscountPercent: number | null }) => (limits.push(input.maxDiscountPercent), DiscountPolicy.check({ listPrice: 36_000, price: input.agreedTotal, maxPercent: input.maxDiscountPercent }), expect.unreachable()) },
     };
     await botInvoices.issue({ conversationId: "c1", dealId: DEAL, plan: "hardcover", agreedTotal: 30_000, amount: 10_000, locale: "ru", clientName: "Айгерим", key: "bot:c1:3" }).catch(() => null);

@@ -96,7 +96,7 @@ beforeEach(() => {
     chats: { send: async (...a: unknown[]) => (log.send.push(a), { id: "m1", status: "sent" }) },
   };
   fake.ordering = {
-    kaspi: { available: async () => true },
+    kaspi: { available: async () => true, canPay: async () => true },
     kaspiWatch: { warning: async () => null },
     invoices: {
       listFor: async () => invoices,
@@ -194,7 +194,7 @@ describe("issueInvoiceAction: выпуск", () => {
     conv.dealId = OTHER;
     expect(await issueInvoiceAction(form)).toEqual({ ok: false, message: "Диалог относится к другой сделке" });
     conv.dealId = DEAL;
-    fake.ordering.kaspi = { available: async () => false };
+    fake.ordering.kaspi = { available: async () => false, canPay: async () => false };
     settings["pay.transferPhone"] = "";
     expect(await issueInvoiceAction(form)).toEqual({ ok: false, message: "Нет способа оплаты: подключите Kaspi или укажите реквизиты перевода в «Интеграциях»" });
     fake.rateLimiter.hit = async () => false;

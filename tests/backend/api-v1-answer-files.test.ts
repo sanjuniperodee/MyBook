@@ -96,6 +96,7 @@ vi.mock("@/server/container", () => ({
     ordering: {
       kaspi: {
         available: mocks.kaspiAvailable,
+        canPay: mocks.kaspiAvailable,
         payMediaPack: mocks.kaspiPayMediaPack,
         status: mocks.kaspiStatus,
       },

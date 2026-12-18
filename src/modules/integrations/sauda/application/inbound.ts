@@ -36,7 +36,7 @@ export class SaudaInbound {
     private readonly api: SaudaApi,
     private readonly links: LinkStore,
     private readonly log: InboundLog,
-    private readonly records: Pick<MyBooksRecords, "contact" | "deal" | "task" | "payment" | "orderPaymentByRef" | "newestTask" | "openDeals">,
+    private readonly records: Pick<MyBooksRecords, "contact" | "deal" | "task" | "payment" | "paymentByRef" | "newestTask" | "openDeals">,
     private readonly writer: MyBooksWriter,
     private readonly asSauda: AsSauda,
     private readonly settings: SettingsReader,
@@ -297,14 +297,19 @@ export class SaudaInbound {
     if (amount <= 0) return "bad_payload";
     const invoiceId = dataString(w, "invoiceId");
     const orderId = dataString(w, "orderId");
-    if (orderId && invoiceId && (await this.links.bySauda("order", orderId))) {
+    if (invoiceId) {
+      // Счёт выставлен со страницы оплаты MyBooks (заказ, счёт из чата, сертификат, пакет) — покупку подтверждает тот же
+      // путь, что ответ Kaspi; деньги в сделку MyBooks отдельно не пишем (счёт из чата запишет их сам, один раз).
       const externalId = externalPayId(invoiceId);
       const result = await this.asSauda(() => this.writer.orderPaid(externalId));
-      if (result === "unknown") return "order_invoice_unknown";
-      const row = await this.records.orderPaymentByRef(externalId);
-      if (row) await this.pair("payment", row.id, paymentId, null);
-      return "order_paid";
+      if (result !== "unknown") {
+        const row = await this.records.paymentByRef(externalId);
+        if (row) await this.pair("payment", row.id, paymentId, null);
+        return "order_paid";
+      }
     }
+    // Счёт на заказ MyBooks, выставленный не со страницы MyBooks, — оплату заказа отмечает сотрудник, в сделку не пишем.
+    if (orderId && (await this.links.bySauda("order", orderId))) return "order_invoice_unknown";
     const dealId = dataString(w, "dealId");
     let dealLink = dealId ? await this.links.bySauda("deal", dealId) : null;
     if (!dealLink && dealId) {

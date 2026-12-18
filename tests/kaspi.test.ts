@@ -5,7 +5,7 @@ import { kaspiOutcome, kaspiPhone, parseKaspiHistory, parseKaspiPayment, parseKa
 import { GiftsService } from "@/modules/ordering/application/GiftsService";
 import { KaspiPaymentsService } from "@/modules/ordering/application/KaspiPaymentsService";
 import { KaspiSetupService } from "@/modules/ordering/application/KaspiSetupService";
-import type { KaspiConfigStore, KaspiSession } from "@/modules/ordering/application/ports";
+import type { ExternalOrderPay, ExternalSale, KaspiConfigStore, KaspiSession } from "@/modules/ordering/application/ports";
 import { KaspiPosClient, verifyKaspiSignature } from "@/modules/ordering/infrastructure/payments/KaspiPosClient";
 import { FakeUow, MemGifts, MemPromos, setup } from "./doubles/ordering";
 import { FakeKaspi, MemInvoices } from "./doubles/kaspi";
@@ -116,7 +116,7 @@ function memPacks() {
   };
 }
 
-function kaspiSetup() {
+function kaspiSetup(external: ExternalOrderPay | null = null) {
   const base = setup();
   const packs = memPacks();
   const media = memPacks();
@@ -128,7 +128,7 @@ function kaspiSetup() {
   const kaspi = new FakeKaspi();
   let enabled = true;
   const logger = { ...consoleLogger("test"), warn: () => {}, error: () => {} };
-  const svc = new KaspiPaymentsService(invoices, base.orders, gifts, base.svc, giftsService, kaspi, async () => enabled, uow, base.c, logger, null, packs, media);
+  const svc = new KaspiPaymentsService(invoices, base.orders, gifts, base.svc, giftsService, kaspi, async () => enabled, uow, base.c, logger, null, packs, media, undefined, external);
   // kaspiUow — события сервиса Kaspi и сертификатов; события заказов — в uow из setup().
   return { ...base, kaspiUow: uow, invoices, kaspi, svc, giftsService, gifts, promos, packs, media, setEnabled: (v: boolean) => void (enabled = v) };
 }
@@ -245,6 +245,70 @@ describe("Kaspi: оплата заказа", () => {
     await t.svc.cancelOpenFor({ kind: "order", id: order.id });
     expect(t.kaspi.cancelled).toEqual([inv.externalId]);
     expect(await t.svc.current({ kind: "order", id: order.id })).toBeNull();
+  });
+});
+
+/** Внешняя CRM (мост Sauda): счёт и попытка там, ответ — в словаре Kaspi; paid — какие счета уже оплачены. */
+function fakeExternal() {
+  const issued: ExternalSale[] = [];
+  const paid = new Set<string>();
+  const external: ExternalOrderPay = {
+    active: async () => true,
+    issue: async ({ sale, amount }) => {
+      issued.push(sale);
+      return { externalId: `ext:inv-${issued.length}`, status: "pending", amount, checkoutUrl: null, qrToken: "https://pay.kaspi.kz/qr/x", expiresAt: null };
+    },
+    details: async (externalId) => ({ externalId, status: paid.has(externalId) ? "paid" : "pending", amount: null, checkoutUrl: null, qrToken: null, expiresAt: null }),
+    cancel: async () => undefined,
+  };
+  return { external, issued, paid };
+}
+
+describe("оплата счётом Sauda, кассир Kaspi MyBooks выбит", () => {
+  it("сертификат: покупатель уходит во внешнюю CRM, оплата там выпускает код один раз", async () => {
+    const x = fakeExternal();
+    const t = kaspiSetup(x.external);
+    t.setEnabled(false);
+    expect(await t.svc.available()).toBe(false);
+    expect(await t.svc.canPay()).toBe(true);
+    const gift = await t.giftsService.purchase({ plan: "hardcover", buyerUserId: null, buyerName: "А", buyerEmail: "a@b.kz", buyerPhone: "+77010000000", recipientName: "Б", recipientEmail: null, sendAt: null, message: "", locale: "ru", buyerLocale: "ru" });
+    const inv = await t.svc.payGift(gift.token, { method: "qr" });
+    expect(x.issued).toEqual([{ kind: "gift", id: gift.id, number: gift.number, buyer: { userId: null, phone: "+77010000000", name: "А" } }]);
+    expect(t.kaspi.created).toEqual([]);
+    x.paid.add(inv.externalId);
+    expect(await t.svc.onExternalPaid(inv.externalId)).toBe("ok");
+    expect((await t.gifts.findById(gift.id))!.status).toBe("paid");
+    expect(await t.svc.onExternalPaid(inv.externalId)).toBe("ok");
+    expect(t.promos.rows.size).toBe(1);
+  });
+
+  it("пакет ИИ и минуты: продажа на покупателя-клиента, после оплаты начисляются", async () => {
+    const x = fakeExternal();
+    const t = kaspiSetup(x.external);
+    t.setEnabled(false);
+    const ai = "00000000-0000-4000-8000-0000000000b1";
+    const media = "00000000-0000-4000-8000-0000000000b2";
+    t.packs.add(ai, "user-1", 2490, 30);
+    t.media.add(media, "user-1", 1990, 10);
+    const a = await t.svc.payAiPack(ai, "user-1", { method: "qr" });
+    const m = await t.svc.payMediaPack(media, "user-1", { method: "invoice", phone: "+7 701 000 00 00" });
+    expect(x.issued.map((s) => s.kind)).toEqual(["ai_pack", "media_pack"]);
+    expect(x.issued[0]).toMatchObject({ buyer: { userId: "user-1" } });
+    for (const inv of [a, m]) {
+      x.paid.add(inv.externalId);
+      await t.svc.onExternalPaid(inv.externalId);
+    }
+    expect((await t.packs.find(ai))!.status).toBe("paid");
+    expect((await t.media.find(media))!.status).toBe("paid");
+  });
+
+  it("внешняя оплата выключена — всё через Kaspi MyBooks, как раньше", async () => {
+    const t = kaspiSetup();
+    const gift = await t.giftsService.purchase({ plan: "hardcover", buyerUserId: null, buyerName: "А", buyerEmail: "a@b.kz", buyerPhone: "+77010000000", recipientName: "Б", recipientEmail: null, sendAt: null, message: "", locale: "ru", buyerLocale: "ru" });
+    await t.svc.payGift(gift.token, { method: "qr" });
+    expect(t.kaspi.created).toHaveLength(1);
+    t.setEnabled(false);
+    expect(await t.svc.canPay()).toBe(false);
   });
 });
 

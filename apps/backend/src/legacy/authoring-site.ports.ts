@@ -81,7 +81,7 @@ export const legacyAuthoringSitePorts: Provider<AuthoringSitePorts> = {
       ),
 
     ensureCatalog: () => syncCatalogFromSettings(),
-    kaspiAvailable: () => c.ordering.kaspi.available(),
+    kaspiAvailable: () => c.ordering.kaspi.canPay(),
     kaspiPaymentProps: (target, defaultPhone) => kaspiPaymentProps(target, defaultPhone),
     createDesignAiPurchase: (userId, pack) => createDesignAiPurchase(userId, pack),
 
