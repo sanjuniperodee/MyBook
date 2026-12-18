@@ -6,7 +6,7 @@ import { SaudaOrderPay } from "@/modules/integrations/sauda/application/orderpay
 import { ALERT_AFTER_ATTEMPTS, retryDelayMs, SaudaOutbound } from "@/modules/integrations/sauda/application/outbound";
 import type { BridgeSettings } from "@/modules/integrations/sauda/application/ports";
 import { SaudaProvision } from "@/modules/integrations/sauda/application/provision";
-import { asciiKey, SaudaPusher } from "@/modules/integrations/sauda/application/push";
+import { asciiKey, RECEIPT_DIGEST_WAITS_MS, SaudaPusher } from "@/modules/integrations/sauda/application/push";
 import { SaudaReconcile } from "@/modules/integrations/sauda/application/reconcile";
 import { apiBase, parseSettings } from "@/modules/integrations/sauda/application/settings";
 import { signSauda } from "@/modules/integrations/sauda/domain/signature";
@@ -27,13 +27,14 @@ function world(over: Partial<BridgeSettings> = {}) {
   const writer = new MemoryWriter(records);
   const read = async () => s;
   const inbound = new SaudaInbound(api, links, log, records, writer, passthrough, read, silent, () => NOW);
-  const pusher = new SaudaPusher(api, links, records, read, silent, () => NOW);
+  const sleeps: number[] = [];
+  const pusher = new SaudaPusher(api, links, records, read, silent, () => NOW, async (ms) => void sleeps.push(ms));
   const store = new MemoryProvisions();
   const sealer = { seal: (v: string) => `sealed:${v}`, open: (v: string) => v.replace(/^sealed:/, "") };
   const provision = new SaudaProvision(api, links, store, inbound, writer, passthrough, sealer, read, silent, () => NOW);
   inbound.provisionByTag = (d) => provision.byTag(d);
   inbound.provisionByPayment = (id) => provision.byPayment(id);
-  return { s, api, links, log, records, writer, inbound, pusher, provision, store };
+  return { s, api, links, log, records, writer, inbound, pusher, provision, store, sleeps };
 }
 
 /** Подписанная доставка Sauda: заголовки как у настоящей (ts — unix-секунды). */
@@ -829,22 +830,32 @@ describe("очередь моста: отказы Sauda, которые не п�
     expect(asciiKey("курьер")).toMatch(/^h[0-9a-f]{24}$/);
   });
 
-  it("платёж с чеком после отказа Sauda (409 file.not_ready): повтор того же события — новый чек и новый ключ платежа", async () => {
+  it("платёж с чеком: пока Sauda считает хэш чека (409 file.not_ready) — ждёт и повторяет под новым ключом", async () => {
     const w = world();
     const mine = deal();
     w.records.deals.set(mine.id, mine);
     await push(w, "deal", mine.id);
-    const id = uuid();
-    w.records.payments.set(id, { id, table: "deal", dealId: mine.id, orderId: null, clientId: null, amount: 20_000, kind: "prepayment", method: "manual", payForm: "cash", paidAt: NOW, note: "", receiptId: uuid(), voided: false, externalRef: null });
-    w.records.receipts.set(id, { fileName: "чек.pdf", mime: "application/pdf", data: new Uint8Array([1]) });
-    w.api.failNextPayment = new SaudaApiError(409, "file.not_ready", "Файл ещё не готов или загрузка закрыта.");
-    const item = { entity: "payment" as const, mybooksId: id, op: "upsert" as const, eventId: uuid(), changedAt: NOW, attempts: 0 };
+    const notReady = () => new SaudaApiError(409, "file.not_ready", "Файл ещё не готов или загрузка закрыта.");
+    const payment = () => {
+      const id = uuid();
+      w.records.payments.set(id, { id, table: "deal", dealId: mine.id, orderId: null, clientId: null, amount: 20_000, kind: "prepayment", method: "manual", payForm: "cash", paidAt: NOW, note: "", receiptId: uuid(), voided: false, externalRef: null });
+      w.records.receipts.set(id, { fileName: "чек.pdf", mime: "application/pdf", data: new Uint8Array([1]) });
+      return { entity: "payment" as const, mybooksId: id, op: "upsert" as const, eventId: uuid(), changedAt: NOW, attempts: 0 };
+    };
+    const keys = () => w.api.idems.filter((k) => k.includes(":payment.create"));
+
+    w.api.paymentFailures.push(notReady(), notReady());
+    expect(await w.pusher.push(payment())).toBe("sent");
+    expect(keys()).toHaveLength(3);
+    expect(new Set(keys()).size).toBe(3);
+    expect(w.sleeps).toEqual(RECEIPT_DIGEST_WAITS_MS.slice(0, 2));
+    expect(w.api.payments.size).toBe(1);
+
+    // Хэш так и не готов — запись остаётся в очереди; повтор события загружает чек заново и создаёт платёж.
+    w.api.paymentFailures.push(...Array.from({ length: RECEIPT_DIGEST_WAITS_MS.length + 1 }, notReady));
+    const item = payment();
     await expect(w.pusher.push(item)).rejects.toThrow("Файл ещё не готов");
     expect(await w.pusher.push({ ...item, attempts: 1 })).toBe("sent");
-    const keys = w.api.idems.filter((k) => k.includes(":payment.create"));
-    expect(keys).toHaveLength(2);
-    expect(keys[0]).not.toBe(keys[1]);
-    expect(w.api.calls.filter((c) => c === "createManualPayment")).toHaveLength(2);
-    expect(w.api.payments.size).toBe(1);
+    expect(w.api.payments.size).toBe(2);
   });
 });

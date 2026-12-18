@@ -9,6 +9,8 @@ const VERSION_TRIES = 3;
 const STATUS_CACHE_MS = 5 * 60_000;
 /** Столько помним товар, который Sauda не приняла в заказ (выключен или удалён в каталоге), — потом пробуем снова. */
 const REJECTED_PRODUCT_MS = 60 * 60_000;
+/** Паузы перед повтором платежа, пока Sauda считает контрольную сумму только что загруженного чека. */
+export const RECEIPT_DIGEST_WAITS_MS = [1_000, 2_000, 4_000];
 
 type OrderLine = ReturnType<typeof orderItems>[number];
 
@@ -44,6 +46,7 @@ export class SaudaPusher {
     private readonly settings: SettingsReader,
     private readonly logger: BridgeLogger,
     private readonly now: () => Date = () => new Date(),
+    private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
   ) {}
 
   async push(item: OutboundItem): Promise<PushResult> {
@@ -401,11 +404,26 @@ export class SaudaPusher {
     let receiptFileId: string | null = null;
     const receipt = target ? await this.records.receipt(p) : null;
     if (receipt && target) receiptFileId = await this.api.uploadFile({ name: receipt.fileName, mime: receipt.mime, ownerType: target.type, ownerId: target.id }, receipt.data, ctx.idem("payment.receipt"));
-    // Ключ — с id чека: Sauda хранит и отказ 4xx (409 file.not_ready), повтор с новым чеком под прежним ключом — 422 key_reused.
-    // Дубля не будет: уже созданный платёж находится выше по внешнему id.
-    const created = await this.api.createManualPayment(paymentBody(p, ctx.s.mapping, target, receiptFileId), ctx.idem(receiptFileId ? `payment.create.${receiptFileId}` : "payment.create"));
+    const created = await this.createPayment(paymentBody(p, ctx.s.mapping, target, receiptFileId), receiptFileId, ctx);
     await this.link("payment", paymentId, created.id, ctx, created.version);
     return "sent";
+  }
+
+  /**
+   * Контрольную сумму загруженного чека Sauda считает фоном после complete; до неё платёж с чеком — 409 file.not_ready.
+   * Ждём и повторяем. Ключ — с id чека и номером попытки: отказ 4xx Sauda хранит под ключом (повтор под ним — тот же отказ,
+   * с другим телом — 422 key_reused). Дубля нет: отказ платёж не создал, а созданный раньше находится по внешнему id.
+   */
+  private async createPayment(body: object, fileId: string | null, ctx: Ctx) {
+    if (!fileId) return this.api.createManualPayment(body, ctx.idem("payment.create"));
+    for (let i = 0; ; i++) {
+      try {
+        return await this.api.createManualPayment(body, ctx.idem(`payment.create.${fileId}${i ? `.${i}` : ""}`));
+      } catch (e) {
+        if (!(SaudaApiError.is(e) && e.code === "file.not_ready") || i >= RECEIPT_DIGEST_WAITS_MS.length) throw e;
+        await this.sleep(RECEIPT_DIGEST_WAITS_MS[i]!);
+      }
+    }
   }
 
   /** Возврат MyBooks → запись возврата в Sauda к платежу той же сделки или заказа, у которого хватает невозвращённого. */

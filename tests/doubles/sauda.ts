@@ -263,16 +263,13 @@ export class FakeSauda implements SaudaApi {
     const items = [...this.payments.values()].filter((p) => (!query.paidFrom || p.paidAt >= String(query.paidFrom)) && (!query.paidTo || p.paidAt < String(query.paidTo)));
     return { items, nextCursor: null, total: items.length };
   }
-  /** Отказ Sauda на ближайшее создание платежа (например, 409 file.not_ready). */
-  failNextPayment: SaudaApiError | null = null;
+  /** Отказы Sauda на ближайшие создания платежа (например, 409 file.not_ready, пока не посчитан хэш чека). */
+  paymentFailures: SaudaApiError[] = [];
   async createManualPayment(body: object, idem?: string) {
     this.calls.push("createManualPayment");
     this.header(idem);
-    if (this.failNextPayment) {
-      const e = this.failNextPayment;
-      this.failNextPayment = null;
-      throw e;
-    }
+    const failure = this.paymentFailures.shift();
+    if (failure) throw failure;
     const b = body as { target: { type: "deal" | "order"; id: string }; amount: number; payForm: string; paidAt?: string };
     const p: SaudaPayment = { id: uuid(), version: 1, invoiceId: null, target: b.target, contactId: null, amount: b.amount, payForm: b.payForm, origin: "manual", provider: null, status: "received", refundedAmount: 0, paidAt: b.paidAt ?? iso(this.clock()) };
     this.payments.set(p.id, p);
