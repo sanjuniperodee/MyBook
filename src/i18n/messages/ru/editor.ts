@@ -365,7 +365,7 @@ export const editor = {
     ok: "Понятно",
   },
   /** Форма фото главы по оформлению (design.opener.photo) — продолжение фразы «глава начинается с фото …». */
-  openerShape: { bleed: "на всю ширину сверху", full: "на всю страницу", circle: "в круге", arch: "в арке", framed: "в паспарту", polaroid: "полароидом" },
+  openerShape: { "sun-print": "на всю ширину снизу", bleed: "на всю ширину сверху", full: "на всю страницу", circle: "в круге", arch: "в арке", framed: "в паспарту", polaroid: "полароидом" },
   /** Карточка «Начало главы» над вопросом — первым в главе. */
   chapterStart: {
     title: (chapter: string) => `Начало главы «${chapter}»`,

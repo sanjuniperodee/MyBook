@@ -9,6 +9,7 @@ import { luminance, PHOTO_COLORS, type InteriorDesign, type InteriorPalette } fr
 import { interiorSizes, photoCaptionFace, photoCaptionSize, type InteriorSizes } from "./typesetting";
 import type { Shape } from "./interior-art";
 import { n } from "./covers/svg-kit";
+import { cinemaProjectionChapter } from "./interior-art/cinema-projection-study";
 import { interiorMetrics, pageSide, textArea } from "./page-geometry";
 import type { PhotoPlace } from "./photo-place";
 
@@ -239,6 +240,8 @@ export interface OpenerPhotoPlan {
   over: Shape[];
   /** С какой доли высоты полосы набора начинается блок с номером и названием главы. */
   textTop: number;
+  /** End of the text area when the image opens below rather than above the chapter copy. */
+  textBottom?: number;
 }
 
 /** Пропорции кадра полароида на начальной полосе (ширина к высоте). */
@@ -281,11 +284,26 @@ export function openerPhotoPlan(format: BookFormat, design: InteriorDesign): Ope
   const margins = interiorMetrics[format.id];
   const areaH = textArea(format).h;
   const textTop = (bottom: number) => Math.min(0.75, (bottom + 13 - margins.marginTop) / areaH);
+  if (kind === "sun-print") {
+    const lip = H * .014;
+    const y = H * .53;
+    // The bottom image is a full-bleed plate with one continuous clean paper edge, not a floating print.
+    // All render paths, including print crop preparation and title fitting, share this physical geometry.
+    return { img: { x: -3, y, w: W + 6, h: H - y + 3 }, card: null,
+      under: [{ kind: "rect", x: -3, y: y - lip, w: W + 6, h: lip + 1, fill: "#FFFDF5" }],
+      over: [], textTop: .012, textBottom: (y - lip - 7 - margins.marginTop) / areaH };
+  }
   if (kind === "bleed") {
     const h = H * 0.52;
     return { img: { x: -3, y: -3, w: W + 6, h: h + 3 }, card: null, under: [], over: [], textTop: textTop(h) };
   }
   const P = design.opener.fill ?? design.palette;
+  if (kind === "full" && design.opener.filmProjection) {
+    const w = W*.550, h=w*(H+6)/(W+6);
+    const img={x:W*.896-w,y:H*.407,w,h};
+    const stage=cinemaProjectionChapter(img,W,H,pageSide(format));
+    return {img,card:null,...stage,textTop:.052};
+  }
   if (kind === "full") {
     // Снимок на всю полосу, название — светлым по затемнению снизу.
     return { img: { x: -3, y: -3, w: W + 6, h: H + 6 }, card: null, shade: { from: 0.34, color: PHOTO_COLORS.shade, opacity: 0.82 }, under: [], over: [], textTop: 0.6 };

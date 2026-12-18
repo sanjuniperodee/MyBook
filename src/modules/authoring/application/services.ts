@@ -2,6 +2,7 @@ import type { Clock, UnitOfWork } from "@/shared/application";
 import { bookEntitlements, kindAllowed } from "@/shared/domain/entitlements";
 import type { Locale } from "@/i18n/config";
 import { CHAPTER_EPIGRAPH_MAX, CHAPTER_TITLE_MAX, hasOutline, MAX_CHAPTERS, progressChanged, SECTION_PROMPT_MAX, SECTION_TITLE_MAX } from "@/lib/content/kinds";
+import type { DesignEdition } from "@/lib/book/covers/openletter-rollout";
 import { LAYOUT_REV_2, type ChapterSide } from "@/lib/book/layout";
 import {
   AuthoringError,
@@ -105,11 +106,14 @@ export class BooksService {
     viewer: BookViewer,
     patch: BookSettings & { language?: Locale; openersLeft?: boolean; chapterSide?: ChapterSide; coverPhotoId?: string | null; backPhotoId?: string | null; coverPhotoExtra?: string[]; backPhotoExtra?: string[]; photoFrames?: unknown; tocLines?: unknown; interiorStyle?: unknown; coverDesign?: unknown; coverBack?: unknown },
     photos: PhotoRepository,
+    edition?: DesignEdition,
   ) {
     return this.uow.run(async () => {
       // Блокировка: save пишет снимок книги целиком (и статус) — заказ, оформленный посреди правки, не откатится в черновик.
       const book = await loadBook(this.books, bookId, viewer, { editable: true, lock: true });
       const { language, openersLeft, chapterSide, coverPhotoId, backPhotoId, coverPhotoExtra, backPhotoExtra, photoFrames, tocLines, interiorStyle, coverDesign, coverBack, ...settings } = patch;
+      // Validate under the row lock, before layout upgrades or any photo/text operations.
+      book.assertDesignEdition({ ...settings, interiorStyle, coverDesign, coverBack }, edition);
       // Смена оформления на книге с прежними правилами раскладки фото — сначала перевод на правила 2 (выпуск 2), по
       // книге как она есть в базе, до остальных правок этого запроса.
       if (this.layout?.onTouch && settings.interior !== undefined && settings.interior !== book.interior && book.layoutRev !== LAYOUT_REV_2) await this.layout.upgrade(book.id);
@@ -153,7 +157,7 @@ export class BooksService {
         // Своя книга: глава с названием по умолчанию («Начало») переводится, свои названия глав остаются.
         if (hasOutline(book.theme) && from.firstChapterTitle && to.firstChapterTitle) await this.chapters.retitle(book.id, from.firstChapterTitle, to.firstChapterTitle);
       }
-      book.applySettings(settings);
+      book.applySettings(settings, edition);
       await this.books.save(book);
       return book;
     });

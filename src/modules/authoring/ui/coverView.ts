@@ -9,7 +9,7 @@ import {
   type CoverTemplate,
   type CoverView,
 } from "@mybook/contracts";
-import { isLocale } from "@/i18n/config";
+import { isLocale, type Locale } from "@/i18n/config";
 import { coverName } from "@/i18n/labels";
 import { messagesFor } from "@/i18n/messages";
 import { BACK_PHOTO_SLOTS, backContent, backLayouts, designBack, type BackLayout } from "@/lib/book/cover-back";
@@ -39,6 +39,7 @@ import {
 import { coverBackImagePath, coverBackVersion, coverImageVersion } from "@/lib/book/cover-image-version";
 import { coverNames } from "@/lib/book/cover-names";
 import { coverMoods, coverPhotoIds, coverPhotoSlots, getCoverTemplate, PICKER_SHOWN, pickerCovers, type CoverTemplate as Template } from "@/lib/book/covers";
+import { type DesignEdition, OPEN_LETTER_COVER } from "@/lib/book/covers/openletter-rollout";
 import { coverMeta } from "@/lib/book/covers/meta";
 import { fontCategories, fontFaces, fontKeys, fontWeights } from "@/lib/book/fonts";
 import { coverSpreadGeometry, getFormat } from "@/lib/book/formats";
@@ -125,7 +126,7 @@ const toLayerDto = (l: DomainCoverLayer): z.output<typeof CoverLayer> => l as un
 const toDesignDto = (d: CoverDesign | null) => (d ? { v: d.v, background: d.background, layers: d.layers.map(toLayerDto) } : null);
 const toBackDto = (b: CoverBack | null) => (b ? { v: b.v, background: b.background, ...(b.layers ? { layers: b.layers.map(toLayerDto) } : {}) } : null);
 
-const toTemplate = (t: Template, format: string, locale: "ru" | "kk"): z.output<typeof CoverTemplate> => ({
+const toTemplate = (t: Template, format: string, locale: Locale): z.output<typeof CoverTemplate> => ({
   id: t.id,
   name: coverName(t.id, locale),
   mood: t.mood,
@@ -470,14 +471,21 @@ export function buildCoverDesignerCatalog(book: BookRow, locale: "ru" | "kk"): z
 }
 
 /** Полное представление экрана обложки и конструктора — общее для mybook-api и бэкенда на Nest (ADR 0014). */
-export function buildCoverView(book: BookRow, viewer: BookViewer, rawLocale: string): z.output<typeof CoverView> {
+export function buildCoverView(book: BookRow, viewer: BookViewer, rawLocale: string, edition?: DesignEdition): z.output<typeof CoverView> {
   const locale: "ru" | "kk" = rawLocale === "kk" ? "kk" : "ru";
   const m = messagesFor(locale);
   const moods = m.catalog.moods;
   const t = m.books.cover;
   const tb = t.back;
   const cover = toCoverDto(book, viewer);
-  const templates = pickerCovers().filter((x) => !x.hidden).map((x) => toTemplate(x, book.format, locale));
+  const catalogLocale = isLocale(rawLocale) ? rawLocale : locale;
+  const choices = pickerCovers(edition).filter((x) => !x.hidden);
+  // A rollout pause hides discovery, not the selected design saved during a prior compatible pilot.
+  if (book.coverTemplate === OPEN_LETTER_COVER && !choices.some((x) => x.id === OPEN_LETTER_COVER)) {
+    const selected = getCoverTemplate(OPEN_LETTER_COVER);
+    if (!selected.custom) choices.unshift(selected);
+  }
+  const templates = choices.map((x) => toTemplate(x, book.format, x.id === OPEN_LETTER_COVER && !x.custom ? catalogLocale : locale));
   const slots = coverPhotoSlots(getCoverTemplate(book.coverTemplate));
   const kind = cover.kind;
   const names = cover.namesOnCover.trim() || cover.autoNames;

@@ -1,6 +1,8 @@
 import { AggregateRoot } from "@/shared/domain";
 import type { Locale } from "@/i18n/config";
 import { isKnownCover } from "@/lib/book/covers";
+import { customCover } from "@/lib/book/cover-registry";
+import { canChooseOpenLetter, canTransitionOpenLetter, OPEN_LETTER_COVER, OPEN_LETTER_INTERIOR, type DesignEdition } from "@/lib/book/covers/openletter-rollout";
 import { formats } from "@/lib/book/formats";
 import { DEFAULT_INTERIOR, isInteriorId, parseInteriorStyle } from "@/lib/book/interiors";
 import { coverDesignPhotoIds, dropCoverPhoto, parseCoverBack, parseCoverDesign } from "@/lib/book/cover-design";
@@ -318,9 +320,28 @@ export class Book extends AggregateRoot<BookProps> {
     if (!this.isEditable) throw new AuthoringError("bookLocked");
   }
 
+  /** Existing unknown-client edits cannot silently replace either side of a gated design transition. */
+  assertDesignEdition(
+    s: Pick<BookSettings, "coverTemplate" | "interior"> & { coverDesign?: unknown; coverBack?: unknown; interiorStyle?: unknown },
+    edition?: DesignEdition,
+  ) {
+    if (!customCover(OPEN_LETTER_COVER)) {
+      const hasNewCover = this.props.coverTemplate === OPEN_LETTER_COVER;
+      if (!canTransitionOpenLetter(this.props.coverTemplate, s.coverTemplate, OPEN_LETTER_COVER, edition) ||
+          (hasNewCover && !canChooseOpenLetter(edition) && (s.coverDesign !== undefined || s.coverBack !== undefined))) {
+        throw new AuthoringError("unknownCover");
+      }
+    }
+    if (!canTransitionOpenLetter(this.props.interior, s.interior, OPEN_LETTER_INTERIOR, edition) ||
+        (this.props.interior === OPEN_LETTER_INTERIOR && s.interiorStyle !== undefined && !canChooseOpenLetter(edition))) {
+      throw new AuthoringError("unknownInterior");
+    }
+  }
+
   /** Настройки из редактора: каталоги обложек, оформлений, форматов и поводов проверяются здесь. */
-  applySettings(s: BookSettings) {
+  applySettings(s: BookSettings, edition?: DesignEdition) {
     this.assertEditable();
+    this.assertDesignEdition(s, edition);
     if (s.coverTemplate !== undefined && !isKnownCover(s.coverTemplate)) throw new AuthoringError("unknownCover");
     if (s.interior !== undefined && !isInteriorId(s.interior)) throw new AuthoringError("unknownInterior");
     if (s.backLayout !== undefined && !isBackLayout(s.backLayout)) throw new AuthoringError("unknownBackLayout");

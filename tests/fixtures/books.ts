@@ -59,6 +59,7 @@ const COVERS: Record<InteriorId, { cover: string; back: BackLayout }> = {
   album: { cover: "collage", back: "polaroids" },
   sea: { cover: "surf", back: "fullPhoto" },
   airmail: { cover: "stamp", back: "letter" },
+  "airmail-openletter": { cover: "openletter", back: "letter" },
   vintage: { cover: "medallion", back: "photo" },
   confetti: { cover: "party", back: "polaroids" },
   modern: { cover: "noir", back: "quote" },

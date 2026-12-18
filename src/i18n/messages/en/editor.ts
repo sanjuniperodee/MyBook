@@ -365,7 +365,7 @@ export const editor: typeof ru = {
     ok: "Got it",
   },
   /** Форма фото главы по оформлению (design.opener.photo) — продолжение фразы «глава начинается с фото …». */
-  openerShape: { bleed: "full width at the top", full: "full page", circle: "in a circle", arch: "in an arch", framed: "in a mount", polaroid: "as a polaroid" },
+  openerShape: { "sun-print": "full width at the bottom", bleed: "full width at the top", full: "full page", circle: "in a circle", arch: "in an arch", framed: "in a mount", polaroid: "as a polaroid" },
   /** Карточка «Начало главы» над вопросом — первым в главе. */
   chapterStart: {
     title: (chapter: string) => `Start of the chapter “${chapter}”`,

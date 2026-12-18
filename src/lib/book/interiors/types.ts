@@ -14,6 +14,7 @@ export type InteriorId =
   | "deco"
   | "editorial"
   | "airmail"
+  | "airmail-openletter"
   | "watercolor"
   | "shanyrak"
   | "mountains"
@@ -49,7 +50,7 @@ export const interiorMoods: InteriorMood[] = ["classic", "romance", "tender", "b
 export type GlyphId = "diamond" | "heart" | "sparkle" | "ram" | "sprig" | "fan" | "dot" | "bar" | "shanyrak" | "peak" | "wave" | "hedera" | "scribble" | "confetti";
 
 /** Рисунок на начальной полосе главы. */
-export type OpenerArt = "stars" | "oyu" | "herbarium" | "sunburst" | "watercolor" | "shanyrak" | "mountains" | "waves" | "tape" | "confetti";
+export type OpenerArt = "openletter" | "sunrise-quiet-sky" | "deco-foyer-impression" | "mountainLightStudy" | "breaker-study" | "oyu-blockprint" | "herbarium-opal" | "stars" | "oyu" | "herbarium" | "sunburst" | "watercolor" | "shanyrak" | "mountains" | "waves" | "tape" | "confetti";
 
 /** Рамка «парадных» полос: титул, посвящение, начала глав, финал. */
 export type FrameKind = "none" | "double" | "deco" | "corners" | "airmail" | "vintage";
@@ -154,6 +155,8 @@ export interface InteriorDesign {
   palette: InteriorPalette;
   ornament: GlyphId;
   opener: {
+    /** Светлый титр перед нижней проекцией; кадр наследует пропорции оригинального «Кадра». */
+    filmProjection?: boolean;
     align: "center" | "left";
     /** Номер главы: подписью «Глава 1», цифрой «1», с нулём «01», римской «I» или без номера. */
     number: "label" | "digits" | "padded" | "roman" | "none";
@@ -166,6 +169,8 @@ export interface InteriorDesign {
     /** Где начинается блок с названием: доля высоты полосы набора. */
     top: number;
     art?: OpenerArt;
+    /** Private material proof: the painted upper band, including bleed in normalized page units. */
+    materialBand?: { a5: string; square: string; bleedX: number; bleedY: number; endY: number };
     /** Цветная начальная полоса: фон под обрез и цвета текста на нём. */
     fill?: InteriorPalette & { paper: string };
     /**
@@ -173,7 +178,9 @@ export interface InteriorDesign {
      * на скотче; full — во всю полосу, название светлым по затемнению; arch — в арочном окне; circle — в круге;
      * framed — в белом паспарту с тенью. Глава без фото открывается обычной полосой.
      */
-    photo?: "bleed" | "polaroid" | "full" | "arch" | "circle" | "framed";
+    photo?: "bleed" | "polaroid" | "full" | "arch" | "circle" | "framed" | "sun-print";
+    /** Встроенная иллюстрация внизу главы без снимка автора. Только локальный отпечаток и доля высоты страницы. */
+    plate?: { href: `data:image/jpeg;base64,${string}`; top: number; mode?: "scene" };
     /** Виньетка под названием главы (по умолчанию есть). */
     vignette?: boolean;
   };

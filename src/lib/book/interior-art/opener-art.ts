@@ -1,4 +1,9 @@
 /** Рисунки на начальных полосах глав — в миллиметрах; отрицательные координаты и выход за формат — вылеты. */
+import { quietSkyChapter } from "../studies/sunrise-quiet-sky";
+import { oyuBlockPrint } from "../studies/oyu-inlay-art";
+import { decoFoyerOpener } from "../studies/deco-foyer-art";
+import { sunsetMountainLight } from "./mountain-light-study";
+import { breakerImprint } from "./breaker-study";
 import { n, rng } from "../covers/svg-kit";
 import type { InteriorPalette, OpenerArt } from "../interiors";
 import { RAM, SPARKLE } from "../motifs";
@@ -19,12 +24,22 @@ export interface ArtContext {
 
 export function openerArtShapes(art: OpenerArt, ctx: ArtContext): Shape[] {
   switch (art) {
+    case "sunrise-quiet-sky":
+      return quietSkyChapter(ctx);
+    case "openletter":
+      return []; // Preview runs the photographic-plate treatment separately.
     case "stars":
       return starsArt(ctx);
+    case "oyu-blockprint":
+      return oyuBlockPrint(ctx);
     case "oyu":
       return oyuArt(ctx);
+    case "herbarium-opal":
+      return []; // The luminance proof uses a different, opt-in editorial image layer.
     case "herbarium":
       return herbariumArt(ctx);
+    case "deco-foyer-impression":
+      return decoFoyerOpener(ctx);
     case "sunburst":
       return sunburstArt(ctx);
     case "watercolor":
@@ -33,6 +48,10 @@ export function openerArtShapes(art: OpenerArt, ctx: ArtContext): Shape[] {
       return shanyrakMotif(ctx.w / 2, ctx.flowTop - 36 * ctx.k, 19 * ctx.k, { ring: ctx.palette.ornament, cross: ctx.palette.accent }, 0.7, 36);
     case "mountains":
       return mountainsArt(ctx);
+    case "mountainLightStudy":
+      return sunsetMountainLight({ x:0,y:0,w:ctx.w,h:ctx.h }, "interior", ctx.seed);
+    case "breaker-study":
+      return breakerImprint(ctx.w, ctx.h, ctx.palette.accent);
     case "waves":
       return wavesArt(ctx);
     case "tape":

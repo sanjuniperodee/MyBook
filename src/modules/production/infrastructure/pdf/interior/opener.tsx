@@ -1,11 +1,16 @@
 import "server-only";
 /* eslint-disable jsx-a11y/alt-text -- react-pdf Image не поддерживает alt */
 import { Image, Page, Text, View } from "@react-pdf/renderer";
+import { SUNRISE_WASH } from "@/lib/book/studies/sunrise-light-wash";
 import { mm } from "@/lib/book/formats";
 import type { PhotoItem } from "@/lib/book/layout";
 import { chapterMark, PHOTO_COLORS, type InteriorPalette } from "@/lib/book/interiors";
 import { frameShapes, openerArtShapes, openerEmblemShapes } from "@/lib/book/interior-art";
+import { opalPlate } from "@/lib/book/design-proofs/opal-herbarium";
+import { openerPlate } from "@/lib/book/opener-plate";
+import { openLetterComposition, openLetterOpener } from "@/lib/book/interior-art/openletter";
 import { openerFit } from "@/lib/book/opener-fit";
+import { openerMaterialBand } from "@/lib/book/opener-material-band";
 import { openerPhotoPlan, openerTextColors, type OpenerPhotoPlan } from "@/lib/book/photo-pages";
 import { OPENER, VIGNETTE_RULE } from "@/lib/book/typesetting";
 import { CHAPTER_HEAD, chapterHeadSizes } from "@/lib/book/chapter-head";
@@ -71,22 +76,37 @@ function ChapterMark({ kit, colors, number, numeralSize = kit.sizes.numeral }: {
  * открывается своим снимком, — фото сверху, название ниже. Заодно сообщает, на какой полосе встала глава.
  */
 export function Opener({ kit, chapterKey, number, title, epigraph, photo }: { kit: PdfKit; chapterKey: string; number: number | null; title: string; epigraph?: string; photo?: PhotoItem }) {
-  const { design, format, box, sizes: S, options, openerAt, italicBody } = kit;
-  const { fill, align, art } = design.opener;
+  const { design: original, format, box, sizes: S, options, openerAt, italicBody } = kit;
   const image = photo ? options.images.get(photo.id) : undefined;
-  const shot = image ? openerPhotoPlan(format, design) : null;
+  const shot = image ? openerPhotoPlan(format, original) : null;
+  const letterPlate = openLetterOpener(original.opener.art, box.w, box.h, !!photo, title, epigraph);
+  const design = letterPlate ? openLetterComposition(original) : original;
+  const { fill, align, art } = design.opener;
+  const headingKit = letterPlate ? { ...kit, design } : kit;
+  const velvetPlate = openerPlate(format, design, !!shot);
   // Название на снимке — светлым, что бы ни стояло в заливке главы (openerTextColors).
   const colors = openerTextColors(design, shot);
+  const plate = letterPlate ?? opalPlate(art, box.w, openerAt.top, !!shot);
   const artShapes = [
     ...(art ? openerArtShapes(art, { w: box.w, h: box.h, flowTop: openerAt.top, k: openerAt.k, palette: colors, seed: number ?? 0 }) : []),
     ...(shot ? [] : openerEmblemShapes(design.emblem, { w: box.w, h: box.h, flowTop: openerAt.top, k: openerAt.k, palette: colors })),
   ];
   // Длинное название и эпиграф своей книги не должны выталкивать начальную полосу на вторую (то же правило — в HTML).
   const fit = openerFit(format, design, { title, epigraph, number, photo: !!shot });
+  const material = openerMaterialBand(design.opener.materialBand, format, !!shot);
   return (
     <Page {...pageMark("opener", chapterKey)} size={kit.pageSize} style={{ ...kit.pagePadding, backgroundColor: fill?.paper ?? kit.paper }}>
+      {art === "sunrise-quiet-sky" && !shot ? <Image fixed src={SUNRISE_WASH} style={{
+        position:"absolute",left:0,top:0,width:mm(box.w+2*box.bleed),height:mm(box.h+2*box.bleed),
+      }} /> : null}
+      {material ? <Image fixed src={material.src} style={{ position: "absolute", left: mm(kit.bleed + material.x), top: mm(kit.bleed + material.y), width: mm(material.w), height: mm(material.h) }} /> : null}
       <PdfPageLayer shapes={[...artShapes, ...frameShapes(design.frame, box, colors)]} box={box} />
+      {velvetPlate ? <Image fixed src={velvetPlate.url} style={{
+        position:"absolute", top:mm(velvetPlate.box.y+box.bleed), left:mm(velvetPlate.box.x+box.bleed),
+        width:mm(velvetPlate.box.w), height:mm(velvetPlate.box.h), objectFit:"cover",
+      }} /> : null}
       {shot && image ? <OpenerPhoto kit={kit} shot={shot} image={image.data} /> : null}
+      {plate ? <Image fixed src={plate.href} style={{ position: "absolute", left: mm(kit.bleed + plate.rect.x), top: mm(kit.bleed + plate.rect.y), width: mm(plate.rect.w), height: mm(plate.rect.h), objectFit: "contain" }} /> : null}
       <Text
         style={{ position: "absolute", top: 0, left: 0, fontSize: 1, color: fill?.paper ?? kit.paper }}
         render={({ pageNumber }) => {
@@ -95,7 +115,7 @@ export function Opener({ kit, chapterKey, number, title, epigraph, photo }: { ki
         }}
       />
       <Placed top={shot?.textTop ?? design.opener.top} align={align}>
-        <ChapterMark kit={kit} colors={colors} number={number} />
+        <ChapterMark kit={headingKit} colors={colors} number={number} />
         <Text hyphenationCallback={noHyphens} style={{ ...textFace(design.display, fit.titleSize), lineHeight: OPENER.title.lineHeight, textAlign: align, color: colors.ink, maxWidth: OPENER.title.maxWidth }}>{title}</Text>
         {design.opener.vignette === false ? <View style={{ height: S.vignetteGap }} /> : <Vignette kit={kit} rule={VIGNETTE_RULE.opener} colors={colors} align={align} />}
         {epigraph ? (

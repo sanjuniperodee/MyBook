@@ -8,10 +8,11 @@ import { herbarium } from "./herbarium";
 import { leather } from "./leather";
 import { lemons } from "./lemons";
 import { letter } from "./letter";
+import { openLetterCover } from "./openletter";
 import { mountains } from "./mountains";
 import { oyu } from "./oyu";
 import { sunrise } from "./sunrise";
 import { tulips } from "./tulips";
 import type { CoverTemplate } from "../types";
 
-export const collectionTemplates: CoverTemplate[] = [oyu, constellation, sunrise, herbarium, tulips, deco, leather, letter, lemons, mountains];
+export const collectionTemplates: CoverTemplate[] = [oyu, constellation, sunrise, herbarium, tulips, deco, leather, letter, openLetterCover, lemons, mountains];

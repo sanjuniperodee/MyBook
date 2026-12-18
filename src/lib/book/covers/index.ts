@@ -10,6 +10,7 @@ import { clientPhotoOrder, clientPhotoTemplates } from "./client-photo";
 import { collectionTemplates } from "./collection";
 import { photoCollection } from "./photo";
 import { withoutLines } from "./lines";
+import { canChooseOpenLetter, OPEN_LETTER_COVER, type DesignEdition } from "./openletter-rollout";
 import { grainFilter, linenFilter, n, type ArtContext } from "./svg-kit";
 import type { CoverTemplate } from "./types";
 
@@ -42,9 +43,13 @@ export const coverTemplates: CoverTemplate[] = [
 ].map((id) => byId[id]);
 
 /** Что видит клиент в выборе: опубликованные шаблоны из CRM, затем встроенные. */
-export function pickerCovers(): CoverTemplate[] {
+export function pickerCovers(edition?: DesignEdition): CoverTemplate[] {
   const custom = activeCustomCovers();
-  return custom.length ? [...custom, ...coverTemplates] : coverTemplates;
+  const base = custom.length ? [...custom, ...coverTemplates] : coverTemplates;
+  // A pre-existing CRM id keeps its old artwork and label and is never replaced by a new built-in.
+  return canChooseOpenLetter(edition) && !customCover(OPEN_LETTER_COVER)
+    ? base.flatMap((t) => t.id === "letter" && !t.custom ? [t, byId[OPEN_LETTER_COVER]] : [t])
+    : base;
 }
 
 /** Сколько фото клиента нужно обложке: 0 — обложка без фото клиента. */
@@ -64,7 +69,7 @@ export const PICKER_SHOWN = 12;
 
 /** Шаблон по id; lines = false — без декоративных линий (books.cover_lines): тот же объект на каждый вызов. */
 export function getCoverTemplate(id: string, lines = true): CoverTemplate {
-  const template = byId[id] ?? customCover(id) ?? linen;
+  const template = (id === OPEN_LETTER_COVER ? customCover(id) : undefined) ?? byId[id] ?? customCover(id) ?? linen;
   return lines ? template : withoutLines(template);
 }
 
@@ -75,7 +80,8 @@ export function isKnownCover(id: string): boolean {
 
 /** Название обложки на языке страницы: встроенные — из словаря, из CRM — своё. */
 export function coverLabel(template: CoverTemplate, names: Record<string, string>, locale: string): string {
-  return names[template.id] ?? template.name?.[locale as "ru" | "kk"] ?? template.name?.ru ?? template.id;
+  const own = template.name?.[locale as "ru" | "kk"] ?? template.name?.ru;
+  return (template.custom && template.id === OPEN_LETTER_COVER ? own : undefined) ?? names[template.id] ?? own ?? template.id;
 }
 
 /**

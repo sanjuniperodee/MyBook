@@ -365,7 +365,7 @@ export const editor: typeof ru = {
     ok: "Tushunarli",
   },
   /** Форма фото главы по оформлению (design.opener.photo) — продолжение фразы «глава начинается с фото …». */
-  openerShape: { bleed: "tepada butun kenglikda", full: "butun sahifada", circle: "doira ichida", arch: "yoy ichida", framed: "passpartuda", polaroid: "polaroid ko‘rinishida" },
+  openerShape: { "sun-print": "pastda butun kenglikda", bleed: "tepada butun kenglikda", full: "butun sahifada", circle: "doira ichida", arch: "yoy ichida", framed: "passpartuda", polaroid: "polaroid ko‘rinishida" },
   /** Карточка «Начало главы» над вопросом — первым в главе. */
   chapterStart: {
     title: (chapter: string) => `«${chapter}» bobining boshlanishi`,

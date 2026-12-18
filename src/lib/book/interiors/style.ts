@@ -113,7 +113,8 @@ export const LIMITS = {
 
 const ALIGNS: TextAlign[] = ["justify", "left", "center", "right"];
 const GLYPHS: GlyphId[] = ["diamond", "heart", "sparkle", "ram", "sprig", "fan", "dot", "bar", "shanyrak", "peak", "wave", "hedera", "scribble", "confetti"];
-const ARTS: OpenerArt[] = ["stars", "oyu", "herbarium", "sunburst", "watercolor", "shanyrak", "mountains", "waves", "tape", "confetti"];
+// The editable art keys are deliberately narrower than the renderer: edition-specific artwork is not a studio choice.
+const ARTS = ["stars", "oyu", "herbarium", "sunburst", "watercolor", "shanyrak", "mountains", "waves", "tape", "confetti"] as const satisfies readonly OpenerArt[];
 const FRAMES: FrameKind[] = ["none", "double", "deco", "corners", "airmail", "vintage"];
 const DIVIDERS: DividerKind[] = ["stars", "glyph", "rule", "asterism", "space"];
 const NUMBERS: InteriorDesign["opener"]["number"][] = ["label", "digits", "padded", "roman", "none"];

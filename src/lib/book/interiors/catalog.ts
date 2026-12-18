@@ -1,5 +1,8 @@
 /** Каталог оформлений: порядок в выборе, поиск по id, пары к обложкам. */
 import { airmail } from "./collection/airmail";
+import { airmailOpenletter } from "./collection/airmail-openletter";
+import { canChooseOpenLetter, OPEN_LETTER_INTERIOR, type DesignEdition } from "../covers/openletter-rollout";
+import { customCover } from "../cover-registry";
 import { airy } from "./collection/airy";
 import { album } from "./collection/album";
 import { amour } from "./collection/amour";
@@ -45,6 +48,7 @@ export const byId: Record<InteriorId, InteriorDesign> = {
   deco,
   editorial,
   airmail,
+  "airmail-openletter": airmailOpenletter,
   watercolor,
   shanyrak,
   mountains,
@@ -84,6 +88,13 @@ export const interiorDesigns: InteriorDesign[] = (
   ] as const
 ).map((id) => byId[id]);
 
+/** Temporary rollout override for the synchronized web/mobile readers; default order stays byte-for-byte unchanged. */
+export function pickerInteriorDesigns(edition?: DesignEdition): InteriorDesign[] {
+  return canChooseOpenLetter(edition)
+    ? interiorDesigns.flatMap((d) => d.id === "airmail" ? [d, byId[OPEN_LETTER_INTERIOR]] : [d])
+    : interiorDesigns;
+}
+
 export const DEFAULT_INTERIOR: InteriorId = "classic";
 
 export function isInteriorId(id: string): id is InteriorId {
@@ -95,8 +106,9 @@ export function getInteriorDesign(id: string): InteriorDesign {
 }
 
 /** Дизайны в пару к обложке — для подсказки «к вашей обложке». */
-export function interiorsForCover(coverId: string): InteriorDesign[] {
-  return interiorDesigns.filter((d) => d.pairsWith.includes(coverId));
+export function interiorsForCover(coverId: string, edition?: DesignEdition): InteriorDesign[] {
+  if (coverId === "openletter" && customCover(coverId)) return [];
+  return pickerInteriorDesigns(edition).filter((d) => d.pairsWith.includes(coverId));
 }
 
 /**
@@ -114,6 +126,7 @@ const LEGACY_DIRECTIONS: Partial<Record<InteriorId, StyleDirection>> = {
   deco: "luxury",
   editorial: "editorial",
   airmail: "scrapbook",
+  "airmail-openletter": "romantic",
   watercolor: "art",
   shanyrak: "vintage",
   mountains: "art",

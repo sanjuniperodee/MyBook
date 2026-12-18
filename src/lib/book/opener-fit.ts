@@ -2,6 +2,7 @@ import { MM_TO_PT, type BookFormat } from "./formats";
 import type { InteriorDesign } from "./interiors";
 import { interiorSizes, OPENER } from "./typesetting";
 import { interiorMetrics, textArea } from "./page-geometry";
+import { openerPlate } from "./opener-plate";
 import { openerPhotoPlan } from "./photo-pages";
 import { fitWordSize } from "./word-fit";
 
@@ -42,10 +43,11 @@ export function openerFit(format: BookFormat, design: InteriorDesign, text: { ti
   const { align, number: markKind } = design.opener;
   const area = textArea(format);
   const width = area.w * MM_TO_PT;
-  const top = (text.photo ? openerPhotoPlan(format, design)?.textTop : undefined) ?? design.opener.top;
+  const shot = text.photo ? openerPhotoPlan(format, design) : null;
+  const top = shot?.textTop ?? design.opener.top;
 
   const face = design.display;
-  const em = TITLE_EM + (face.upper ? 0.12 + (face.tracking ?? 0) : (face.tracking ?? 0));
+  const em = (design.opener.filmProjection ? .46 : TITLE_EM) + (face.upper ? 0.12 + (face.tracking ?? 0) : (face.tracking ?? 0));
   const titleWidth = width * 0.9;
   const epigraphWidth = width * (align === "left" ? 0.85 : 0.78);
   const epigraphLine = S.epigraph * OPENER.epigraph.lineHeight;
@@ -54,8 +56,15 @@ export function openerFit(format: BookFormat, design: InteriorDesign, text: { ti
 
   // Свободная высота: либо по оценке полосы, либо как у самой длинной главы банков (она помещается во всех оформлениях).
   const mark = !text.number ? 0 : markKind === "label" ? S.kicker * 1.4 + S.kickerGap : S.numeral * OPENER.numeral.lineHeight * (1 + OPENER.numeral.after);
-  const byPage = area.h * MM_TO_PT * (1 - top) * SAFETY - mark - S.vignetteGap * 2;
-  const room = Math.max(byPage, titleHeight(BANK_OPENER.title, S.openerTitle) + epigraphHeight(BANK_OPENER.epigraph));
+  const plate = openerPlate(format, design, text.photo);
+  const byPage = area.h * MM_TO_PT * ((shot?.textBottom ?? plate?.textBottom ?? 1) - top) * SAFETY - mark - S.vignetteGap * 2;
+  // Unlike a normal opener, the projection starts below the title; do not lay long text across it.
+  const strip = design.opener.filmProjection && shot
+    ? (shot.img.y - 14 - interiorMetrics[format.id].marginTop - top*area.h)*MM_TO_PT*SAFETY-mark-S.vignetteGap
+    : undefined;
+  const room = strip !== undefined
+    ? Math.max(35, strip)
+    : shot?.textBottom !== undefined || plate !== null ? byPage : Math.max(byPage, titleHeight(BANK_OPENER.title, S.openerTitle) + epigraphHeight(BANK_OPENER.epigraph));
 
   const epigraph = text.epigraph?.length ?? 0;
   // Самое длинное слово названия должно встать в строку целиком (иначе HTML рвёт его по буквам, PDF — обрезает).

@@ -12,9 +12,13 @@ import { bookMessagesFor } from "@/i18n/messages/partial";
 import { endPageText } from "@/lib/book/end-page";
 import { chapterMark, PHOTO_COLORS, type InteriorPalette } from "@/lib/book/interiors";
 import { openerArtShapes, openerEmblemShapes, titleEmblemShapes } from "@/lib/book/interior-art";
+import { opalPlate } from "@/lib/book/design-proofs/opal-herbarium";
+import { openLetterComposition, openLetterOpener } from "@/lib/book/interior-art/openletter";
 import { openerFlow, textArea, pageSide } from "@/lib/book/page-geometry";
 import { dedicationFit } from "@/lib/book/dedication-fit";
+import { openerPlate } from "@/lib/book/opener-plate";
 import { openerFit } from "@/lib/book/opener-fit";
+import { openerMaterialBand } from "@/lib/book/opener-material-band";
 import { CHAPTER_HEAD, chapterHeadSizes } from "@/lib/book/chapter-head";
 import { MM_TO_PT, print } from "@/lib/book/formats";
 import { fitWordSize } from "@/lib/book/word-fit";
@@ -25,6 +29,7 @@ import { cssFont, pdfLineCss, pdfLineTranslate } from "@/lib/book/fonts";
 import { cn } from "@/lib/class-names";
 import { hexAlpha } from "@/lib/color";
 import { titleLineText } from "@/lib/book/title-line";
+import { SUNRISE_WASH } from "@/lib/book/studies/sunrise-light-wash";
 import { PageLayer, pageFrame, Vignette } from "./graphics";
 import { ChapterTail, Divider, EntryBody, QuestionHeading, type SampleEntry } from "./entry";
 import { gapAbove } from "./entry-gap";
@@ -132,31 +137,51 @@ export function ChapterHead({ kit, number, title, epigraph, style }: { kit: Page
  * в оформлениях, где глава открывается фото (без url — пейзаж-заглушка для примеров).
  */
 export function OpenerPage({ kit, number, title, epigraph, photo, className, style }: PageProps & { number: number | null; title: string; epigraph?: string; photo?: { url?: string; crop?: PhotoCrop } }) {
-  const { design, format, sizes: S, u } = kit;
+  const { design: original, format, sizes: S, u } = kit;
+  const shot = photo ? openerPhotoPlan(format, original) : null;
+  const letterPlate = openLetterOpener(original.opener.art, format.widthMm, format.heightMm, !!photo, title, epigraph);
+  const design = letterPlate ? openLetterComposition(original) : original;
   const { fill, align, art } = design.opener;
   const flow = openerFlow(format, design);
-  const shot = photo ? openerPhotoPlan(format, design) : null;
+  const dawn = art === "sunrise-quiet-sky" && !shot;
+  const velvetPlate = openerPlate(format, design, !!shot);
+  const headingKit = letterPlate ? { ...kit, design } : kit;
   // Название на снимке — светлым, что бы ни стояло в заливке главы (как в PDF).
   const colors = openerTextColors(design, shot);
   const fit = openerFit(format, design, { title, epigraph, number, photo: !!shot });
+  const material = openerMaterialBand(design.opener.materialBand, format, !!shot);
+  const plate = letterPlate ?? opalPlate(art, format.widthMm, flow.top, !!shot);
   const shapes = [
     ...(art ? openerArtShapes(art, { w: format.widthMm, h: format.heightMm, flowTop: flow.top, k: flow.k, palette: colors, seed: number ?? 0 }) : []),
     ...(shot ? [] : openerEmblemShapes(design.emblem, { w: format.widthMm, h: format.heightMm, flowTop: flow.top, k: flow.k, palette: colors })),
-    ...pageFrame(kit, colors),
+    ...pageFrame(headingKit, colors),
     ...(shot?.under ?? []),
   ];
   return (
-    <PageSurface kit={kit} paper={fill?.paper} shapes={shapes} className={className} style={style}>
+    <PageSurface kit={kit} paper={fill?.paper} shapes={dawn ? undefined : shapes} className={className} style={style}>
+      {dawn ? <>
+        {/* eslint-disable-next-line @next/next/no-img-element -- local illustration, same bytes used in PDF */}
+        <img src={SUNRISE_WASH} alt="" aria-hidden className="absolute inset-0 h-full w-full" />
+        <PageLayer shapes={shapes} format={format} />
+      </> : null}
+      {material ? <div aria-hidden="true" className="absolute" style={{ left: u.mm(material.x), top: u.mm(material.y), width: u.mm(material.w), height: u.mm(material.h), backgroundImage: `url(${material.src})`, backgroundSize: "100% 100%", pointerEvents: "none" }} /> : null}
+      {velvetPlate ? <PageImage kit={kit} rect={velvetPlate.box} url={velvetPlate.url} scene={number ?? 0} /> : null}
       {shot ? <OpenerShot kit={kit} shot={shot} url={photo?.url} scene={number ?? 0} crop={photo?.crop} /> : null}
+      {plate ? <PageImage kit={kit} rect={plate.rect} url={plate.href} scene={0} contain /> : null}
       <TextArea kit={kit} className="flex flex-col">
         <Placed top={shot?.textTop ?? design.opener.top} align={align}>
-          <ChapterMark kit={kit} colors={colors} number={number} />
+          <ChapterMark kit={headingKit} colors={colors} number={number} />
           <div style={{ ...faceCss(design.display, fit.titleSize, u), lineHeight: OPENER.title.lineHeight, color: colors.ink, maxWidth: OPENER.title.maxWidth, overflowWrap: "anywhere" }}>
             {displayText(kit, title, faceSpec(design.display, fit.titleSize), share(OPENER.title.maxWidth), align === "left" ? "left" : "center")}
           </div>
           {design.opener.vignette === false ? <div style={{ height: u.pt(S.vignetteGap) }} /> : <Vignette kit={kit} rule={VIGNETTE_RULE.opener} colors={colors} align={align} />}
           {epigraph ? (
-            <div style={{ ...italicBody(kit, S.epigraph), lineHeight: OPENER.epigraph.lineHeight, color: colors.muted, maxWidth: OPENER.epigraph.maxWidth[align] }}>
+            <div style={{ ...italicBody(kit, S.epigraph), lineHeight: OPENER.epigraph.lineHeight, color: colors.muted, maxWidth: OPENER.epigraph.maxWidth[align],
+                // Without the PDF line breaker (thumbnail or fonts still loading), do not let a long
+                // quote cross a bottom-aligned picture. The number of lines comes from the same fit as print.
+                ...((shot?.textBottom !== undefined || velvetPlate !== null) && fit.epigraphLines && !kit.breaker
+                  ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: fit.epigraphLines, overflow: "hidden" } : {}),
+              }}>
               {displayText(kit, epigraph, italicSpec(kit, S.epigraph), share(OPENER.epigraph.maxWidth[align]), align === "left" ? "left" : "center", { maxLines: fit.epigraphLines || undefined })}
             </div>
           ) : null}

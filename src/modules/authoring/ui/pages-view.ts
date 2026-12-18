@@ -18,11 +18,12 @@ import { messagesFor } from "@/i18n/messages";
 import { bookMessagesFor } from "@/i18n/messages/partial";
 import { buildBookContent } from "@/lib/book/book-content";
 import type { ChapterStart } from "@/lib/book/chapter-head";
+import { OPEN_LETTER_INTERIOR, type DesignEdition } from "@/lib/book/covers/openletter-rollout";
 import { fontFile, type FontKey } from "@/lib/book/fonts";
 import { getFormat } from "@/lib/book/formats";
 import {
   getInteriorDesign,
-  interiorDesigns,
+  pickerInteriorDesigns,
   interiorDirection,
   interiorsForCover,
   isInteriorId,
@@ -130,8 +131,12 @@ export function buildPagesView(input: {
   viewer: BookViewer;
   locale: Locale;
   sample: PagesSampleMeta;
+  edition?: DesignEdition;
 }): PagesViewOutput {
-  const { book, viewer, locale, sample } = input;
+  const { book, viewer, locale, sample, edition } = input;
+  const choices = pickerInteriorDesigns(edition);
+  const interiorDesigns = book.interior === OPEN_LETTER_INTERIOR && !choices.some((d) => d.id === OPEN_LETTER_INTERIOR)
+    ? [getInteriorDesign(OPEN_LETTER_INTERIOR), ...choices] : choices;
   const m = messagesFor(locale);
   const t = m.books.pages;
   const sx = m.design.ui.studio.pages;
@@ -149,7 +154,7 @@ export function buildPagesView(input: {
   const base = `/api/books/${book.id}/pages-image`;
   const format = getFormat(book.format);
 
-  const pairs = new Set(interiorsForCover(book.coverTemplate).map((d) => d.id));
+  const pairs = new Set(interiorsForCover(book.coverTemplate, edition).map((d) => d.id));
   const used = new Set(interiorDesigns.map(interiorDirection));
   const cover = coverName(book.coverTemplate, locale);
   // Выбранный стиль — первым (как у сайта): сразу видно, что сейчас в книге.
