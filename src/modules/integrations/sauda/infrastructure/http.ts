@@ -10,6 +10,16 @@ export interface SaudaHttpConfig {
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: BodyInit; signal?: AbortSignal }) => Promise<Response>;
 
 const TIMEOUT_MS = 15_000;
+/** 429 (лимит запросов: 120 в минуту с адреса, 20 в секунду на ключ) — столько повторов и не дольше столько ждать каждый. */
+const RATE_RETRIES = 3;
+const RATE_WAIT_MAX_MS = 5_000;
+
+/** Сколько ждать перед повтором после 429: Retry-After или ratelimit-reset (секунды), не дольше RATE_WAIT_MAX_MS. */
+export function rateWaitMs(res: { headers: { get(name: string): string | null } }, attempt: number): number {
+  const sec = Number(res.headers.get("retry-after") ?? res.headers.get("ratelimit-reset"));
+  const ms = Number.isFinite(sec) && sec > 0 ? sec * 1000 : 500 * 2 ** attempt;
+  return Math.min(ms, RATE_WAIT_MAX_MS);
+}
 
 /**
  * Клиент публичного API Sauda поверх fetch. Ключ и тело запроса в журнал не попадают; ошибка — SaudaApiError со
@@ -19,6 +29,7 @@ export class SaudaHttpClient implements SaudaApi {
   constructor(
     private readonly config: () => Promise<SaudaHttpConfig>,
     private readonly fetchImpl: Fetch = (url, init) => fetch(url, init),
+    private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
   ) {}
 
   private async request<T>(method: string, path: string, opts: { body?: unknown; idem?: string; ifMatch?: number; query?: Query; notFoundNull?: boolean } = {}): Promise<T> {
@@ -31,10 +42,16 @@ export class SaudaHttpClient implements SaudaApi {
     if (opts.idem) headers["idempotency-key"] = opts.idem.slice(0, 200);
     if (opts.ifMatch !== undefined) headers["if-match"] = String(opts.ifMatch);
     let res: Response;
-    try {
-      res = await this.fetchImpl(url.toString(), { method, headers, ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}), signal: AbortSignal.timeout(TIMEOUT_MS) });
-    } catch (err) {
-      throw new SaudaApiError(0, "bridge.network", `Sauda недоступна: ${err instanceof Error ? err.message : String(err)}`);
+    // 429 Sauda отдаёт до разбора запроса (лимит на входе) — повтор безопасен, и у записей ещё есть Idempotency-Key.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        res = await this.fetchImpl(url.toString(), { method, headers, ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}), signal: AbortSignal.timeout(TIMEOUT_MS) });
+      } catch (err) {
+        throw new SaudaApiError(0, "bridge.network", `Sauda недоступна: ${err instanceof Error ? err.message : String(err)}`);
+      }
+      if (res.status !== 429 || attempt >= RATE_RETRIES) break;
+      await res.body?.cancel().catch(() => undefined);
+      await this.sleep(rateWaitMs(res, attempt));
     }
     if (res.status === 404 && opts.notFoundNull) return null as T;
     if (res.status === 204) return undefined as T;
