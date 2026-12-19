@@ -5,6 +5,8 @@ const path = "/api/v1/books/{bookId}/design-editions";
 const params = z.object({ bookId: uuid });
 const editionId = z.string().min(1).max(40);
 
+const FolioRevision = z.literal("folios-v2");
+
 const DesignEditionIdentity = z.object({
   coverTemplate: editionId,
   interior: editionId,
@@ -18,6 +20,7 @@ const DesignEditionChoice = DesignEditionIdentity.extend({
 
 export const DesignEditionCatalog = z.object({
   version: z.literal("v1"),
+  folios: z.object({ supported: FolioRevision, selected: FolioRevision.nullable() }).optional(),
   canChoose: z.boolean(),
   selected: DesignEditionIdentity,
   protected: z.object({ cover: z.boolean(), interior: z.boolean() }),
@@ -25,9 +28,10 @@ export const DesignEditionCatalog = z.object({
 }).register(schemas, { id: "DesignEditionCatalog" });
 
 export const DesignEditionSelection = z.object({
+  folios: z.object({ expected: FolioRevision.nullable(), next: FolioRevision.nullable() }).strict().optional(),
   expected: DesignEditionIdentity,
   next: DesignEditionIdentity.partial().refine((next) => next.coverTemplate !== undefined || next.interior !== undefined),
-}).strict().register(schemas, { id: "DesignEditionSelection" });
+}).strict().refine((s) => !s.folios || s.next.interior !== undefined, { message: "Select the interior explicitly when changing printed folios" }).register(schemas, { id: "DesignEditionSelection" });
 
 export const designEditionRoutes = {
   designEditionsGet: route({

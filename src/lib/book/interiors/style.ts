@@ -7,6 +7,9 @@
  * типографии и HTML-превью, поэтому всё, что видно в дизайнере, уходит в печать. Пустые настройки возвращают тот
  * же объект дизайна: книги без настроек верстаются ровно как раньше.
  */
+import { readFolioSelection, type FolioSelection } from "../editorial-edition/revision";
+import { editorialProfile } from "../editorial-edition";
+import { titleLayout } from "../editorial-edition/plan";
 import { drawingWeight, sanitizeDrawing } from "../art";
 import { isFontKey, type FontKey } from "../fonts";
 import type { Drawing } from "../interior-art";
@@ -39,6 +42,7 @@ export interface FontPick {
 }
 
 export interface InteriorStyle {
+  folios?: FolioSelection;
   fonts?: Partial<Record<FontRole, FontPick>>;
   /** Основной текст: кегль (pt, для A5), интерлиньяж и всё из BodyText. */
   body?: BodyText & { size?: number; lineHeight?: number };
@@ -218,6 +222,7 @@ export function parseInteriorStyle(raw: unknown): InteriorStyle {
     : undefined;
   return (
     compact({
+      folios: readFolioSelection(o.folios),
       fonts,
       body: b
         ? compact({
@@ -320,6 +325,18 @@ const withFace = (base: TextFace, pick?: FontPick): TextFace => (pick ? { ...bas
 export function applyInteriorStyle(design: InteriorDesign, raw: InteriorStyle | null | undefined): InteriorDesign {
   if (isEmptyStyle(raw)) return design;
   const s = raw!;
+  if (s.folios) {
+    const { folios, ...rest } = s;
+    // A stale selection must never leak to a different theme. Apply custom typography
+    // and explicit designer choices *after* the edition's default title layout.
+    const selection = readFolioSelection(folios);
+    const profile = selection?.interior === design.id ? editorialProfile({ id: design.id, editorialRevision: selection.revision }) : undefined;
+    return applyInteriorStyle(profile
+      ? { ...design, editorialRevision: "folios-v2",
+          ...(rest.elements?.photoFrame ? { editorialCustomFrame: true as const } : {}),
+          titlePage: { ...design.titlePage, layout: titleLayout(profile) } }
+      : design, rest);
+  }
   const f = s.fonts ?? {};
   const el = s.elements ?? {};
   const palette: InteriorPalette = { ...design.palette, ...pickPalette(s.colors) };

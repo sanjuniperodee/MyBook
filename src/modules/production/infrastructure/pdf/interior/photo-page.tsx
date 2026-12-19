@@ -5,6 +5,8 @@ import type { Style } from "@react-pdf/stylesheet";
 import { mm } from "@/lib/book/formats";
 import type { PhotoItem } from "@/lib/book/layout";
 import { PAPER } from "@/lib/book/interiors";
+import { editorialProfile } from "@/lib/book/editorial-edition";
+import { folioArtwork, folioPhotoMounts, occupiedPhotoBoxes } from "@/lib/book/editorial-edition/plan";
 import { photoArea, photoPagePlan } from "@/lib/book/photo-pages";
 import { photoCaptionFace } from "@/lib/book/typesetting";
 import { face } from "@/modules/production/infrastructure/pdf/fonts";
@@ -48,21 +50,23 @@ export function PhotoPage({ kit, group, chapterKey, startsChapter }: { kit: PdfK
     );
   }
   const plan = photoPagePlan(group, photoArea(format), design, S);
+  const edition = editorialProfile(design);
+  const under = edition ? [...(design.editorialCustomFrame ? plan.under : folioPhotoMounts(edition, plan.cells)), ...folioArtwork(edition, "photos", format, occupiedPhotoBoxes(plan.cells))] : plan.under;
   return (
-    <Page {...kind} size={pageSize} style={{ backgroundColor: design.photos.paper ?? kit.paper }}>
+    <Page {...kind} size={pageSize} style={{ backgroundColor: edition?.palette.ground ?? design.photos.paper ?? kit.paper }}>
       {start}
-      <PdfPageLayer shapes={plan.under} box={box} />
+      <PdfPageLayer shapes={under} box={box} />
       {plan.cells.map((c) => {
         const img = options.images.get(c.id);
         return img ? <Image key={c.id} {...zone(`p|${c.id}`)} src={{ data: img.data, format: "jpg" }} style={{ position: "absolute", left: mm(B + c.img.x), top: mm(B + c.img.y), width: mm(c.img.w), height: mm(c.img.h) }} /> : null;
       })}
-      <PdfPageLayer shapes={plan.over} box={box} />
+      <PdfPageLayer shapes={edition && !design.editorialCustomFrame ? [] : plan.over} box={box} />
       {plan.cells.map((c) =>
         c.caption ? (
           <Text
             key={`cap-${c.id}`}
             hyphenationCallback={noHyphens}
-            style={{ ...captionStyle(kit, c.caption.size), position: "absolute", left: mm(B + c.caption.box.x), top: mm(B + c.caption.box.y), width: mm(c.caption.box.w), textAlign: "center", maxLines: c.caption.inside ? 1 : 3, textOverflow: "ellipsis" }}
+            style={{ ...captionStyle(kit, c.caption.size), ...(edition && !design.editorialCustomFrame ? { color: edition.palette.ink } : {}), position: "absolute", left: mm(B + c.caption.box.x), top: mm(B + c.caption.box.y), width: mm(c.caption.box.w), textAlign: "center", maxLines: c.caption.inside ? 1 : 3, textOverflow: "ellipsis" }}
           >
             {c.caption.text}
           </Text>

@@ -12,6 +12,8 @@ import { bookMessagesFor } from "@/i18n/messages/partial";
 import { endPageText } from "@/lib/book/end-page";
 import { chapterMark, PHOTO_COLORS, type InteriorPalette } from "@/lib/book/interiors";
 import { openerArtShapes, openerEmblemShapes, titleEmblemShapes } from "@/lib/book/interior-art";
+import { editorialProfile } from "@/lib/book/editorial-edition";
+import { folioArtwork, folioPhotoMounts, occupiedPhotoBoxes, tocAlign, tocLeader } from "@/lib/book/editorial-edition/plan";
 import { opalPlate } from "@/lib/book/design-proofs/opal-herbarium";
 import { openLetterComposition, openLetterOpener } from "@/lib/book/interior-art/openletter";
 import { openerFlow, textArea, pageSide } from "@/lib/book/page-geometry";
@@ -219,6 +221,8 @@ export function PhotoPage({ kit, photos, scene = 0, className, style }: PageProp
       </PageSurface>
     );
   const plan = photoPagePlan(photos, photoArea(format), design, S);
+  const edition = editorialProfile(design);
+  const under = edition ? [...(design.editorialCustomFrame ? plan.under : folioPhotoMounts(edition, plan.cells)), ...folioArtwork(edition, "photos", format, occupiedPhotoBoxes(plan.cells))] : plan.under;
   const face = photoCaptionFace(design);
   // Подпись стоит абсолютно: сдвиг строки к месту PDF — translate (top у неё свой).
   const caption = (size: number): CSSProperties => ({
@@ -227,18 +231,18 @@ export function PhotoPage({ kit, photos, scene = 0, className, style }: PageProp
     position: "absolute",
   });
   return (
-    <PageSurface kit={kit} paper={design.photos.paper} shapes={plan.under} className={className} style={style}>
+    <PageSurface kit={kit} paper={edition?.palette.ground ?? design.photos.paper} shapes={under} className={className} style={style}>
       {plan.cells.map((c, i) => {
         const p = photos.find((x) => x.id === c.id)!;
         return <PageImage key={c.id} kit={kit} rect={c.img} url={p.url} scene={scene + i} focus={c.fit === "cover" ? fillFocus(p) : p.crop} contain={p.contain} />;
       })}
-      <PageLayer shapes={plan.over} format={format} />
+      <PageLayer shapes={edition && !design.editorialCustomFrame ? [] : plan.over} format={format} />
       {plan.cells.map((c) =>
         c.caption ? (
           <div
             key={`cap-${c.id}`}
             className={cn("absolute text-center", c.caption.inside ? "truncate" : "line-clamp-3")}
-            style={{ ...caption(c.caption.size), left: u.mm(c.caption.box.x), top: u.mm(c.caption.box.y), width: u.mm(c.caption.box.w) }}
+            style={{ ...caption(c.caption.size), ...(edition && !design.editorialCustomFrame ? { color: edition.palette.ink } : {}), left: u.mm(c.caption.box.x), top: u.mm(c.caption.box.y), width: u.mm(c.caption.box.w) }}
           >
             {c.caption.text}
           </div>
@@ -251,7 +255,8 @@ export function PhotoPage({ kit, photos, scene = 0, className, style }: PageProp
 /** Титульный лист; композиция — по дизайну (titlePage.layout), как в PDF. */
 export function TitlePage({ kit, title, subtitle, author, year, className, style }: PageProps & { title: string; subtitle: string; author: string; year: number }) {
   const { design, format, sizes: S, u } = kit;
-  const P = design.palette;
+  const edition = editorialProfile(design);
+  const P = edition ? { ...design.palette, ink: edition.palette.ink, accent: edition.palette.accent, muted: edition.palette.accent, rule: edition.palette.soft } : design.palette;
   const layout = design.titlePage?.layout ?? "center";
   const scale = metricsOf(kit).scale;
   // Кегль — с подбором по самому длинному слову в ширину полосы набора, как в PDF (иначе слово обрезается).
@@ -315,14 +320,14 @@ export function TitlePage({ kit, title, subtitle, author, year, className, style
         <Placed top={DISPLAY_TOP.title}>
           {titleEl(S.title)}
           {subtitleEl}
-          <Vignette kit={kit} rule={VIGNETTE_RULE.title} colors={P} />
+          {!edition && <Vignette kit={kit} rule={VIGNETTE_RULE.title} colors={P} />}
           {authorEl}
         </Placed>
         <div className="text-center">{yearEl}</div>
       </>
     );
   return (
-    <PageSurface kit={kit} shapes={[...titleEmblemShapes(design.emblem, layout, { w: format.widthMm, h: format.heightMm, palette: P }), ...pageFrame(kit, P)]} className={className} style={style}>
+    <PageSurface kit={kit} paper={edition?.palette.ground} shapes={edition ? folioArtwork(edition, "title", format) : [...titleEmblemShapes(design.emblem, layout, { w: format.widthMm, h: format.heightMm, palette: P }), ...pageFrame(kit, P)]} className={className} style={style}>
       <TextArea kit={kit} className="flex flex-col">
         {body}
       </TextArea>
@@ -352,12 +357,13 @@ export function DedicationPage({ kit, text, placeholder, className, style }: Pag
 /** Оглавление. */
 export function TocPage({ kit, entries, className, style, muted }: PageProps & { entries: { key?: string; title: string; number: number | null; level?: 0 | 1; page: number }[]; muted?: boolean }) {
   const { design, sizes: S, u } = kit;
-  const P = design.palette;
+  const edition = editorialProfile(design);
+  const P = edition ? { ...design.palette, ink: edition.palette.ink, accent: edition.palette.accent, muted: edition.palette.accent, rule: edition.palette.soft } : design.palette;
   const scale = metricsOf(kit).scale;
   return (
-    <PageSurface kit={kit} className={className} style={style}>
+    <PageSurface kit={kit} paper={edition?.palette.ground} shapes={edition && folioArtwork(edition, "toc", kit.format)} className={className} style={style}>
       <TextArea kit={kit} className="overflow-hidden" style={{ opacity: muted ? 0.4 : 1 }}>
-        <div style={{ ...faceCss(design.display, S.tocTitle, u), lineHeight: faceLineHeight(design.display), color: P.ink, textAlign: design.opener.align === "left" ? "left" : "center", marginTop: u.pt(TOC.title.before * scale), marginBottom: u.pt(TOC.title.after * scale) }}>
+        <div style={{ ...faceCss(design.display, S.tocTitle, u), lineHeight: faceLineHeight(design.display), color: P.ink, textAlign: edition ? tocAlign(edition) : design.opener.align === "left" ? "left" : "center", marginTop: u.pt(TOC.title.before * scale), marginBottom: u.pt(TOC.title.after * scale) }}>
           {bookMessagesFor(kit.language).toc}
         </div>
         {entries.map((e) => (
@@ -366,7 +372,7 @@ export function TocPage({ kit, entries, className, style, muted }: PageProps & {
               {e.number && tocNumbered(design) ? `${e.number}. ` : ""}
               {e.title}
             </span>
-            <span className="min-w-0 flex-1" style={{ borderBottom: `${u.pt(TOC.leader.width)} dotted ${P.rule}`, margin: `0 ${u.pt(TOC.leader.side)} ${u.pt(TOC.leader.bottom)}` }} />
+            <span className="min-w-0 flex-1" style={{ borderBottom: `${u.pt(TOC.leader.width)} ${edition ? tocLeader(edition) : "dotted"} ${P.rule}`, margin: `0 ${u.pt(TOC.leader.side)} ${u.pt(TOC.leader.bottom)}` }} />
             <span style={{ color: P.muted }}>{e.page}</span>
           </div>
         ))}

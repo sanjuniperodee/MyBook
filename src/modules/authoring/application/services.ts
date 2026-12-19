@@ -4,7 +4,8 @@ import type { Locale } from "@/i18n/config";
 import { CHAPTER_EPIGRAPH_MAX, CHAPTER_TITLE_MAX, hasOutline, MAX_CHAPTERS, progressChanged, SECTION_PROMPT_MAX, SECTION_TITLE_MAX } from "@/lib/content/kinds";
 import { APPROVED_DESIGNS_V1, hasEditionCover, type DesignEdition } from "@/lib/book/covers/openletter-rollout";
 import { isKnownCover } from "@/lib/book/covers";
-import { isEditionCover } from "@/lib/book/design-edition-ids";
+import { editionCoverOfInterior, isEditionCover } from "@/lib/book/design-edition-ids";
+import { activeFolioRevision, revisedFolioStyle, type FolioUpdate } from "@/lib/book/editorial-edition/selection";
 import { isInteriorId } from "@/lib/book/interiors";
 import { LAYOUT_REV_2, type ChapterSide } from "@/lib/book/layout";
 import {
@@ -114,14 +115,14 @@ export class BooksService {
   async selectDesignEdition(
     bookId: string,
     viewer: BookViewer,
-    selection: { expected: DesignEditionIdentity; next: Partial<DesignEditionIdentity> },
+    selection: { expected: DesignEditionIdentity; next: Partial<DesignEditionIdentity>; folios?: FolioUpdate },
     photos: PhotoRepository,
     catalogEnabled: boolean,
   ) {
     return this.updateSettings(
       bookId, viewer, selection.next, photos,
       catalogEnabled ? APPROVED_DESIGNS_V1 : undefined,
-      selection.expected,
+      selection.expected, selection.folios,
     );
   }
 
@@ -133,6 +134,7 @@ export class BooksService {
     photos: PhotoRepository,
     edition?: DesignEdition,
     expectedEdition?: DesignEditionIdentity,
+    folios?: FolioUpdate,
   ) {
     return this.uow.run(async () => {
       // Блокировка: save пишет снимок книги целиком (и статус) — заказ, оформленный посреди правки, не откатится в черновик.
@@ -148,7 +150,17 @@ export class BooksService {
         }
         const coverChanged = patch.coverTemplate !== undefined && patch.coverTemplate !== current.coverTemplate;
         const interiorChanged = patch.interior !== undefined && patch.interior !== current.interior;
-        if (!coverChanged && !interiorChanged) return book;
+        let foliosChanged = false;
+        if (folios) {
+          const currentFolio = activeFolioRevision(current.interior, current.interiorStyle);
+          if (folios.expected !== currentFolio) throw new AuthoringError("designEditionStale");
+          const pair = patch.interior ? editionCoverOfInterior(patch.interior) : undefined;
+          if (patch.interior === undefined || (folios.next !== null && (!pair || !hasEditionCover(pair)))) {
+            throw new AuthoringError("designEditionUnavailable");
+          }
+          foliosChanged = folios.next !== currentFolio;
+        }
+        if (!coverChanged && !interiorChanged && !foliosChanged) return book;
         if (patch.coverTemplate !== undefined && coverChanged &&
             (!isKnownCover(patch.coverTemplate) || (isEditionCover(patch.coverTemplate) && !hasEditionCover(patch.coverTemplate)))) {
           throw new AuthoringError("unknownCover");
@@ -158,7 +170,9 @@ export class BooksService {
         patch = {
           ...patch,
           ...(coverChanged ? { coverDesign: null, coverBack: null } : {}),
-          ...(interiorChanged ? { interiorStyle: {} } : {}),
+          ...(folios && patch.interior !== undefined && (interiorChanged || foliosChanged)
+            ? { interiorStyle: revisedFolioStyle(interiorChanged ? {} : current.interiorStyle, patch.interior, folios.next) }
+            : interiorChanged ? { interiorStyle: {} } : {}),
         };
       }
       const { language, openersLeft, chapterSide, coverPhotoId, backPhotoId, coverPhotoExtra, backPhotoExtra, photoFrames, tocLines, interiorStyle, coverDesign, coverBack, ...settings } = patch;
@@ -185,7 +199,14 @@ export class BooksService {
       }
       if (photoFrames !== undefined) book.setPhotoFrames(photoFrames);
       if (tocLines !== undefined) book.setTocLines(tocLines);
-      if (interiorStyle !== undefined) book.setInteriorStyle(interiorStyle);
+      if (interiorStyle !== undefined) {
+        // The old settings route may edit author overrides, but may not invent or
+        // erase an edition token. Only the owner-only, revision-checked switch may.
+        const previous = book.snapshot();
+        const keep = previous.interior === (settings.interior ?? previous.interior)
+          ? activeFolioRevision(previous.interior, previous.interiorStyle) : null;
+        book.setInteriorStyle(expectedEdition ? interiorStyle : revisedFolioStyle(interiorStyle, previous.interior, keep));
+      }
       if (openersLeft !== undefined) book.setOpenersLeft(openersLeft);
       if (chapterSide !== undefined) book.setChapterSide(chapterSide);
       if (coverDesign !== undefined) {

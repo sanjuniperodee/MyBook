@@ -1,5 +1,8 @@
 import "server-only";
 import { Page, Text, View } from "@react-pdf/renderer";
+import { editorialProfile } from "@/lib/book/editorial-edition";
+import { folioArtwork, tocAlign, tocLeader } from "@/lib/book/editorial-edition/plan";
+import { PdfPageLayer } from "../art";
 import { bookToc } from "@/lib/book/toc";
 import { TOC, tocNumbered } from "@/lib/book/typesetting";
 import { face } from "@/modules/production/infrastructure/pdf/fonts";
@@ -8,17 +11,20 @@ import { noHyphens, pageMark, textFace, type PdfKit } from "./kit";
 /** Оглавление: строки по настройкам автора (lib/book/toc), номера полос — из чернового прохода (tocPages). */
 export function Toc({ kit }: { kit: PdfKit }) {
   const { content, design, sizes: S, scale, t, options } = kit;
-  const P = design.palette;
+  const edition = editorialProfile(design);
+  const P = edition ? { ...design.palette, ink: edition.palette.ink, accent: edition.palette.accent, muted: edition.palette.accent, rule: edition.palette.soft } : design.palette;
+  const padding = edition ? { ...kit.pagePadding, backgroundColor: edition.palette.ground } : kit.pagePadding;
   const bodyFace = face(design.type.body, 400);
   const entries = bookToc(content);
   const numbered = tocNumbered(design);
   return (
-    <Page {...pageMark("toc")} size={kit.pageSize} style={kit.pagePadding} wrap>
+    <Page {...pageMark("toc")} size={kit.pageSize} style={padding} wrap>
+      {edition && <PdfPageLayer shapes={folioArtwork(edition, "toc", kit.format)} box={kit.box} />}
       <Text
         hyphenationCallback={noHyphens}
         style={{
           ...textFace(design.display, S.tocTitle),
-          textAlign: design.opener.align === "left" ? "left" : "center",
+          textAlign: edition ? tocAlign(edition) : design.opener.align === "left" ? "left" : "center",
           marginTop: TOC.title.before * scale,
           marginBottom: TOC.title.after * scale,
           color: P.ink,
@@ -32,7 +38,7 @@ export function Toc({ kit }: { kit: PdfKit }) {
             {e.number && numbered ? `${e.number}. ` : ""}
             {e.label}
           </Text>
-          <View style={{ flexGrow: 1, borderBottomWidth: TOC.leader.width, borderBottomColor: P.rule, borderBottomStyle: "dotted", marginHorizontal: TOC.leader.side, marginBottom: TOC.leader.bottom }} />
+          <View style={{ flexGrow: 1, borderBottomWidth: TOC.leader.width, borderBottomColor: P.rule, borderBottomStyle: edition ? tocLeader(edition) : "dotted", marginHorizontal: TOC.leader.side, marginBottom: TOC.leader.bottom }} />
           <Text style={{ ...bodyFace, fontSize: S.body, color: P.muted }}>{options.tocPages?.[e.pageKey] ?? "00"}</Text>
         </View>
       ))}
