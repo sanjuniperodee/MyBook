@@ -212,3 +212,40 @@ describe("edition selection HTTP, owner drafts only", () => {
     expect(identity()).toEqual(previous);
   });
 });
+
+describe("explicit editorial folios: owner's saved selection under compare-and-set", () => {
+  it("GET, cover-only change and a legacy POST never opt a book in", async () => {
+    const api = await setup();
+    const before = book.snapshot();
+    const view = await (await fetch(api)).json();
+    expect(view.folios).toEqual({ supported:"folios-v2", selected:null });
+    expect(book.snapshot()).toEqual(before);
+    expect((await fetch(api,"POST",endpoint,{expected:identity(),next:{coverTemplate:herbariumCover}})).status).toBe(200);
+    expect((await fetch(api,"POST",endpoint,{expected:identity(),next:{interior:herbariumPages}})).status).toBe(200);
+    expect((await (await fetch(api)).json()).folios.selected).toBeNull();
+  });
+  it("updates just the selected book, preserves overrides on same edition, refuses stale CAS and permits downgrade", async () => {
+    const api = await setup();
+    await fetch(api,"POST",endpoint,{expected:identity(),next});
+    book.setInteriorStyle({display:{titleSize:20}});
+    const initial = book.snapshot().interiorStyle;
+    const select = (expected:"folios-v2"|null, next:"folios-v2"|null) =>
+      fetch(api,"POST",endpoint,{expected:identity(),next:{interior:herbariumPages},folios:{expected,next}});
+    expect((await select(null,"folios-v2")).status).toBe(200);
+    expect(book.snapshot().interiorStyle).toEqual({...initial,folios:{revision:"folios-v2",interior:herbariumPages}});
+    expect((await (await fetch(api)).json()).folios.selected).toBe("folios-v2");
+    expect((await select(null,null)).status).toBe(409);
+    expect((await select("folios-v2","folios-v2")).status).toBe(200);
+    expect((await select("folios-v2",null)).status).toBe(200);
+    expect(book.snapshot().interiorStyle).toEqual(initial);
+  });
+  it("rejects an ineligible target and missing interior; changing to a legacy design removes the old marker", async () => {
+    const api=await setup(), marker={expected:null,next:"folios-v2"};
+    expect((await fetch(api,"POST",endpoint,{expected:identity(),next:{interior:"classic"},folios:marker})).status).toBe(409);
+    const invalid=await fetch(api,"POST",endpoint,{expected:identity(),next:{coverTemplate:herbariumCover},folios:marker});
+    expect(invalid.status).toBeGreaterThanOrEqual(400);
+    expect((await fetch(api,"POST",endpoint,{expected:identity(),next,folios:marker})).status).toBe(200);
+    expect((await fetch(api,"POST",endpoint,{expected:identity(),next:{interior:"classic"},folios:{expected:"folios-v2",next:null}})).status).toBe(200);
+    expect((await (await fetch(api)).json()).folios.selected).toBeNull();
+  });
+});

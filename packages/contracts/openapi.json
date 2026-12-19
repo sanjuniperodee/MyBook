@@ -22004,6 +22004,31 @@
             "type": "string",
             "const": "v1"
           },
+          "folios": {
+            "type": "object",
+            "properties": {
+              "supported": {
+                "type": "string",
+                "const": "folios-v2"
+              },
+              "selected": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": "folios-v2"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "supported",
+              "selected"
+            ],
+            "additionalProperties": false
+          },
           "canChoose": {
             "type": "boolean"
           },
@@ -22045,6 +22070,38 @@
       "DesignEditionSelection": {
         "type": "object",
         "properties": {
+          "folios": {
+            "type": "object",
+            "properties": {
+              "expected": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": "folios-v2"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "next": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": "folios-v2"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "expected",
+              "next"
+            ],
+            "additionalProperties": false
+          },
           "expected": {
             "$ref": "#/components/schemas/DesignEditionIdentity"
           },

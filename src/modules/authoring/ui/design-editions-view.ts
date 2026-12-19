@@ -1,6 +1,7 @@
 import { DesignEditionCatalog, type Output } from "@mybook/contracts";
 import type { Locale } from "@/i18n/config";
 import { coverName } from "@/i18n/labels";
+import { activeFolioRevision } from "@/lib/book/editorial-edition/selection";
 import { availableDesignEditions } from "@/lib/book/approved-design-editions";
 import { customCover } from "@/lib/book/cover-registry";
 import { getCoverTemplate } from "@/lib/book/covers";
@@ -12,7 +13,7 @@ import type { BookViewer } from "../domain";
 import type { BookRow } from "../infrastructure/queries";
 
 export function buildDesignEditionsView(
-  book: Pick<BookRow, "id" | "userId" | "status" | "format" | "coverTemplate" | "interior">,
+  book: Pick<BookRow, "id" | "userId" | "status" | "format" | "coverTemplate" | "interior"> & Partial<Pick<BookRow, "interiorStyle">>,
   viewer: BookViewer,
   locale: Locale,
   enabled: boolean,
@@ -24,6 +25,7 @@ export function buildDesignEditionsView(
   ] : [];
   return DesignEditionCatalog.parse({
     version: "v1",
+    ...(canChoose ? { folios: { supported: "folios-v2", selected: activeFolioRevision(book.interior, book.interiorStyle) } } : {}),
     canChoose,
     selected: { coverTemplate: book.coverTemplate, interior: book.interior },
     protected: { cover: hasEditionCover(book.coverTemplate), interior: isEditionInterior(book.interior) },

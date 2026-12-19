@@ -146,6 +146,10 @@ export interface InteriorPalette {
 }
 
 export interface InteriorDesign {
+  /** Present only on an explicitly saved, matching interior revision. */
+  editorialRevision?: "folios-v2";
+  /** Explicit author frame / caption choices take precedence over new edition defaults. */
+  editorialCustomFrame?: true;
   id: InteriorId;
   mood: InteriorMood;
   /** Основной текст и заголовки вопросов (кегль — для A5, на крупных форматах масштабируется). */

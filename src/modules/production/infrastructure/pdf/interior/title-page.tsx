@@ -1,5 +1,7 @@
 import "server-only";
 import { Page, Text, View } from "@react-pdf/renderer";
+import { editorialProfile } from "@/lib/book/editorial-edition";
+import { folioArtwork } from "@/lib/book/editorial-edition/plan";
 import { titleEmblemShapes } from "@/lib/book/interior-art";
 import { titleLineText } from "@/lib/book/title-line";
 import { MM_TO_PT } from "@/lib/book/formats";
@@ -16,7 +18,9 @@ import { Frame, Placed, Vignette } from "./parts";
  */
 export function TitlePage({ kit }: { kit: PdfKit }) {
   const { content, design, sizes: S, italicBody, scale, box } = kit;
-  const P = design.palette;
+  const edition = editorialProfile(design);
+  const P = edition ? { ...design.palette, ink: edition.palette.ink, accent: edition.palette.accent, muted: edition.palette.accent, rule: edition.palette.soft } : design.palette;
+  const padding = edition ? { ...kit.pagePadding, backgroundColor: edition.palette.ground } : kit.pagePadding;
   const layout = design.titlePage?.layout ?? "center";
   // Самое длинное слово названия — целиком в ширину полосы набора (как TitlePage в HTML).
   const title = (size: number, align: "left" | "center") => (
@@ -30,13 +34,13 @@ export function TitlePage({ kit }: { kit: PdfKit }) {
   const author = (align: "left" | "center") => (line ? <Text hyphenationCallback={noHyphens} style={{ ...labelStyle(kit, P.muted), textAlign: align }}>{line}</Text> : null);
   const year = (align: "left" | "center" | "right") => <Text style={{ ...labelStyle(kit, P.muted, S.year), textAlign: align }}>{content.year}</Text>;
   // Рисунок книги (ИИ-дизайнер) над названием: общая графика полосы рядом с рамкой.
-  const emblem = <PdfPageLayer shapes={titleEmblemShapes(design.emblem, layout, { w: box.w, h: box.h, palette: P })} box={box} />;
+  const emblem = <PdfPageLayer shapes={edition ? folioArtwork(edition, "title", kit.format) : titleEmblemShapes(design.emblem, layout, { w: box.w, h: box.h, palette: P })} box={box} />;
   const bar = <View style={{ width: TITLE_LAYOUT.bar * scale, height: TITLE_LAYOUT.barThickness, backgroundColor: P.accent, marginVertical: S.vignetteGap }} />;
 
   if (layout === "left")
     return (
-      <Page {...pageMark("front")} size={kit.pageSize} style={kit.pagePadding}>
-        <Frame kit={kit} colors={P} />
+      <Page {...pageMark("front")} size={kit.pageSize} style={padding}>
+        {!edition && <Frame kit={kit} colors={P} />}
         {emblem}
         <Placed top={DISPLAY_TOP.title} align="left">
           {title(S.title, "left")}
@@ -49,8 +53,8 @@ export function TitlePage({ kit }: { kit: PdfKit }) {
     );
   if (layout === "bottom")
     return (
-      <Page {...pageMark("front")} size={kit.pageSize} style={kit.pagePadding}>
-        <Frame kit={kit} colors={P} />
+      <Page {...pageMark("front")} size={kit.pageSize} style={padding}>
+        {!edition && <Frame kit={kit} colors={P} />}
         {emblem}
         {author("left")}
         <View style={{ flexGrow: 1 }} />
@@ -62,8 +66,8 @@ export function TitlePage({ kit }: { kit: PdfKit }) {
     );
   if (layout === "stack")
     return (
-      <Page {...pageMark("front")} size={kit.pageSize} style={kit.pagePadding}>
-        <Frame kit={kit} colors={P} />
+      <Page {...pageMark("front")} size={kit.pageSize} style={padding}>
+        {!edition && <Frame kit={kit} colors={P} />}
         {emblem}
         <View style={{ height: `${TITLE_LAYOUT.stackTop * 100}%` }} />
         {title(S.title * TITLE_LAYOUT.stackScale, "left")}
@@ -77,13 +81,13 @@ export function TitlePage({ kit }: { kit: PdfKit }) {
       </Page>
     );
   return (
-    <Page {...pageMark("front")} size={kit.pageSize} style={kit.pagePadding}>
-      <Frame kit={kit} colors={P} />
+    <Page {...pageMark("front")} size={kit.pageSize} style={padding}>
+      {!edition && <Frame kit={kit} colors={P} />}
         {emblem}
       <Placed top={DISPLAY_TOP.title}>
         {title(S.title, "center")}
         {subtitle("center")}
-        <Vignette kit={kit} rule={VIGNETTE_RULE.title} colors={P} />
+        {!edition && <Vignette kit={kit} rule={VIGNETTE_RULE.title} colors={P} />}
         {author("center")}
       </Placed>
       {year("center")}
