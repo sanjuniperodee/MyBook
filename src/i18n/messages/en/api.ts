@@ -27,6 +27,7 @@ export const api: typeof ru = {
   orderNotFound: "Order not found",
   fileNotReady: "The file is not available yet",
   layoutNotApproved: "The customer hasn’t approved the layout yet",
+  readingVersionChanged: "The book changed while its PDF was being prepared. Download the file again.",
   layoutChanged: "The layout changed after approval — it needs to be approved again",
   layoutBookEditing: "The book is open for edits — the layout can be approved once the edits are done",
   layoutNotNeeded: "This order’s layout doesn’t need approval",

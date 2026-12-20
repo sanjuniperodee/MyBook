@@ -23,6 +23,8 @@ interface Store {
   active: CoverTemplate[];
   raw: CustomCoverData[];
   stamp: string;
+  // Optional in the PDF child: each concurrent IPC job resolves against its own submitted snapshot.
+  scopedLookup?: (id: string) => CoverTemplate | undefined;
 }
 
 const KEY = Symbol.for("mybook.customCovers");
@@ -44,8 +46,14 @@ export function setCustomCovers(list: CustomCoverData[]) {
   s.stamp = stamp;
 }
 
+/** Only the isolated PDF worker installs a scoped reader; ordinary server and browser registries stay unchanged. */
+export function installScopedCoverLookup(lookup: (id: string) => CoverTemplate | undefined) {
+  store().scopedLookup = lookup;
+}
+
 export function customCover(id: string): CoverTemplate | undefined {
-  return store().byId.get(id);
+  const s = store();
+  return s.scopedLookup ? s.scopedLookup(id) : s.byId.get(id);
 }
 
 /** Опубликованные шаблоны из CRM — в порядке, заданном в CRM. */

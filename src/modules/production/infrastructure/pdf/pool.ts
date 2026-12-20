@@ -1,5 +1,6 @@
 import "server-only";
 import { existsSync } from "node:fs";
+import { customCoversSnapshot } from "@/lib/book/cover-registry";
 import path from "node:path";
 import * as childProcess from "node:child_process";
 import type { ChildProcess } from "node:child_process";
@@ -223,7 +224,9 @@ function send<T extends PdfTask>(job: T, report?: RenderReport, meta?: PdfMeta):
   const id = ++seq;
   return new Promise<PdfTaskResult<T>>((resolve, reject) => {
     pending.set(id, { resolve: resolve as (v: unknown) => void, reject, report, meta });
-    w.send({ id, job }, (err) => {
+    // A fork does not inherit the in-process CRM catalogue. Send only the art selected by this book.
+    const cover = "bundle" in job ? customCoversSnapshot().find((entry) => entry.data.id === job.bundle.book.coverTemplate) : undefined;
+    w.send({ id, job, ...(cover ? { cover } : {}) }, (err) => {
       if (!err) return;
       pending.delete(id);
       reject(err);

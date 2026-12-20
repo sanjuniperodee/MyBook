@@ -27,6 +27,7 @@ export const api: typeof ru = {
   orderNotFound: "Buyurtma topilmadi",
   fileNotReady: "Fayl hozircha mavjud emas",
   layoutNotApproved: "Mijoz maketni hali tasdiqlamadi",
+  readingVersionChanged: "PDF tayyorlanayotgan paytda kitob o‘zgardi. Faylni qayta yuklab oling.",
   layoutChanged: "Maket tasdiqlangandan keyin o‘zgartirildi — qaytadan tasdiqlash kerak",
   layoutBookEditing: "Kitob tuzatish uchun ochiq — maketni tuzatishlar tugagach tasdiqlash mumkin",
   layoutNotNeeded: "Bu buyurtma maketini tasdiqlash shart emas",
