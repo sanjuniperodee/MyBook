@@ -1,7 +1,7 @@
 import { api, apiUser, HttpError } from "@/server/api";
 import { can, canSeeOrder, getStaff } from "@/server/access";
 import { container } from "@/server/container";
-import type { PrintFileKind as OrderFileKind } from "@/modules/production";
+import { PrintLayoutChangedError, type PrintFileKind as OrderFileKind } from "@/modules/production";
 import { canDownloadFile, type OrderFile } from "@/modules/ordering/domain";
 import { getPlan } from "@/config/site";
 import { idParams } from "@/server/input";
@@ -44,20 +44,28 @@ export const GET = fileRoute("order-file", api(async (req, { params }: { params:
   const regenerate = force && kind !== "reading" && query.get("prepare") === "1" && !!staff && can(staff, "orders.files");
   if (kind !== "reading" && !regenerate) await preparePrintPackage(order, { force });
   // prepare=1 — только собрать файл: страница ждёт готовности, показывая ход сборки (render-progress), а скачивание потом идёт из кэша.
+  let readingKey: string | undefined;
+  if (kind === "reading") {
+    try {
+      readingKey = await c.printFiles.fileKey(job, "reading", { force, fingerprint: readingFp });
+    } catch (err) {
+      if (PrintLayoutChangedError.is(err)) throw new HttpError(409, "readingVersionChanged");
+      throw err;
+    }
+  }
   if (query.get("prepare") === "1") {
     if (regenerate && staff) {
       await c.ordering.orders.regeneratePrintFiles(order.id, { label: `admin:${staff.user.email}`, userId: staff.user.id });
       if (kind === "layout") await c.printFiles.ensure(job, "layout");
       return new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store" } });
     }
-    if (kind === "reading") await c.printFiles.ensure(job, "reading", { force, fingerprint: readingFp });
-    else if (kind === "layout") await c.printFiles.ensure(job, "layout");
+    if (kind === "layout") await c.printFiles.ensure(job, "layout");
     return new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store" } });
   }
   // Готовый файл — потоком из хранилища (с Range) или через mybook-files, а не целиком в память сайта: блок — десятки МБ.
   const meta = kinds[kind as OrderFileKind];
   // Пакет уже готов из нужной версии (выше) — здесь только ключ файла (каркас старых заказов собирается по требованию).
-  const key = await c.printFiles.fileKey(job, kind as OrderFileKind, kind === "reading" ? { force, fingerprint: readingFp } : {});
+  const key = readingKey ?? await c.printFiles.fileKey(job, kind as OrderFileKind);
   const headers = { "Content-Disposition": `attachment; filename="${meta.name(order.number)}"`, "Cache-Control": "private, no-store" };
   const res = await serveStorageFile(key, meta.type, req, headers, (r) => c.printFiles.openKey(key, r));
   if (!res) throw new HttpError(404, "notFound");

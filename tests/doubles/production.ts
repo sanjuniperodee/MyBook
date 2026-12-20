@@ -95,7 +95,7 @@ class FakeRenderer implements BookRenderer {
     this.calls.push(`reading:${bookId}`);
     await this.onReport?.(report);
     const n = this.step("reading", bookId);
-    return n === null ? null : Buffer.from(`reading#${n}`);
+    return n === null ? null : { pdf: Buffer.from(`reading#${n}`), fingerprint: this.books.get(bookId)!.fingerprint };
   }
   /** Отпечаток печати — тот же fingerprint книги (правка книги в тесте — его смена). */
   async printFingerprint(bookId: string) {

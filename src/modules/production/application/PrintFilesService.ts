@@ -56,7 +56,7 @@ export interface BookRenderer {
   renderPrintPackage(bookId: string, order: PrintOrderInfo, report?: RenderReport): Promise<{ interior: Buffer; cover: Buffer; layout: Buffer; spec: Buffer; printSpec: PrintSpec } | null>;
   /** Каркас — готовая обложка с рамками крышек и корешка — по готовым PDF блока и обложки (для заказов, собранных до появления каркаса). */
   renderLayout(bookId: string, block: Buffer, cover: Buffer, report?: RenderReport): Promise<Buffer | null>;
-  renderReading(bookId: string, report?: RenderReport): Promise<Buffer | null>;
+  renderReading(bookId: string, report?: RenderReport): Promise<{ pdf: Buffer; fingerprint: string } | null>;
   /**
    * Экранная сборка — единственная вёрстка всех предпросмотров: отпечаток содержимого (ключ кэша), отложенный рендер
    * (PDF без водяного знака и манифест его полос) и водяной знак «Предпросмотр» поверх готового PDF этой книги.
@@ -139,7 +139,8 @@ export class PrintFilesService {
 
   /** Из какой версии книги собраны файлы: пакет для печати (package) или читательская версия (reading). */
   private fpKey(orderId: string, of: "package" | "reading") {
-    return `orders/${orderId}/${of}.fp`;
+    // Старые reading.fp записывались из запроса, а не из фактически свёрстанной книги.
+    return `orders/${orderId}/${of === "reading" ? "reading-v2" : of}.fp`;
   }
 
   private async builtFrom(orderId: string, of: "package" | "reading"): Promise<string | null> {
@@ -161,27 +162,41 @@ export class PrintFilesService {
   /** Сгенерировать файлы для печати (или взять готовые). Возвращает параметры печати, если рендерили. */
   async prepare(job: PrintJob, opts: PrintFileOptions = {}): Promise<PrintSpec | null> {
     const keys = { block: this.key(job.orderId, "block"), cover: this.key(job.orderId, "cover"), spec: this.key(job.orderId, "spec") };
+    const marker = this.fpKey(job.orderId, "package");
+    const writing = `orders/${job.orderId}/package.pending`;
     // Нужна определённая версия (согласованная клиентом) — пакет из другой версии или без отметки версии не готов.
     const ready = async () =>
-      (await this.files.exists(keys.block)) && (await this.files.exists(keys.cover)) && (await this.files.exists(keys.spec)) && (!opts.fingerprint || (await this.builtFrom(job.orderId, "package")) === opts.fingerprint);
+      !(await this.files.exists(writing)) && (await this.files.exists(keys.block)) && (await this.files.exists(keys.cover)) && (await this.files.exists(keys.spec)) && (!opts.fingerprint || (await this.builtFrom(job.orderId, "package")) === opts.fingerprint);
     if (!opts.force && (await ready())) return null;
-    return this.render(`print:${job.orderId}`, "package", async (report) => {
+    const result = await this.render(`print:${job.orderId}`, "package", async (report) => {
       // Пока задача ждала очереди, пакет мог собрать другой процесс (прогрев после оплаты в mybook-worker) — не повторяем.
       if (!opts.force && (await ready())) return null;
       const pkg = await this.renderer.renderPrintPackage(job.bookId, { number: job.number, plan: job.plan, quantity: job.quantity }, report);
       if (!pkg) throw new Error(`book ${job.bookId} not found`);
+      // Книга могла измениться за время рендера. Непринятый результат не должен заменить ни один сохранённый PDF.
+      if (opts.fingerprint && pkg.printSpec.fingerprint !== opts.fingerprint) throw new PrintLayoutChangedError(opts.fingerprint, pkg.printSpec.fingerprint);
+      // Файлы пакета записываются по очереди. При прерывании не помечаем смешанный комплект ни прежней
+      // согласованной версией, ни готовым для заказов без согласования; следующий запрос соберёт его заново.
+      await this.files.put(writing, Buffer.from("1"));
+      await this.files.deletePrefix(marker);
       await this.files.put(keys.block, pkg.interior);
       await this.files.put(keys.cover, pkg.cover);
       await this.files.put(keys.spec, pkg.spec);
       await this.files.put(this.key(job.orderId, "layout"), pkg.layout);
       // Отметка версии — последней: по ней видно, из какой книги собран пакет (и что он записан целиком).
-      if (pkg.printSpec.fingerprint) await this.files.put(this.fpKey(job.orderId, "package"), Buffer.from(pkg.printSpec.fingerprint));
-      else await this.files.deletePrefix(this.fpKey(job.orderId, "package"));
+      if (pkg.printSpec.fingerprint) await this.files.put(marker, Buffer.from(pkg.printSpec.fingerprint));
       // Читательская версия собрана из той же книги: после пересборки пакета старую не отдаём, при запросе она соберётся заново.
       await this.files.deletePrefix(this.key(job.orderId, "reading"));
-      if (opts.fingerprint && pkg.printSpec.fingerprint !== opts.fingerprint) throw new PrintLayoutChangedError(opts.fingerprint, pkg.printSpec.fingerprint);
+      await this.files.deletePrefix(writing);
       return pkg.printSpec;
     });
+    // Очередь склеивает задачи одного заказа (например, с прогревом после оплаты). У вызывающего может быть
+    // свой ожидаемый отпечаток — проверка внутри чужой задачи его не проверяла.
+    if (opts.fingerprint) {
+      const actual = result?.fingerprint ?? (await this.builtFrom(job.orderId, "package"));
+      if (actual !== opts.fingerprint) throw new PrintLayoutChangedError(opts.fingerprint, actual ?? undefined);
+    }
+    return result;
   }
 
   /**
@@ -197,14 +212,19 @@ export class PrintFilesService {
     const key = this.key(job.orderId, kind);
     if (kind === "reading") {
       if (await this.readingReady(job, opts)) return this.files.get(key);
-      return this.render(`reading:${job.orderId}`, "reading", async (report) => {
-        const pdf = await this.renderer.renderReading(job.bookId, report);
-        if (!pdf) throw new Error(`book ${job.bookId} not found`);
-        await this.files.put(key, pdf);
-        if (opts.fingerprint) await this.files.put(this.fpKey(job.orderId, "reading"), Buffer.from(opts.fingerprint));
-        else await this.files.deletePrefix(this.fpKey(job.orderId, "reading"));
-        return pdf;
+      const rendered = await this.render(`reading:${job.orderId}`, "reading", async (report) => {
+        const actual = await this.renderer.renderReading(job.bookId, report);
+        if (!actual) throw new Error(`book ${job.bookId} not found`);
+        if (opts.fingerprint && actual.fingerprint !== opts.fingerprint) throw new PrintLayoutChangedError(opts.fingerprint, actual.fingerprint);
+        const marker = this.fpKey(job.orderId, "reading");
+        await this.files.deletePrefix(marker);
+        await this.files.put(key, actual.pdf);
+        if (opts.fingerprint) await this.files.put(marker, Buffer.from(actual.fingerprint));
+        return actual;
       });
+      // В очереди мог победить прогрев или другой запрос: у каждого свой ожидаемый макет.
+      if (opts.fingerprint && rendered.fingerprint !== opts.fingerprint) throw new PrintLayoutChangedError(opts.fingerprint, rendered.fingerprint);
+      return rendered.pdf;
     }
     await this.prepare(job, opts);
     if (kind === "layout" && !(await this.files.exists(key))) {

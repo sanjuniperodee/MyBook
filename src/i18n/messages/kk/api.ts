@@ -27,6 +27,7 @@ export const api: typeof ru = {
   orderNotFound: "Тапсырыс табылмады",
   fileNotReady: "Файл әзірге қолжетімсіз",
   layoutNotApproved: "Клиент макетті әлі келіспеді",
+  readingVersionChanged: "PDF дайындалып жатқанда кітап өзгерді. Файлды қайта жүктеп алыңыз.",
   layoutChanged: "Макет келісілгеннен кейін өзгертілді — қайта келісу керек",
   layoutBookEditing: "Кітап түзетуге ашық — макетті түзетулер аяқталғанда келісуге болады",
   layoutNotNeeded: "Бұл тапсырыстың макетін келісу қажет емес",

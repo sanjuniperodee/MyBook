@@ -63,7 +63,8 @@ export function reactPdfRenderer(load: BookBundleSource): BookRenderer {
     async renderReading(bookId, report) {
       const bundle = await load(bookId);
       if (!bundle) return null;
-      return buf(await inPdfThread({ task: "reading", bundle }, report));
+      const fingerprint = printFingerprint(bundle);
+      return { fingerprint, pdf: buf(await inPdfThread({ task: "reading", bundle }, report)) };
     },
     async preview(bookId) {
       const bundle = await load(bookId);

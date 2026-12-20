@@ -146,11 +146,82 @@ describe("пакет для типографии: из согласованно�
     await expect(t.printFiles.prepare(job, { fingerprint: "fp-approved" })).rejects.toSatisfy((e) => PrintLayoutChangedError.is(e));
   });
 
+  it("отклонённая пересборка сохраняет комплект согласованного заказа и PDF для чтения", async () => {
+    const t = production();
+    await t.printFiles.prepare(job, { fingerprint: "fp1" });
+    await t.printFiles.getFile(job, "reading", { fingerprint: "fp1" });
+    const contents = () => t.files.keys().filter((k) => k.startsWith("orders/o1/")).map((k) => [k, t.files.text(k)]);
+    const approvedFiles = contents();
+    t.renderer.books.set("b1", { fingerprint: "fp2" });
+    await expect(t.printFiles.prepare(job, { force: true, fingerprint: "fp1" })).rejects.toSatisfy(PrintLayoutChangedError.is);
+    expect(contents()).toEqual(approvedFiles);
+  });
+
+  it("каждый запрос сверяет свою версию, даже если рендер уже запустил фоновый прогрев", async () => {
+    const t = production();
+    t.queue.pause();
+    const warm = t.printFiles.prepare(job);
+    const checked = t.printFiles.prepare(job, { fingerprint: "fp-approved" });
+    const outcome = Promise.allSettled([warm, checked]);
+    await vi.waitFor(() => expect(t.queue.requested.filter((key) => key === "print:o1")).toHaveLength(2));
+    t.queue.resume();
+    const [warmed, guarded] = await outcome;
+    expect(warmed.status).toBe("fulfilled");
+    expect(guarded.status === "rejected" && PrintLayoutChangedError.is(guarded.reason)).toBe(true);
+  });
+
+  it("ошибка хранения при замене PDF не оставляет прежнюю метку согласованного пакета", async () => {
+    const t = production();
+    await t.printFiles.prepare(job, { fingerprint: "fp1" });
+    t.renderer.books.set("b1", { fingerprint: "fp2" });
+    const writing = t.files.put.bind(t.files);
+    vi.spyOn(t.files, "put").mockImplementation(async (key, data) => {
+      if (key === "orders/o1/cover.pdf") throw new Error("interrupted write");
+      await writing(key, data);
+    });
+    await expect(t.printFiles.prepare(job, { fingerprint: "fp2" })).rejects.toThrow("interrupted write");
+    expect(t.files.text("orders/o1/package.fp")).toBeUndefined();
+    // В том числе обычный запрос без отпечатка обязан восстановить комплект, а не принять смесь PDF.
+    vi.mocked(t.files.put).mockRestore();
+    expect((await t.printFiles.prepare(job))?.fingerprint).toBe("fp2");
+    expect(t.files.text("orders/o1/package.pending")).toBeUndefined();
+  });
+
+  it("не помечает другой читательский PDF запрошенной версией и сохраняет прежний файл", async () => {
+    const t = production();
+    await t.printFiles.getFile(job, "reading", { fingerprint: "fp1" });
+    const previous = t.files.text("orders/o1/reading.pdf");
+    t.renderer.books.set("b1", { fingerprint: "fp2" });
+    await expect(t.printFiles.getFile(job, "reading", { force: true, fingerprint: "fp1" })).rejects.toSatisfy(PrintLayoutChangedError.is);
+    expect(t.files.text("orders/o1/reading.pdf")).toBe(previous);
+  });
+
+  it("запрос чтения со своим отпечатком проверяет и результат параллельного прогрева", async () => {
+    const t = production();
+    t.queue.pause();
+    const warm = t.printFiles.getFile(job, "reading");
+    const checked = t.printFiles.getFile(job, "reading", { fingerprint: "other" });
+    const outcome = Promise.allSettled([warm, checked]);
+    await vi.waitFor(() => expect(t.queue.requested.filter((k) => k === "reading:o1")).toHaveLength(2));
+    t.queue.resume();
+    const [a, b] = await outcome;
+    expect(a.status).toBe("fulfilled");
+    expect(b.status === "rejected" && PrintLayoutChangedError.is(b.reason)).toBe(true);
+  });
+
+  it("не доверяет старой метке неконтролируемого читательского PDF", async () => {
+    const t = production();
+    await t.files.put("orders/o1/reading.pdf", Buffer.from("wrong-pdf"));
+    await t.files.put("orders/o1/reading.fp", Buffer.from("fp1"));
+    expect((await t.printFiles.getFile(job, "reading", { fingerprint: "fp1" })).toString()).not.toBe("wrong-pdf");
+  });
+
   it("PDF для чтения просят из текущей версии — собранный из прежней пересобирается", async () => {
     const t = production();
     await t.printFiles.getFile(job, "reading", { fingerprint: "fp1" });
     await t.printFiles.getFile(job, "reading", { fingerprint: "fp1" });
     expect(t.renderer.calls.filter((c) => c.startsWith("reading"))).toHaveLength(1);
+    t.renderer.books.set("b1", { fingerprint: "fp2" });
     await t.printFiles.getFile(job, "reading", { fingerprint: "fp2" });
     expect(t.renderer.calls.filter((c) => c.startsWith("reading"))).toHaveLength(2);
   });
