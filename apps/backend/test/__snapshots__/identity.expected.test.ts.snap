@@ -120,11 +120,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Контекст 1: 33 маршрута) > cabinet (5 маршрутов): cabinetShelf, cabinetBook, cabinetPhotos, cabinetHelp, cabinetHelpAsk 1`] = `
 {
-  "body": "{"books":[{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","title":"Мама","subtitle":"История семьи","kind":"Маме","blank":false,"ordered":false,"progress":13,"progressLabel":"Написано 5 из 40 вопросов","counts":"420 слов · 2 фото","updated":"Изменена 20 ноября 2026 г.","deadline":{"text":"До дня рождения 10 дней","tone":"calm"},"order":{"id":"dddddddd-dddd-4ddd-8ddd-dddddddddddd","number":77,"label":"Заказ №77","status":"paid","statusLabel":"Оплачен","tone":"success"},"started":true,"writeSectionId":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","coverUrl":"/api/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/cover-image?w=480&v=faeb735529be","coverThumbUrl":"/api/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/cover-image?w=240&v=faeb735529be"}],"labels":{"newBook":"Новая книга","first":{"hello":"Здравствуйте, Айгерим!","text":"Давайте начнём вашу первую книгу. Это займёт меньше минуты — а дальше вы будете отвечать на вопросы в своём темпе.","create":"Создать книгу","coverTitle":"Ваша первая книга","steps":[{"title":"Выберите, для кого книга","text":"Любимому человеку, маме, о себе — от этого зависят вопросы и главы."},{"title":"Отвечайте на вопросы","text":"По одному в день, текстом или голосом. Всё сохраняется само."},{"title":"Оформите и закажите","text":"Обложка, фотографии, письма близких — и печать в твёрдом переплёте."}]}}}",
+  "body": "{"books":[{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","title":"Мама","subtitle":"История семьи","kind":"Маме","blank":false,"ordered":false,"progress":13,"progressLabel":"Написано 5 из 40 вопросов","counts":"420 слов · 2 фото","updated":"Изменена 20 ноября 2026 г.","deadline":{"text":"До дня рождения 10 дней","tone":"calm"},"order":{"id":"dddddddd-dddd-4ddd-8ddd-dddddddddddd","number":77,"label":"Заказ №77","status":"paid","statusLabel":"Оплачен","tone":"success"},"started":true,"writeSectionId":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","coverUrl":"/api/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/cover-image?w=480&v=5cf4b7be2acf","coverThumbUrl":"/api/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/cover-image?w=240&v=5cf4b7be2acf"}],"labels":{"newBook":"Новая книга","first":{"hello":"Здравствуйте, Айгерим!","text":"Давайте начнём вашу первую книгу. Это займёт меньше минуты — а дальше вы будете отвечать на вопросы в своём темпе.","create":"Создать книгу","coverTitle":"Ваша первая книга","steps":[{"title":"Выберите, для кого книга","text":"Любимому человеку, маме, о себе — от этого зависят вопросы и главы."},{"title":"Отвечайте на вопросы","text":"По одному в день, текстом или голосом. Всё сохраняется само."},{"title":"Оформите и закажите","text":"Обложка, фотографии, письма близких — и печать в твёрдом переплёте."}]}}}",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""xmRdraaibY90BG4XYTvSCVC6cho"",
+    "etag": ""uzEgJsL44stR3_9zer5kMB1JLLI"",
   },
   "request": "GET /api/v1/cabinet/shelf",
   "status": 200,
@@ -136,7 +136,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""xmRdraaibY90BG4XYTvSCVC6cho"",
+    "etag": ""uzEgJsL44stR3_9zer5kMB1JLLI"",
   },
   "request": "GET /api/v1/cabinet/shelf",
   "status": 304,
@@ -145,11 +145,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Контекст 1: 33 маршрута) > cabinet (5 маршрутов): cabinetShelf, cabinetBook, cabinetPhotos, cabinetHelp, cabinetHelpAsk 3`] = `
 {
-  "body": "{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","title":"Мама","subtitle":"История семьи","kind":"Маме","language":"ru","blank":false,"editable":true,"coverUrl":"/api/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/cover-image?w=480&v=e524be5138dd","coverThumbUrl":"/api/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/cover-image?w=240&v=e524be5138dd","card":{"eyebrow":"Следующий вопрос","title":"Какой момент запомнился больше всего?","text":null,"serif":true,"primary":{"href":"/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/questions?s=cccccccc-cccc-4ccc-8ccc-cccccccccccc","label":"Ответить"},"primaryWrite":true,"secondary":null,"moreText":null,"more":null},"deadline":null,"pathTitle":"Путь книги","steps":[{"key":"write","href":"/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/questions","title":"Написать","value":"5 из 40","action":"Продолжить","status":"partial","fraction":0.13,"bar":13,"active":true}],"needsTitle":"Стоит проверить","needsFix":"Исправить","needs":[],"chaptersTitle":"Главы","chaptersAside":"1 из 1 начаты","allChaptersLabel":"Все главы (1)","chapters":[{"key":"childhood","title":"Детство","label":"5/10","done":false,"percent":50,"sectionId":"cccccccc-cccc-4ccc-8ccc-cccccccccccc"}],"letters":{"href":"/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/letters","title":"Письма близких","text":"1 письмо","action":"Открыть","tab":"Письма"},"help":{"title":"Нужна помощь?","text":"Напишите нам в WhatsApp","url":"https://wa.me/77000000000"},"whereToStart":"С чего начать?","tips":["Начните с конкретного момента: где вы были, что видели, какая была погода.","Вспомните точную фразу — прямую речь приятно перечитывать.","Опишите, что вы чувствовали внутри в тот момент.","Добавьте деталь, которую знаете только вы двое.","Пишите так, будто рассказываете это вслух за чашкой чая.","Пара искренних предложений лучше страницы общих слов."],"tipsNote":null,"preview":{"href":"/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/preview","tab":"Макет","cta":"Посмотреть макет"},"editor":{"answerPlaceholder":"Ваш ответ… Пишите так, как рассказали бы вслух. Новый абзац — Enter.","prev":"Предыдущий","next":"Следующий","dictate":"Надиктовать","dictateTitle":"Надиктовать ответ голосом","stop":"Стоп","recording":"Запись идёт — говорите. Нажмите «Стоп», и текст появится в ответе.","recognizing":"Распознаём запись…"}}",
+  "body": "{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","title":"Мама","subtitle":"История семьи","kind":"Маме","language":"ru","blank":false,"editable":true,"coverUrl":"/api/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/cover-image?w=480&v=2b48112b7fbf","coverThumbUrl":"/api/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/cover-image?w=240&v=2b48112b7fbf","card":{"eyebrow":"Следующий вопрос","title":"Какой момент запомнился больше всего?","text":null,"serif":true,"primary":{"href":"/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/questions?s=cccccccc-cccc-4ccc-8ccc-cccccccccccc","label":"Ответить"},"primaryWrite":true,"secondary":null,"moreText":null,"more":null},"deadline":null,"pathTitle":"Путь книги","steps":[{"key":"write","href":"/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/questions","title":"Написать","value":"5 из 40","action":"Продолжить","status":"partial","fraction":0.13,"bar":13,"active":true}],"needsTitle":"Стоит проверить","needsFix":"Исправить","needs":[],"chaptersTitle":"Главы","chaptersAside":"1 из 1 начаты","allChaptersLabel":"Все главы (1)","chapters":[{"key":"childhood","title":"Детство","label":"5/10","done":false,"percent":50,"sectionId":"cccccccc-cccc-4ccc-8ccc-cccccccccccc"}],"letters":{"href":"/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/letters","title":"Письма близких","text":"1 письмо","action":"Открыть","tab":"Письма"},"help":{"title":"Нужна помощь?","text":"Напишите нам в WhatsApp","url":"https://wa.me/77000000000"},"whereToStart":"С чего начать?","tips":["Начните с конкретного момента: где вы были, что видели, какая была погода.","Вспомните точную фразу — прямую речь приятно перечитывать.","Опишите, что вы чувствовали внутри в тот момент.","Добавьте деталь, которую знаете только вы двое.","Пишите так, будто рассказываете это вслух за чашкой чая.","Пара искренних предложений лучше страницы общих слов."],"tipsNote":null,"preview":{"href":"/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/preview","tab":"Макет","cta":"Посмотреть макет"},"editor":{"answerPlaceholder":"Ваш ответ… Пишите так, как рассказали бы вслух. Новый абзац — Enter.","prev":"Предыдущий","next":"Следующий","dictate":"Надиктовать","dictateTitle":"Надиктовать ответ голосом","stop":"Стоп","recording":"Запись идёт — говорите. Нажмите «Стоп», и текст появится в ответе.","recognizing":"Распознаём запись…"}}",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""ZHxCHB8Fc_mo8N8sNwa5ku5fylU"",
+    "etag": ""xO1XaDglielhCPedaZ1jhAi8SVs"",
   },
   "request": "GET /api/v1/cabinet/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   "status": 200,
@@ -161,7 +161,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""ZHxCHB8Fc_mo8N8sNwa5ku5fylU"",
+    "etag": ""xO1XaDglielhCPedaZ1jhAi8SVs"",
   },
   "request": "GET /api/v1/cabinet/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   "status": 304,

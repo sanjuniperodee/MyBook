@@ -1,4 +1,9 @@
 import { createHash } from "node:crypto";
+import { coverPhotoIds, getCoverTemplate } from "./covers";
+import { BACK_PHOTO_SLOTS, BACK_TEXT_MAX, backPhotoIds, DEFAULT_BACK_LAYOUT, isBackLayout, resolveBackLayout } from "./cover-back";
+import { parseCoverBack } from "./cover-design/parse";
+import { frameKey, parseFrames } from "./photo-frame";
+import { printableText } from "./printable";
 
 /**
  * Версия и адрес картинки обложки — чистые функции без рисования: адрес с версией отдают ответы API (оба HTTP-процесса,
@@ -11,6 +16,8 @@ export type CoverImageWidth = (typeof COVER_IMAGE_WIDTHS)[number];
 
 export type CoverBook = {
   id: string;
+  language: string;
+  photoFrames: unknown;
   coverTemplate: string;
   coverDesign: unknown;
   coverLines?: boolean | null;
@@ -41,15 +48,36 @@ export interface CoverImageOptions {
   pages?: number;
 }
 
-/** Версия картинки: меняется вместе со всем, что видно на лицевой крышке (шаблон, надписи, фото, формат). */
+// Keep the external 12-hex version shape while separating all pre-fix immutable entries.
+const COVER_CACHE_SCHEMA = 2;
+
+function slotFrames(raw: unknown, side: "cover" | "back", ids: readonly (string | null)[]) {
+  const frames = parseFrames(raw);
+  return ids.map((id, i) => id ? frames[frameKey(side, i)] ?? null : null);
+}
+
+/** Версия картинки: язык книги, данные обложки и именно те кадры, которые читает печатный шаблон. */
 export function coverImageVersion(b: CoverBook): string {
-  const visible = [b.coverTemplate, b.coverDesign, b.coverLines ?? null, b.coverPhotoId, b.coverPhotoExtra ?? null, b.title, b.subtitle, b.format, b.theme, b.authorName, b.recipientName, b.hideRecipientOnCover, b.namesOnCover ?? null, process.env.COVER_ART_VERSION ?? ""];
+  const template = getCoverTemplate(b.coverTemplate, b.coverLines ?? true);
+  const visible = [
+    COVER_CACHE_SCHEMA, b.coverTemplate, template.rev ?? null, b.language, b.coverDesign, b.coverLines ?? null,
+    b.coverPhotoId, b.coverPhotoExtra ?? null, slotFrames(b.photoFrames, "cover", coverPhotoIds(b)),
+    b.title, b.subtitle, b.format, b.theme, b.authorName, b.recipientName, b.hideRecipientOnCover,
+    b.namesOnCover ?? null, process.env.COVER_ART_VERSION ?? "",
+  ];
   return createHash("sha1").update(JSON.stringify(visible)).digest("hex").slice(0, 12);
 }
 
-/** Версия оборота: вариант, текст, фото и оформление оборота, подпись и имена, а также фон лица (по нему цвета надписей). */
+/** Оборот/развёртка зависят также от кадров оборота и года, когда он печатается рядом с именами. */
 export function coverBackVersion(b: CoverBook): string {
-  const visible = [b.backLayout ?? null, b.backText ?? null, b.backPhotoId ?? null, b.backPhotoExtra ?? null, b.coverBack ?? null, b.occasionDate ?? null, coverImageVersion(b)];
+  const ids = backPhotoIds({ backPhotoId: b.backPhotoId ?? null, backPhotoExtra: b.backPhotoExtra });
+  const text = printableText(b.backText ?? "").trim().slice(0, BACK_TEXT_MAX);
+  const layout = resolveBackLayout(isBackLayout(b.backLayout) ? b.backLayout : DEFAULT_BACK_LAYOUT, text, ids.length);
+  const layered = !!parseCoverBack(b.coverBack)?.layers;
+  const frames = layered ? [] : slotFrames(b.photoFrames, "back", ids.slice(0, BACK_PHOTO_SLOTS[layout] ?? 0));
+  const showsYear = !layered && (layout === "minimal" || (!text && (layout === "fullPhoto" || layout === "polaroids")));
+  const year = showsYear ? (b.occasionDate ? Number(b.occasionDate.slice(0, 4)) : new Date().getFullYear()) : null;
+  const visible = [b.backLayout ?? null, b.backText ?? null, b.backPhotoId ?? null, b.backPhotoExtra ?? null, b.coverBack ?? null, frames, year, coverImageVersion(b)];
   return createHash("sha1").update(JSON.stringify(visible)).digest("hex").slice(0, 12);
 }
 
@@ -62,3 +90,9 @@ export const coverImagePath = (b: CoverBook, width: CoverImageWidth) => `/api/bo
 
 /** Адрес картинки оборота (ширину ?w= подставляет клиент): версия оборота в адресе. */
 export const coverBackImagePath = (b: CoverBook) => `/api/books/${b.id}/cover-image?side=back&v=${coverBackVersion(b)}`;
+
+/** Existing back/editor URLs may carry the bare back revision (the rest of their request URL already names side/pages). */
+export function versionedCoverRequest(queryVersion: string | null, version: string, o: CoverImageOptions): boolean {
+  if (queryVersion === version) return true;
+  return (o.side === "back" || o.side === "spread") && version.slice(version.lastIndexOf("-") + 1) === queryVersion;
+}
