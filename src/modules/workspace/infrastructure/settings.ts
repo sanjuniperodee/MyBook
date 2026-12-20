@@ -356,11 +356,13 @@ const defs: Record<SettingKey, Def> = settingDefs;
  */
 const store = globalThis as unknown as { __mybookSettings?: { at: number; values: Map<string, string> } | null };
 const TTL_MS = 10_000;
+// Only registered settings belong to this cache, not the append-only print-profile snapshots.
+const cacheKeys = Object.keys(defs);
 
 async function load() {
   const cache = store.__mybookSettings;
   if (cache && Date.now() - cache.at < TTL_MS) return cache.values;
-  const rows = await db.select().from(crmSettings);
+  const rows = await db.select().from(crmSettings).where(inArray(crmSettings.key, cacheKeys));
   const values = new Map<string, string>();
   for (const r of rows) {
     const def = defs[r.key as SettingKey];
