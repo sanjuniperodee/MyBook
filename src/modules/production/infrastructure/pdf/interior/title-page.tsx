@@ -1,5 +1,6 @@
 import "server-only";
-import { Page, Text, View } from "@react-pdf/renderer";
+import { Text, Page, View } from "@react-pdf/renderer";
+import { BookText } from "../book-text";
 import { editorialProfile } from "@/lib/book/editorial-edition";
 import { folioArtwork } from "@/lib/book/editorial-edition/plan";
 import { titleEmblemShapes } from "@/lib/book/interior-art";
@@ -24,15 +25,15 @@ export function TitlePage({ kit }: { kit: PdfKit }) {
   const layout = design.titlePage?.layout ?? "center";
   // Самое длинное слово названия — целиком в ширину полосы набора (как TitlePage в HTML).
   const title = (size: number, align: "left" | "center") => (
-    <Text hyphenationCallback={noHyphens} style={{ ...textFace(design.display, fitWordSize(content.title, design.display, size, textArea(kit.format).w * MM_TO_PT)), lineHeight: layout === "stack" ? TITLE_LAYOUT.stackLineHeight : FRONT.title.lineHeight, textAlign: align, color: design.titlePage?.color === "accent" ? P.accent : P.ink }}>
+    <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...textFace(design.display, fitWordSize(content.title, design.display, size, textArea(kit.format).w * MM_TO_PT)), lineHeight: layout === "stack" ? TITLE_LAYOUT.stackLineHeight : FRONT.title.lineHeight, textAlign: align, color: design.titlePage?.color === "accent" ? P.accent : P.ink }}>
       {content.title}
-    </Text>
+    </BookText>
   );
   const subtitle = (align: "left" | "center") =>
-    content.subtitle ? <Text hyphenationCallback={noHyphens} style={{ ...italicBody, fontSize: S.subtitle, marginTop: FRONT.subtitle.before, textAlign: align, color: P.muted }}>{content.subtitle}</Text> : null;
+    content.subtitle ? <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...italicBody, fontSize: S.subtitle, marginTop: FRONT.subtitle.before, textAlign: align, color: P.muted }}>{content.subtitle}</BookText> : null;
   const line = titleLineText(design, content.authorName);
-  const author = (align: "left" | "center") => (line ? <Text hyphenationCallback={noHyphens} style={{ ...labelStyle(kit, P.muted), textAlign: align }}>{line}</Text> : null);
-  const year = (align: "left" | "center" | "right") => <Text style={{ ...labelStyle(kit, P.muted, S.year), textAlign: align }}>{content.year}</Text>;
+  const author = (align: "left" | "center") => (line ? <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...labelStyle(kit, P.muted), textAlign: align }}>{line}</BookText> : null);
+  const year = (align: "left" | "center" | "right") => <BookText language={kit.content.language} style={{ ...labelStyle(kit, P.muted, S.year), textAlign: align }}>{content.year}</BookText>;
   // Рисунок книги (ИИ-дизайнер) над названием: общая графика полосы рядом с рамкой.
   const emblem = <PdfPageLayer shapes={edition ? folioArtwork(edition, "title", kit.format) : titleEmblemShapes(design.emblem, layout, { w: box.w, h: box.h, palette: P })} box={box} />;
   const bar = <View style={{ width: TITLE_LAYOUT.bar * scale, height: TITLE_LAYOUT.barThickness, backgroundColor: P.accent, marginVertical: S.vignetteGap }} />;

@@ -1,5 +1,6 @@
 import { Controller, Inject, UseGuards } from "@nestjs/common";
 import type { Output, Parsed } from "@mybook/contracts";
+import { isLocale } from "@/i18n/config";
 import { messagesFor } from "@/i18n/messages";
 import { cabinetBookView, cabinetHelpView, cabinetPhotosView, cabinetShelfView } from "@/lib/cabinet/views";
 import { isBookEditableBy } from "@/modules/authoring/domain";
@@ -17,7 +18,7 @@ export class CabinetController {
 
   @Endpoint("cabinetShelf")
   async shelf(@CurrentUser() user: AuthUser): Promise<Output<"cabinetShelf">> {
-    const locale = user.locale === "kk" ? "kk" : "ru";
+    const locale = isLocale(user.locale) ? user.locale : "ru";
     const m = messagesFor(locale);
     const books = await this.cabinet.shelfBooks(user.id, locale, m);
     return cabinetShelfView(books, user.name, m);
@@ -26,7 +27,7 @@ export class CabinetController {
   @Endpoint("cabinetBook")
   @UseGuards(BookAccessGuard)
   async book(@CurrentUser() user: AuthUser, @BookAccess() access: AccessibleBook): Promise<Output<"cabinetBook">> {
-    const locale = user.locale === "kk" ? "kk" : "ru";
+    const locale = isLocale(user.locale) ? user.locale : "ru";
     const m = messagesFor(locale);
     const hub = await this.cabinet.bookHub(access.book, locale, m);
     return cabinetBookView(access.book, hub, locale, m);
@@ -35,7 +36,7 @@ export class CabinetController {
   @Endpoint("cabinetPhotos")
   @UseGuards(BookAccessGuard)
   async photos(@CurrentUser() user: AuthUser, @BookAccess() access: AccessibleBook): Promise<Output<"cabinetPhotos">> {
-    const locale = user.locale === "kk" ? "kk" : "ru";
+    const locale = isLocale(user.locale) ? user.locale : "ru";
     const m = messagesFor(locale);
     const editable = access.book.status === "draft" && isBookEditableBy(access.book.userId, access.viewer);
     const data = await this.cabinet.photosTab(access.book, editable, m);
@@ -49,7 +50,7 @@ export class CabinetController {
     @BookAccess() access: AccessibleBook,
     @Input() input: Parsed<"cabinetHelp">,
   ): Promise<Output<"cabinetHelp">> {
-    const locale = user.locale === "kk" ? "kk" : "ru";
+    const locale = isLocale(user.locale) ? user.locale : "ru";
     const m = messagesFor(locale);
     const thread = await this.cabinet.helpThread(access.book, user.id);
     return cabinetHelpView(thread, input.section, m);
@@ -62,7 +63,7 @@ export class CabinetController {
     @BookAccess() access: AccessibleBook,
     @Input() input: Parsed<"cabinetHelpAsk">,
   ): Promise<Output<"cabinetHelpAsk">> {
-    const locale = user.locale === "kk" ? "kk" : "ru";
+    const locale = isLocale(user.locale) ? user.locale : "ru";
     const r = await this.cabinet.helpAsk(
       access.book,
       user,

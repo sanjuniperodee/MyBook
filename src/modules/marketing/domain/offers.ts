@@ -38,6 +38,11 @@ export const offerTexts = {
     book: (title: string, url: string) => `«${title}» kitobingizni shu yerda davom ettirishingiz mumkin: ${url}`,
     discount: (p: number, code: string, until: string, url: string) => `Sizga shaxsiy ${p}% chegirma — ${code} promokodi, amal qilish muddati — ${until}. Havola orqali chegirma o‘zi qo‘shiladi: ${url}`,
   },
+  tr: {
+    order: (n: number, url: string) => `Siparişiniz (#${n}): ${url}\nBuradan ödeme yapabilir ve siparişinizin durumunu takip edebilirsiniz.`,
+    book: (title: string, url: string) => `“${title}” adlı kitabınıza buradan devam edebilirsiniz: ${url}`,
+    discount: (p: number, code: string, until: string, url: string) => `Size özel %${p} indirim: ${code} kodu ${until} tarihine kadar geçerlidir. Bu bağlantıyla indirim otomatik uygulanır: ${url}`,
+  },
   en: {
     order: (n: number, url: string) => `Your order №${n}: ${url}\nThere you can pay and follow its status.`,
     book: (title: string, url: string) => `You can continue your book “${title}” here: ${url}`,

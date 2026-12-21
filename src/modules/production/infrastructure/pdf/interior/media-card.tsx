@@ -1,5 +1,6 @@
 import "server-only";
-import { Link, Text, View } from "@react-pdf/renderer";
+import { Text, Link, View } from "@react-pdf/renderer";
+import { BookText } from "../book-text";
 import { mediaCardBox, mediaIcon, mediaSource, qrDrawing, qrInk, type AnswerMedia } from "@/lib/book/answer-media";
 import { MEDIA_CARD } from "@/lib/book/typesetting";
 import { face } from "@/modules/production/infrastructure/pdf/fonts";
@@ -35,9 +36,9 @@ export function MediaCard({ kit, media, id }: { kit: PdfKit; media: AnswerMedia;
       <View style={{ width: box.textWidth, marginLeft: box.gap, justifyContent: "center" }}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <PdfDrawing drawing={mediaIcon(media.kind, icon, P.accent)} />
-          <Text hyphenationCallback={noHyphens} style={{ ...labelStyle(kit, P.accent), marginLeft: 4 * scale, maxLines: 1 }}>
+          <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...labelStyle(kit, P.accent), marginLeft: 4 * scale, maxLines: 1 }}>
             {source ? `${t.media[media.kind]} · ${source}` : t.media[media.kind]}
-          </Text>
+          </BookText>
         </View>
         {media.title ? (
           <Text
@@ -55,9 +56,9 @@ export function MediaCard({ kit, media, id }: { kit: PdfKit; media: AnswerMedia;
             {media.title}
           </Text>
         ) : null}
-        <Text hyphenationCallback={noHyphens} style={{ ...kit.italicBody, fontSize: S.caption, lineHeight: 1.3, color: P.muted, marginTop: MEDIA_CARD.noteGap * scale, maxLines: 2 }}>
+        <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...kit.italicBody, fontSize: S.caption, lineHeight: 1.3, color: P.muted, marginTop: MEDIA_CARD.noteGap * scale, maxLines: 2 }}>
           {t.media.scan[media.kind]}
-        </Text>
+        </BookText>
       </View>
     </View>
   );

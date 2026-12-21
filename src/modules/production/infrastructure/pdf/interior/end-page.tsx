@@ -1,5 +1,6 @@
 import "server-only";
-import { Page, Text } from "@react-pdf/renderer";
+import { Page } from "@react-pdf/renderer";
+import { BookText } from "../book-text";
 import { endPageText } from "@/lib/book/end-page";
 import { DISPLAY_TOP, FRONT, VIGNETTE_RULE } from "@/lib/book/typesetting";
 import { Folio } from "./folio";
@@ -17,8 +18,8 @@ export function EndPage({ kit }: { kit: PdfKit }) {
       <Folio kit={kit} frame={kit.design.frame} />
       <Placed top={DISPLAY_TOP.end}>
         <Vignette kit={kit} rule={VIGNETTE_RULE.end} colors={P} />
-        {text ? <Text hyphenationCallback={noHyphens} style={{ ...kit.italicBody, fontSize: S.end, textAlign: "center", color: P.ink }}>{text}</Text> : null}
-        <Text style={{ ...labelStyle(kit, P.muted), textAlign: "center", marginTop: FRONT.endYear.before }}>{content.year}</Text>
+        {text ? <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...kit.italicBody, fontSize: S.end, textAlign: "center", color: P.ink }}>{text}</BookText> : null}
+        <BookText language={kit.content.language} style={{ ...labelStyle(kit, P.muted), textAlign: "center", marginTop: FRONT.endYear.before }}>{content.year}</BookText>
       </Placed>
     </Page>
   );

@@ -219,7 +219,7 @@ export interface PlanInput {
 
 const intField = z.number().int().min(0).max(MAX_PRICE);
 const textSchema = z.object({ name: z.string().max(PLAN_TEXT_MAX.name).optional(), badge: z.string().max(PLAN_TEXT_MAX.badge).optional(), lead: z.string().max(PLAN_TEXT_MAX.lead).optional(), intro: z.string().max(PLAN_TEXT_MAX.intro).optional() }).strict();
-const textsSchema = z.object({ ru: textSchema.optional(), kk: textSchema.optional(), uz: textSchema.optional(), en: textSchema.optional() }).strict().optional();
+const textsSchema = z.object({ ru: textSchema.optional(), kk: textSchema.optional(), uz: textSchema.optional(), en: textSchema.optional(), tr: textSchema.optional() }).strict().optional();
 const planInputSchema = z
   .object({
     id: z.string().max(40).nullable(),

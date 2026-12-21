@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/config";
 import type { CoverMeta } from "@/lib/book/covers/meta";
 import type { CoverTemplate, CoverTextStyle } from "@/lib/book/covers/types";
 import { cssFont, pdfLineCss } from "@/lib/book/fonts";
@@ -60,6 +61,7 @@ export function Ornament({ kind, color, size = "3.5cqw", line }: NonNullable<Cov
 /** Текст лицевой стороны: заголовок, подзаголовок, орнамент и имена. Размеры — в cqw от ширины лицевой стороны. */
 export function CoverText({
   template,
+  language,
   title: rawTitle,
   subtitle: rawSubtitle,
   names: rawNames,
@@ -67,6 +69,7 @@ export function CoverText({
   format = "a5",
 }: {
   template: CoverMeta;
+  language?: Locale;
   title: string;
   subtitle?: string;
   names?: string;
@@ -95,6 +98,7 @@ export function CoverText({
   const namesLine = names ? <div style={css(template.names, names)}>{names}</div> : null;
   return (
     <div
+      lang={language}
       className="absolute flex flex-col"
       style={{ left: `${ta.x * 100}%`, top: `${ta.y * 100}%`, width: `${ta.w * 100}%`, height: `${ta.h * 100}%`, justifyContent: justify, alignItems: items }}
     >
@@ -110,6 +114,7 @@ export function CoverText({
 
 export interface CoverFaceProps {
   template: CoverMeta;
+  language?: Locale;
   format?: string;
   title: string;
   subtitle?: string;
@@ -126,12 +131,13 @@ export interface CoverFaceProps {
   photoHint?: string;
 }
 
-export function CoverFace({ template, format: formatId = "a5", title, subtitle, names, svg, className, lite, priority, titlePlaceholder = "…", photoHint }: CoverFaceProps) {
+export function CoverFace({ language, template, format: formatId = "a5", title, subtitle, names, svg, className, lite, priority, titlePlaceholder = "…", photoHint }: CoverFaceProps) {
   const format = getFormat(formatId);
   // Пропорции — крышки, как в печати (её рисует и /api/covers), а не страницы блока.
   const board = boardOf(format);
   return (
     <div
+      lang={language}
       className={cn("relative overflow-hidden select-none", className)}
       style={{ aspectRatio: `${board.w} / ${board.h}`, containerType: "inline-size", background: template.swatch }}
     >

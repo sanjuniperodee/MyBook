@@ -19,6 +19,7 @@ const dictionaries: Record<Locale, React.ComponentType<{ children: React.ReactNo
   kk: dynamic(() => import("./dictionary/kk")),
   ky: dynamic(() => import("./dictionary/ky")),
   uz: dynamic(() => import("./dictionary/uz")),
+  tr: dynamic(() => import("./dictionary/tr")),
   en: dynamic(() => import("./dictionary/en")),
 };
 

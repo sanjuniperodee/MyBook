@@ -1,5 +1,6 @@
 import "server-only";
-import { Text, View } from "@react-pdf/renderer";
+import { View } from "@react-pdf/renderer";
+import { BookText } from "../book-text";
 import type { Style } from "@react-pdf/stylesheet";
 import { mm } from "@/lib/book/formats";
 import { RUNNING_HEAD, runningHeadTop, runningRuleTop } from "@/lib/book/typesetting";
@@ -15,8 +16,8 @@ export function RunningHead({ kit, chapterTitle }: { kit: PdfKit; chapterTitle: 
   const recto = { ...style, textAlign: outer ? "right" : "center" } as Style;
   return (
     <>
-      <Text fixed style={verso} render={({ pageNumber }) => (pageNumber % 2 === 0 ? content.title : "")} />
-      <Text fixed style={recto} render={({ pageNumber }) => (pageNumber % 2 === 1 ? chapterTitle : "")} />
+      <BookText language={kit.content.language} fixed style={verso} render={({ pageNumber }) => (pageNumber % 2 === 0 ? content.title : "")} />
+      <BookText language={kit.content.language} fixed style={recto} render={({ pageNumber }) => (pageNumber % 2 === 1 ? chapterTitle : "")} />
       {design.runningHead === "ruled" ? (
         <View fixed style={{ position: "absolute", top: mm(B + runningRuleTop(format)), left: mm(B + side), right: mm(B + side), height: RUNNING_HEAD.rule, backgroundColor: design.palette.rule }} />
       ) : null}

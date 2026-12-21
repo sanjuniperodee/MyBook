@@ -1,5 +1,6 @@
 import "server-only";
-import { Page, Text } from "@react-pdf/renderer";
+import { Page } from "@react-pdf/renderer";
+import { BookText } from "../book-text";
 import { FRONT } from "@/lib/book/typesetting";
 import { dedicationFit } from "@/lib/book/dedication-fit";
 import { Folio } from "./folio";
@@ -15,7 +16,7 @@ export function Dedication({ kit, text }: { kit: PdfKit; text: string }) {
       <Frame kit={kit} colors={P} />
       <Folio kit={kit} frame={kit.design.frame} />
       <Placed top={fit.top}>
-        <Text hyphenationCallback={noHyphens} style={{ ...kit.italicBody, fontSize: fit.size, lineHeight: FRONT.dedication.lineHeight, textAlign: "center", color: P.ink, maxWidth: FRONT.dedication.maxWidth }}>{text}</Text>
+        <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...kit.italicBody, fontSize: fit.size, lineHeight: FRONT.dedication.lineHeight, textAlign: "center", color: P.ink, maxWidth: FRONT.dedication.maxWidth }}>{text}</BookText>
       </Placed>
     </Page>
   );

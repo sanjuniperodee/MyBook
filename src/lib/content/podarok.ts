@@ -1,4 +1,5 @@
 import { toPublic, type Locale } from "@/i18n/config";
+import { podarokTr } from "./podarok-tr";
 import { AD_CREATIVES } from "@/lib/content/ad-skidka";
 import { LANDING_META_PIXEL_ID, normalizeCreative } from "@/shared/domain/landing";
 
@@ -251,10 +252,11 @@ export function landingConfigFrom(raw: unknown): PodarokConfig {
 }
 
 /** Тексты страницы по языку: казахские, если заданы, иначе русские. */
-export const podarokCopy = (c: PodarokConfig, locale: Locale): PodarokCopy => (toPublic(locale) === "kk" && c.copy.kk ? c.copy.kk : c.copy.ru);
+export const podarokCopy = (c: PodarokConfig, locale: Locale): PodarokCopy => (locale === "tr" ? podarokTr : toPublic(locale) === "kk" && c.copy.kk ? c.copy.kk : c.copy.ru);
 
 /** Первое сообщение в WhatsApp: фраза креатива (?c=) на языке страницы, иначе фраза по умолчанию. */
 export function podarokWhatsappText(c: PodarokConfig, creative: string | null | undefined, locale: Locale): string {
+  if (locale === "tr") return "Merhaba! Kitap için sunulan indirim hakkında bilgi almak istiyorum.";
   const kk = toPublic(locale) === "kk";
   const key = normalizeCreative(creative);
   const hit = key ? c.creatives.find((x) => x.key === key) : undefined;

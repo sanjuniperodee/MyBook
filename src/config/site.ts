@@ -490,7 +490,7 @@ function sanitizeCustomPlan(raw: unknown, taken: ReadonlySet<string>): Plan | nu
 
 /** Название тарифа без словарей (для проверок): из текстов на любом языке. */
 function planName(plan: Pick<Plan, "texts">): string {
-  return plan.texts?.ru?.name || plan.texts?.kk?.name || plan.texts?.en?.name || plan.texts?.uz?.name || "";
+  return plan.texts?.ru?.name || plan.texts?.kk?.name || plan.texts?.en?.name || plan.texts?.uz?.name || plan.texts?.tr?.name || "";
 }
 
 function applyPlanOverride(d: Plan, o: PlanOverride | undefined): Plan {

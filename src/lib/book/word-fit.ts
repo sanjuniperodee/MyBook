@@ -25,12 +25,14 @@ export interface WordFitFace {
 /** Ширина слова (без пробелов), в кеглях — по ширинам знаков шрифта. */
 export function wordWidthEm(word: string, face: WordFitFace): number {
   const widths = FONT_WIDTHS[face.font];
+  const fallback = fontFaces[face.font].fallback;
+  const fallbackWidths = fallback && FONT_WIDTHS[fallback];
   const avg = (fontFaces[face.font].width ?? 0.55) * 1000;
   const tracking = face.tracking ?? 0;
   let w = 0;
   for (const ch of face.upper ? word.toUpperCase() : word) {
     const i = INDEX.get(ch);
-    w += ((i === undefined ? 0 : widths[i]) || avg) / 1000 + tracking;
+    w += ((i === undefined ? 0 : widths[i] || fallbackWidths?.[i]) || avg) / 1000 + tracking;
   }
   return w;
 }
@@ -58,6 +60,8 @@ export function countLinesEm(text: string, face: WordFitFace, width: number): nu
 /** Ширина самого длинного слова, в кеглях. */
 export function longestWordEm(text: string, face: WordFitFace): number {
   const widths = FONT_WIDTHS[face.font];
+  const fallback = fontFaces[face.font].fallback;
+  const fallbackWidths = fallback && FONT_WIDTHS[fallback];
   const avg = (fontFaces[face.font].width ?? 0.55) * 1000;
   const tracking = face.tracking ?? 0;
   let max = 0;
@@ -65,7 +69,7 @@ export function longestWordEm(text: string, face: WordFitFace): number {
     let w = 0;
     for (const ch of word) {
       const i = INDEX.get(ch);
-      w += ((i === undefined ? 0 : widths[i]) || avg) / 1000 + tracking;
+      w += ((i === undefined ? 0 : widths[i] || fallbackWidths?.[i]) || avg) / 1000 + tracking;
     }
     max = Math.max(max, w);
   }

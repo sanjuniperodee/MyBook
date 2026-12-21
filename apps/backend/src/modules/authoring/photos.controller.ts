@@ -192,7 +192,7 @@ export class PhotosController {
     const res = await this.assistant.dictate({
       data: Buffer.from(await audio.arrayBuffer()).toString("base64"),
       mime: audio.type || "audio/mp4",
-      language: book.language === "kk" ? "kk" : "ru",
+      language: isLocale(book.language) ? book.language : defaultLocale,
     });
     if ("error" in res) {
       log.error(`dictation: ${res.error}`);

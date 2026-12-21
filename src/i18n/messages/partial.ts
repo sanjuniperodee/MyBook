@@ -23,11 +23,17 @@ import { share as uzLetterShare } from "./uz/letter-share";
 import { orderStatus as uzOrderStatus, orderStatusDigital as uzOrderStatusDigital } from "./uz/order-status";
 import { plans as uzPlans } from "./uz/plans";
 import { date as enDate, errors as enErrors } from "./en/basics";
+import { date as trDate, errors as trErrors } from "./tr/basics";
 import { book as enBook } from "./en/book";
+import { book as trBook } from "./tr/book";
 import { card as enGiftCard } from "./en/gift-card";
+import { card as trGiftCard } from "./tr/gift-card";
 import { share as enLetterShare } from "./en/letter-share";
+import { share as trLetterShare } from "./tr/letter-share";
 import { orderStatus as enOrderStatus, orderStatusDigital as enOrderStatusDigital } from "./en/order-status";
+import { orderStatus as trOrderStatus, orderStatusDigital as trOrderStatusDigital } from "./tr/order-status";
 import { plans as enPlans } from "./en/plans";
+import { plans as trPlans } from "./tr/plans";
 import { date as ruDate, errors as ruErrors } from "./ru/basics";
 import { book as ruBook } from "./ru/book";
 import { card as ruGiftCard } from "./ru/gift-card";
@@ -41,6 +47,7 @@ const parts = {
   ky: { book: kyBook, errors: kyErrors, date: kyDate, giftCard: kyGiftCard, letterShare: kyLetterShare, plans: kyPlans, orderStatus: kyOrderStatus, orderStatusDigital: kyOrderStatusDigital },
   uz: { book: uzBook, errors: uzErrors, date: uzDate, giftCard: uzGiftCard, letterShare: uzLetterShare, plans: uzPlans, orderStatus: uzOrderStatus, orderStatusDigital: uzOrderStatusDigital },
   en: { book: enBook, errors: enErrors, date: enDate, giftCard: enGiftCard, letterShare: enLetterShare, plans: enPlans, orderStatus: enOrderStatus, orderStatusDigital: enOrderStatusDigital },
+  tr: { book: trBook, errors: trErrors, date: trDate, giftCard: trGiftCard, letterShare: trLetterShare, plans: trPlans, orderStatus: trOrderStatus, orderStatusDigital: trOrderStatusDigital },
 } satisfies Record<Locale, unknown>;
 
 /** Подписи в самой книге: «Глава N», «Содержание», копирайт, финал — на языке книги. */

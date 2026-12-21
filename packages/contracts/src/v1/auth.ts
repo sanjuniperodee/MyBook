@@ -8,7 +8,7 @@ export const User = z
     name: z.string(),
     email: z.string(),
     phone: z.string().nullable(),
-    locale: z.enum(["ru", "kk"]),
+    locale: z.enum(["ru", "kk", "ky", "uz", "en", "tr"]),
     isStaff: z.boolean(),
   })
   .register(schemas, { id: "User" });

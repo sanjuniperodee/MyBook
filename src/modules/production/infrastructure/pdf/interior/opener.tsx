@@ -1,6 +1,7 @@
 import "server-only";
 /* eslint-disable jsx-a11y/alt-text -- react-pdf Image не поддерживает alt */
-import { Image, Page, Text, View } from "@react-pdf/renderer";
+import { Text, Image, Page, View } from "@react-pdf/renderer";
+import { BookText } from "../book-text";
 import { SUNRISE_WASH } from "@/lib/book/studies/sunrise-light-wash";
 import { mm } from "@/lib/book/formats";
 import type { PhotoItem } from "@/lib/book/layout";
@@ -56,7 +57,7 @@ function ChapterMark({ kit, colors, number, numeralSize = kit.sizes.numeral }: {
   const textAlign = design.opener.align;
   if (mark?.kind === "label")
     return (
-      <Text
+      <BookText language={kit.content.language}
         hyphenationCallback={noHyphens}
         style={{
           ...(design.opener.kicker ? { ...textFace(design.opener.kicker, S.kicker), color: colors.accent } : labelStyle(kit, colors.accent)),
@@ -65,10 +66,10 @@ function ChapterMark({ kit, colors, number, numeralSize = kit.sizes.numeral }: {
         }}
       >
         {mark.text}
-      </Text>
+      </BookText>
     );
   if (mark?.kind === "numeral")
-    return <Text style={{ ...textFace(design.opener.numeral ?? design.display, numeralSize), lineHeight: OPENER.numeral.lineHeight, textAlign, color: colors.accent, marginBottom: numeralSize * OPENER.numeral.after }}>{mark.text}</Text>;
+    return <BookText language={kit.content.language} style={{ ...textFace(design.opener.numeral ?? design.display, numeralSize), lineHeight: OPENER.numeral.lineHeight, textAlign, color: colors.accent, marginBottom: numeralSize * OPENER.numeral.after }}>{mark.text}</BookText>;
   return null;
 }
 
@@ -122,10 +123,10 @@ export function Opener({ kit, chapterKey, number, title, epigraph, photo }: { ki
       {folio}
       <Placed top={shot?.textTop ?? design.opener.top} align={align}>
         <ChapterMark kit={headingKit} colors={colors} number={number} />
-        <Text hyphenationCallback={noHyphens} style={{ ...textFace(design.display, fit.titleSize), lineHeight: OPENER.title.lineHeight, textAlign: align, color: colors.ink, maxWidth: OPENER.title.maxWidth }}>{title}</Text>
+        <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...textFace(design.display, fit.titleSize), lineHeight: OPENER.title.lineHeight, textAlign: align, color: colors.ink, maxWidth: OPENER.title.maxWidth }}>{title}</BookText>
         {design.opener.vignette === false ? <View style={{ height: S.vignetteGap }} /> : <Vignette kit={kit} rule={VIGNETTE_RULE.opener} colors={colors} align={align} />}
         {epigraph ? (
-          <Text hyphenationCallback={noHyphens} style={{ ...italicBody, fontSize: S.epigraph, lineHeight: OPENER.epigraph.lineHeight, textAlign: align, color: colors.muted, maxWidth: OPENER.epigraph.maxWidth[align], ...(fit.epigraphLines ? { maxLines: fit.epigraphLines, textOverflow: "ellipsis" as const } : {}) }}>{epigraph}</Text>
+          <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...italicBody, fontSize: S.epigraph, lineHeight: OPENER.epigraph.lineHeight, textAlign: align, color: colors.muted, maxWidth: OPENER.epigraph.maxWidth[align], ...(fit.epigraphLines ? { maxLines: fit.epigraphLines, textOverflow: "ellipsis" as const } : {}) }}>{epigraph}</BookText>
         ) : null}
       </Placed>
     </Page>
@@ -146,10 +147,10 @@ export function ChapterHead({ kit, chapterKey, number, title, epigraph, marked =
     <View {...zone(`c|${chapterKey}`)} wrap={false} style={{ alignItems: align === "left" ? "flex-start" : "center", marginBottom: H.after }}>
       {marked ? <ChapterPageMark kit={kit} chapterKey={chapterKey} /> : null}
       <ChapterMark kit={kit} colors={colors} number={number} numeralSize={H.numeral} />
-      <Text hyphenationCallback={noHyphens} style={{ ...textFace(design.display, H.title), lineHeight: OPENER.title.lineHeight, textAlign: align, color: colors.ink, maxWidth: OPENER.title.maxWidth }}>{title}</Text>
+      <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...textFace(design.display, H.title), lineHeight: OPENER.title.lineHeight, textAlign: align, color: colors.ink, maxWidth: OPENER.title.maxWidth }}>{title}</BookText>
       {design.opener.vignette === false ? <View style={{ height: S.vignetteGap }} /> : <Vignette kit={kit} rule={VIGNETTE_RULE.opener} colors={colors} align={align} />}
       {epigraph ? (
-        <Text hyphenationCallback={noHyphens} style={{ ...italicBody, fontSize: S.epigraph, lineHeight: OPENER.epigraph.lineHeight, textAlign: align, color: colors.muted, maxWidth: OPENER.epigraph.maxWidth[align], marginBottom: S.body * CHAPTER_HEAD.epigraphGap }}>{epigraph}</Text>
+        <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...italicBody, fontSize: S.epigraph, lineHeight: OPENER.epigraph.lineHeight, textAlign: align, color: colors.muted, maxWidth: OPENER.epigraph.maxWidth[align], marginBottom: S.body * CHAPTER_HEAD.epigraphGap }}>{epigraph}</BookText>
       ) : null}
     </View>
   );

@@ -3,6 +3,7 @@
  * Пропорции — как у крышки в развёртке для типографии (картон на кант больше блока), поэтому превью совпадает с печатью.
  * wrap — сколько миллиметров загиба показать вокруг крышки (редактор); в превью — 0.
  */
+import type { Locale } from "@/i18n/config";
 import { getCoverTemplate, renderCoverSvg } from "@/lib/book/covers";
 import type { PhotoRef } from "@/lib/book/covers/svg-kit";
 import { backgroundArt, boardSize, canvasGeometry, type CoverDesign, type CoverLayer, type CoverTexts } from "@/lib/book/cover-design";
@@ -32,6 +33,7 @@ export function designBackgroundSvg(templateId: string, formatId: string, design
 
 export interface DesignedCoverProps extends Partial<Pick<CoverLayersProps, "placeholders" | "layerProps">> {
   template: string;
+  language?: Locale;
   /** Декоративные линии рисунка шаблона под слоями (books.cover_lines); false — без них. */
   lines?: boolean;
   format?: string;
@@ -53,13 +55,13 @@ export interface DesignedCoverProps extends Partial<Pick<CoverLayersProps, "plac
   underlay?: CoverLayer[];
 }
 
-export function DesignedCover({ template, lines = true, format: formatId = "a5", design, texts, photos, wrap = 0, uid = "dc", lite, className, overlay, boardRef, placeholders, layerProps, backdrop, underlay }: DesignedCoverProps) {
+export function DesignedCover({ language, template, lines = true, format: formatId = "a5", design, texts, photos, wrap = 0, uid = "dc", lite, className, overlay, boardRef, placeholders, layerProps, backdrop, underlay }: DesignedCoverProps) {
   const format = getFormat(formatId);
   const board = boardSize(format);
   const g = canvasGeometry(format, wrap);
   const svg = backdrop ?? designBackgroundSvg(template, format.id, design, { wrap, uid, photos, lite, lines });
   return (
-    <div className={cn("relative overflow-hidden select-none", className)} style={{ aspectRatio: `${g.width} / ${g.height}`, background: "#EEE8E0" }}>
+    <div lang={language} className={cn("relative overflow-hidden select-none", className)} style={{ aspectRatio: `${g.width} / ${g.height}`, background: "#EEE8E0" }}>
       <div className="absolute inset-0 [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
       <div
         ref={boardRef}

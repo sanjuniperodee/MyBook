@@ -7,6 +7,7 @@
  * Модуль тяжёлый (шаблоны русского и английского — около 240 КБ), в браузер он грузится отдельно (import()).
  */
 import hyphenEn from "hyphen/en-us/index.js";
+import hyphenTr from "hyphen/tr/index.js";
 import hyphenRu from "hyphen/ru/index.js";
 import type { Locale } from "@/i18n/config";
 import { hyphenateKk, isKazakhWord } from "./hyphen-kk";
@@ -27,13 +28,17 @@ export function hyphenateWord(word: string, lang: Locale | undefined): string[] 
   const key = `${lang}:${word}`;
   let parts = cache.get(key);
   if (!parts) {
-    parts = isKazakhWord(word)
-      ? hyphenateKk(word)
-      : isUzbekWord(word)
-        ? lang === "en"
-          ? hyphenEn.hyphenateSync(word, { minWordLength: MIN_WORD }).split(SOFT_HYPHEN)
-          : hyphenateUz(word)
-        : hyphenRu.hyphenateSync(word, { minWordLength: MIN_WORD }).split(SOFT_HYPHEN);
+    if (lang === "tr" && /[a-zçğıöşü]/iu.test(word)) {
+      parts = hyphenTr.hyphenateSync(word, { minWordLength: MIN_WORD }).split(SOFT_HYPHEN);
+    } else if (isKazakhWord(word)) {
+      parts = hyphenateKk(word);
+    } else if (isUzbekWord(word)) {
+      parts = lang === "en"
+        ? hyphenEn.hyphenateSync(word, { minWordLength: MIN_WORD }).split(SOFT_HYPHEN)
+        : hyphenateUz(word);
+    } else {
+      parts = hyphenRu.hyphenateSync(word, { minWordLength: MIN_WORD }).split(SOFT_HYPHEN);
+    }
     if (cache.size < 50_000) cache.set(key, parts);
   }
   return parts;

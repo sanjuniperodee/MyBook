@@ -1,6 +1,7 @@
 import "server-only";
 import type { ReactNode } from "react";
 import { Text, View } from "@react-pdf/renderer";
+import { BookText } from "../book-text";
 import type { Style } from "@react-pdf/stylesheet";
 import { answerBlocks, rowsByBlock } from "@/lib/book/answer-blocks";
 import { layoutMedia } from "@/lib/book/answer-media";
@@ -31,16 +32,16 @@ function Heading({ kit, text, id }: { kit: PdfKit; text: string; id: string }) {
   };
   if (!heading.bar)
     return (
-      <Text {...mark(id)} hyphenationCallback={noHyphens} minPresenceAhead={KEEP_WITH_NEXT} style={style}>
+      <BookText language={kit.content.language} {...mark(id)} hyphenationCallback={noHyphens} minPresenceAhead={KEEP_WITH_NEXT} style={style}>
         {text}
-      </Text>
+      </BookText>
     );
   return (
     <View {...mark(id)} wrap={false} minPresenceAhead={KEEP_WITH_NEXT}>
       <View style={{ ...kit.measure, width: HEADING.bar.width * scale, height: HEADING.bar.thickness, backgroundColor: P.accent, marginBottom: HEADING.bar.after * scale, alignSelf: heading.align === "center" ? "center" : "flex-start" }} />
-      <Text hyphenationCallback={noHyphens} style={style}>
+      <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={style}>
         {text}
-      </Text>
+      </BookText>
     </View>
   );
 }

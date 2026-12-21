@@ -1,6 +1,7 @@
 import "server-only";
 /* eslint-disable jsx-a11y/alt-text -- react-pdf Image не поддерживает alt */
-import { Image, Page, Text } from "@react-pdf/renderer";
+import { Image, Page } from "@react-pdf/renderer";
+import { BookText } from "../book-text";
 import type { Style } from "@react-pdf/stylesheet";
 import { mm } from "@/lib/book/formats";
 import type { PhotoItem } from "@/lib/book/layout";
@@ -67,13 +68,13 @@ export function PhotoPage({ kit, group, chapterKey, startsChapter }: { kit: PdfK
       <PdfPageLayer shapes={edition && !design.editorialCustomFrame ? [] : plan.over} box={box} />
       {plan.cells.map((c) =>
         c.caption ? (
-          <Text
+          <BookText language={kit.content.language}
             key={`cap-${c.id}`}
             hyphenationCallback={noHyphens}
             style={{ ...captionStyle(kit, c.caption.size), ...(edition && !design.editorialCustomFrame ? { color: edition.palette.ink } : {}), position: "absolute", left: mm(B + c.caption.box.x), top: mm(B + c.caption.box.y), width: mm(c.caption.box.w), textAlign: "center", maxLines: c.caption.inside ? 1 : 3, textOverflow: "ellipsis" }}
           >
             {c.caption.text}
-          </Text>
+          </BookText>
         ) : null,
       )}
       <Folio kit={kit} paper={paper} plate={!!edition || plan.cells.some((c) => folioCovered(format, c.img))} solid={!!edition} avoid={edition && folioMark(edition, "photos", format, occupiedPhotoBoxes(plan.cells))} />

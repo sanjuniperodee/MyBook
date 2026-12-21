@@ -1,6 +1,8 @@
 import "server-only";
+import type { Locale } from "@/i18n/config";
+import { BookText } from "./book-text";
 /* eslint-disable jsx-a11y/alt-text -- react-pdf Image не поддерживает alt */
-import { Circle, Defs, Image, LinearGradient, Path, Rect, Stop, Svg, Text, View } from "@react-pdf/renderer";
+import { Circle, Defs, Image, LinearGradient, Path, Rect, Stop, Svg, View } from "@react-pdf/renderer";
 import type { Style } from "@react-pdf/stylesheet";
 import { gradDefs, gradFill } from "./grad";
 import {
@@ -63,7 +65,7 @@ function shapeEl(shape: Shape, i: number, gradientId?: string, o = 1): React.Rea
 }
 
 /** Текст слоя: копии (тень, контур) и сам текст — одинаковые блоки на всю рамку, сдвинутые на копию. */
-function TextLayerPdf({ layer, text, w, h, boardW, o }: { layer: TextLayer; text: string; w: number; h: number; boardW: number; o: number }) {
+function TextLayerPdf({ layer, text, w, h, boardW, o, language }: { language: Locale; layer: TextLayer; text: string; w: number; h: number; boardW: number; o: number }) {
   const s = layer.style;
   const size = mm(s.size * boardW);
   // Кегль после подбора по длинному слову — как в HTML (layerTextSize); поля подложки — от кегля стиля.
@@ -86,9 +88,9 @@ function TextLayerPdf({ layer, text, w, h, boardW, o }: { layer: TextLayer; text
   const below = s.valign === "bottom" ? 0 : OVERFLOW;
   const block = (dx: number, dy: number, color: string, opacity: number, key: string) => (
     <View key={key} style={{ position: "absolute", left: dx + pad, top: dy + pad - above, width: mm(w) - pad * 2, height: inner + above + below, flexDirection: "column", justifyContent: justify[s.valign] }}>
-      <Text hyphenationCallback={noHyphens} style={{ ...base, color, opacity }}>
+      <BookText language={language} hyphenationCallback={noHyphens} style={{ ...base, color, opacity }}>
         {text}
-      </Text>
+      </BookText>
     </View>
   );
   return (
@@ -160,14 +162,14 @@ function DecorLayerPdf({ layer, w, h, o }: { layer: Extract<CoverLayer, { kind: 
  * Слои обложки из конструктора на лицевой крышке front (мм развёртки): по порядку, каждый — в своей рамке с поворотом
  * вокруг центра и прозрачностью. images — готовые снимки слоёв (кадр и ч/б уже в файле) по id слоя.
  */
-export function CoverLayersPdf({ design, texts, front, images }: { design: Pick<CoverDesign, "layers">; texts: CoverTexts; front: MmRect; images: Map<string, Buffer> }) {
+export function CoverLayersPdf({ design, texts, front, images, language }: { language: Locale; design: Pick<CoverDesign, "layers">; texts: CoverTexts; front: MmRect; images: Map<string, Buffer> }) {
   return (
     <>
       {printedLayers(design, texts).map((l) => {
         const r = layerRect(l, front);
         let body: React.ReactNode = null;
         const o = l.opacity ?? 1;
-        if (l.kind === "text") body = <TextLayerPdf layer={l} text={printedLayerText(l, texts)} w={r.w} h={r.h} boardW={front.w} o={o} />;
+        if (l.kind === "text") body = <TextLayerPdf language={language} layer={l} text={printedLayerText(l, texts)} w={r.w} h={r.h} boardW={front.w} o={o} />;
         else if (l.kind === "image") {
           const data = images.get(l.id);
           if (!data) return null;
