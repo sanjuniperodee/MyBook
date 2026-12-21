@@ -472,6 +472,7 @@ function ChapterPagesView({ chapter: ch, contentKey, kit, pageW, px, bookTitle, 
         target={{ kind: "opener", chapterKey: ch.key }}
         label={tp?.openerAria(ch.title) ?? ""}
         onTarget={design.opener.photo ? onTarget : undefined}
+        folio={firstPage !== undefined ? firstPage - 1 : undefined}
       />
       )}
       {Array.from({ length: pages }, (_, k) => (
@@ -488,7 +489,7 @@ function ChapterPagesView({ chapter: ch, contentKey, kit, pageW, px, bookTitle, 
               {pagePhotos.filter((x) => photoPages[x.item.p.id] === k).map(pagePhoto)}
               {/* Колонцифра — номер полосы в книге: полосы раскладываются, как у PDF (полосы глав до неё — тоже). */}
               {firstPage !== undefined ? (
-                <Folio kit={kit} recto={(firstPage + k) % 2 === 1}>
+                <Folio kit={kit} recto={(firstPage + k) % 2 === 1} plate={pagePhotos.some((x) => photoPages[x.item.p.id] === k)} paper={PAPER}>
                   {folioText(design, firstPage + k)}
                 </Folio>
               ) : null}
@@ -510,6 +511,7 @@ function ChapterPagesView({ chapter: ch, contentKey, kit, pageW, px, bookTitle, 
           label={tp?.photoPageAria ?? ""}
           chip={onTarget ? tp?.afterChip(ch.photoPages.flat().length) : undefined}
           onTarget={onTarget}
+          firstFolio={firstPage !== undefined ? firstPage + pages : undefined}
         />
       ) : null}
     </>

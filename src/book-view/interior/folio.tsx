@@ -1,28 +1,50 @@
 import type { ReactNode } from "react";
 import { cssFont, pdfLineTranslate } from "@/lib/book/fonts";
-import type { InteriorDesign } from "@/lib/book/interiors";
+import { PAPER, type FrameKind, type InteriorDesign } from "@/lib/book/interiors";
 import { pageSide } from "@/lib/book/page-geometry";
-import { faceLineHeight, FOLIO, folioBottom, RUNNING_HEAD, runningHeadTop, runningRuleTop } from "@/lib/book/typesetting";
+import type { Rect } from "@/lib/book/formats";
+import { faceLineHeight, FOLIO, FOLIO_PLATE, folioBottomIn, folioPlateColor, folioSide, RUNNING_HEAD, runningHeadTop, runningRuleTop } from "@/lib/book/typesetting";
 import type { PageKit } from "./kit";
 import { labelCss } from "./typography";
 
-/** Колонцифра. recto — правая (нечётная) полоса: «снаружи» значит справа. */
-export function Folio({ kit, children, recto }: { kit: PageKit; children: ReactNode; recto: boolean }) {
+/**
+ * Колонцифра. recto — правая (нечётная) полоса: «снаружи» значит справа. color — свой цвет (заливка или снимок
+ * начальной полосы); plate — низ полосы закрыт снимком: номер на плашке из бумаги paper, на том же месте (как в PDF);
+ * frame — рамка полосы: номер внутри неё; solid — плашка непрозрачная (линии графики прерываются вокруг номера);
+ * avoid — орнамент внизу полосы: номер уходит с его места (folioSide).
+ */
+export function Folio({ kit, children, recto, color, plate = false, paper, frame = "none", solid = false, avoid }: { kit: PageKit; children: ReactNode; recto: boolean; color?: string; plate?: boolean; paper?: string; frame?: FrameKind; solid?: boolean; avoid?: Rect | null }) {
   const { design, sizes: S, u } = kit;
   if (design.folio.align === "none") return null;
-  const outer = design.folio.align === "outer";
+  const at = folioSide(kit.format, design.folio.align, recto, avoid, frame);
+  const ink = color ?? design.palette.muted;
   const font =
     design.folio.font === "label"
-      ? labelCss(kit, design.palette.muted, S.folio * FOLIO.labelSize)
-      : { fontFamily: cssFont(design.type.body), fontSize: u.pt(S.folio), color: design.palette.muted, lineHeight: faceLineHeight({ font: design.type.body, weight: 400 }) };
+      ? labelCss(kit, ink, S.folio * FOLIO.labelSize)
+      : { fontFamily: cssFont(design.type.body), fontSize: u.pt(S.folio), color: ink, lineHeight: faceLineHeight({ font: design.type.body, weight: 400 }) };
   // Строка — на месте строки PDF: блок стоит абсолютно, сдвиг — translate.
   const line = pdfLineTranslate(design.folio.font === "label" ? design.label.font : design.type.body);
   return (
     <div
       className="absolute"
-      style={{ ...font, ...line, position: "absolute", top: "auto", bottom: u.mm(folioBottom(kit.format)), left: outer ? u.mm(pageSide(kit.format)) : 0, right: outer ? u.mm(pageSide(kit.format)) : 0, textAlign: outer ? (recto ? "right" : "left") : "center" }}
+      style={{ ...font, ...line, position: "absolute", top: "auto", bottom: u.mm(folioBottomIn(kit.format, frame)), left: at === "center" ? 0 : u.mm(pageSide(kit.format)), right: at === "center" ? 0 : u.mm(pageSide(kit.format)), textAlign: at }}
     >
-      {children}
+      {plate ? (
+        // Поля плашки уходят наружу отрицательным отступом: номер стоит там же, где без неё.
+        <span
+          style={{
+            display: "inline-block",
+            background: folioPlateColor(paper ?? design.paper ?? PAPER, solid),
+            borderRadius: 999,
+            padding: `${u.mm(FOLIO_PLATE.padY)} ${u.mm(FOLIO_PLATE.padX)}`,
+            margin: `-${u.mm(FOLIO_PLATE.padY)} -${u.mm(FOLIO_PLATE.padX)}`,
+          }}
+        >
+          {children}
+        </span>
+      ) : (
+        children
+      )}
     </div>
   );
 }

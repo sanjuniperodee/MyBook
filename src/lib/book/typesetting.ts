@@ -8,9 +8,10 @@
  * мм — от обреза.
  */
 import { fontFaces, fontMetrics, fontWidth, naturalLineHeight } from "./fonts";
-import type { BookFormat } from "./formats";
-import type { InteriorDesign, QuoteStyle, TextAlign, TextFace } from "./interiors";
-import { interiorMetrics } from "./page-geometry";
+import type { BookFormat, Rect } from "./formats";
+import { frameInner } from "./interior-art/frames";
+import type { FrameKind, InteriorDesign, QuoteStyle, TextAlign, TextFace } from "./interiors";
+import { interiorMetrics, pageBox, pageSide } from "./page-geometry";
 
 // ─── кегли и отбивки оформления ─────────────────────────────────────────────
 
@@ -376,8 +377,11 @@ export function photoCaptionSize(design: InteriorDesign, S: InteriorSizes) {
 /** Колонтитул: строка и линейка — на доле верхнего поля от обреза; толщина линейки, pt. */
 export const RUNNING_HEAD = { top: 0.36, ruleTop: 0.62, rule: 0.4 } as const;
 
-/** Колонцифра: на drop мм ниже середины нижнего поля; кегль, когда она набрана служебной надписью, — доля кегля колонцифры. */
-export const FOLIO = { drop: 2, labelSize: 0.85 } as const;
+/**
+ * Колонцифра: на drop мм ниже середины нижнего поля; кегль, когда она набрана служебной надписью, — доля кегля колонцифры;
+ * на полосе с рамкой — на frameGap мм выше её внутреннего края.
+ */
+export const FOLIO = { drop: 2, labelSize: 0.85, frameGap: 2, reserve: 14 } as const;
 
 /** Верх строки колонтитула от верхнего обреза, мм. */
 export function runningHeadTop(format: BookFormat) {
@@ -392,6 +396,57 @@ export function runningRuleTop(format: BookFormat) {
 /** Низ строки колонцифры от нижнего обреза, мм. */
 export function folioBottom(format: BookFormat) {
   return interiorMetrics[format.id].marginBottom / 2 - FOLIO.drop;
+}
+
+/** Низ строки колонцифры на полосе с рамкой frame (посвящение, финал, начальная полоса): внутри рамки, не на её линиях. */
+export function folioBottomIn(format: BookFormat, frame: FrameKind) {
+  const inner = frameInner(frame, pageBox(format, 0));
+  return inner ? Math.max(folioBottom(format), inner + FOLIO.frameGap) : folioBottom(format);
+}
+
+/**
+ * Плашка под колонцифрой, когда низ полосы закрыт снимком: бумага полосы с непрозрачностью opacity, поля padX/padY
+ * и запас строки band (по нему ищется, закрыто ли место номера), мм.
+ */
+export const FOLIO_PLATE = { opacity: 0.88, padX: 2.2, padY: 0.9, band: 7 } as const;
+
+/**
+ * Цвет плашки колонцифры: бумага полосы (#RRGGBB) с прозрачностью — номер на ней остаётся непрозрачным. solid — без
+ * прозрачности: плашка не видна, а линия нижней графики полосы прерывается вокруг номера («—— 4 ——»).
+ */
+export function folioPlateColor(paper: string, solid = false) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(paper.slice(i, i + 2), 16));
+  return `rgba(${r}, ${g}, ${b}, ${solid ? 1 : FOLIO_PLATE.opacity})`;
+}
+
+/** Закрывает ли прямоугольник (мм от верхнего левого угла обреза) место колонцифры — тогда номер ставится на плашку. */
+export function folioCovered(format: BookFormat, rect: { y: number; h: number }, frame: FrameKind = "none") {
+  const bottom = format.heightMm - folioBottomIn(format, frame) + FOLIO_PLATE.padY;
+  const top = bottom - FOLIO_PLATE.band;
+  return rect.y < bottom && rect.y + rect.h > top;
+}
+
+/**
+ * Сторона колонцифры: по оформлению (по центру или у внешнего края; recto — правая полоса). avoid — орнамент внизу
+ * полосы (редакция оформления): если номер встал бы на него, он уходит — из центра к внешнему краю, от края в центр.
+ * reserve — сколько места по ширине держать под номер с плашкой, мм.
+ */
+export function folioSide(format: BookFormat, align: "center" | "outer", recto: boolean, avoid?: Rect | null, frame: FrameKind = "none"): "left" | "center" | "right" {
+  const outer = recto ? ("right" as const) : ("left" as const);
+  const order = align === "outer" ? [outer, "center" as const] : ["center" as const, outer];
+  if (!avoid || !folioCovered(format, avoid, frame)) return order[0];
+  const side = pageSide(format), w = format.widthMm, half = FOLIO.reserve / 2;
+  const span = { left: [side, side + FOLIO.reserve], center: [w / 2 - half, w / 2 + half], right: [w - side - FOLIO.reserve, w - side] } as const;
+  return order.find((at) => span[at][1] <= avoid.x || span[at][0] >= avoid.x + avoid.w) ?? order[0];
+}
+
+/**
+ * Колонцифра начальной полосы: "shot" — её место закрыл снимок главы (плашка из бумаги книги, цвет книги);
+ * "plate" — закрыла пластина или полоса материала (плашка из бумаги заливки, цвет подписей полосы); "plain" — как есть.
+ */
+export function openerFolio(format: BookFormat, frame: FrameKind, shot: { y: number; h: number } | null, layers: ({ y: number; h: number } | null | undefined)[]) {
+  if (shot && folioCovered(format, shot, frame)) return "shot" as const;
+  return layers.some((r) => r && folioCovered(format, r, frame)) ? ("plate" as const) : ("plain" as const);
 }
 
 // ─── парадные полосы ────────────────────────────────────────────────────────

@@ -93,7 +93,8 @@ describe.skipIf(textless)("PDF: фото на всю страницу и «с н
       const contAt = pages.findIndex((rows) => rows.some((r) => norm(cont.answer).startsWith(norm(r.text).replace(/-$/, "")) && norm(r.text).length > 10));
       expect(contAt).toBeGreaterThan(0);
       const photoPage = contAt - 1;
-      expect(pages[photoPage].length).toBe(0);
+      // Из текста на ней — только её номер (колонцифра на плашке).
+    expect(pages[photoPage].map((r) => r.text.replace(/[—\s]/g, ""))).toEqual([String(photoPage + 1)]);
       const white = Object.entries(edgeMax(grayPage(file, photoPage + 1, 24, sheet))).flatMap(([edge, v]) => (v >= 250 ? [edge] : []));
       expect(white).toEqual([]);
       // Манифест (3D-книга, картинки полос): эта полоса — фото той же главы, что текст до и после неё.
@@ -143,7 +144,8 @@ describe.skipIf(textless)("PDF: фото на всю страницу «цели
     const pages = textRows(file);
     const contAt = pages.findIndex((rows) => rows.some((r) => norm(cont.answer).startsWith(norm(r.text).replace(/-$/, "")) && norm(r.text).length > 10));
     const photoPage = contAt - 1;
-    expect(pages[photoPage].length).toBe(0);
+    // Из текста на ней — только её номер (колонцифра на плашке).
+    expect(pages[photoPage].map((r) => r.text.replace(/[—\s]/g, ""))).toEqual([String(photoPage + 1)]);
     const sheet = { width: mm(content.format.widthMm + print.bleedMm * 2), height: mm(content.format.heightMm + print.bleedMm * 2) };
     const white = Object.entries(edgeMax(grayPage(file, photoPage + 1, 24, sheet))).flatMap(([edge, v]) => (v >= 250 ? [edge] : []));
     // Поля бумаги по краям, где снимок не достаёт до края листа (у «заполнить страницу» их нет — тест выше).

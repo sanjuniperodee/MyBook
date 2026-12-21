@@ -21,13 +21,38 @@ function rule(x: number, y: number, x2: number, y2: number, color: string, weigh
   return { kind: "path", d: `M${r(x)},${r(y)} L${r(x2)},${r(y2)}`, stroke: color, width: weight };
 }
 
+/**
+ * Где стоит орнамент внизу оглавления или фотостраницы (мм от верхнего левого угла обреза; null — орнамента нет):
+ * колонцифра уходит с его места. Ту же точку рисует folioArtwork.
+ */
+export function folioMark(profile: EditorialProfile, role: Exclude<FolioRole, "title">, format: Page, occupied: readonly Rect[] = []): Rect | null {
+  const w = format.widthMm, h = format.heightMm;
+  const side = w * .115, edge = 4.2, cx = w / 2;
+  if (role === "toc") {
+    const { layout } = profile.toc;
+    const size = Math.min(w * .088, h * .069);
+    const x = layout === "index" ? w - side - size : layout === "register" ? side : cx - size / 2;
+    return { x, y: h - edge - size, w: size, h: size };
+  }
+  const { layout } = profile.photos;
+  const first = occupied.length ? Math.min(...occupied.map((a) => a.y)) : h * .24;
+  const last = occupied.length ? Math.max(...occupied.map((a) => a.y + a.h)) : h * .74;
+  const above = first - edge - 5, below = h - last - edge - 5;
+  const top = above > below, strip = Math.max(above, below);
+  if (strip < 6) return null;
+  const size = Math.min(w * .20, h * .15, strip);
+  const x = layout === "gallery" ? w - side - size : layout === "album" ? side : cx - size / 2;
+  const y = top ? edge + (above - size) / 2 : h - edge - size - (below - size) / 2;
+  return { x, y, w: size, h: size };
+}
+
 /** Trim-relative, millimetres; bleed is applied by the PDF adapter exactly once.
  * All artwork is out of flow. Never infer a row, a page number, or a photo place here.
  * A full-bleed image bypasses this function in both renderers.
  */
 export function folioArtwork(profile: EditorialProfile, role: FolioRole, format: Page, occupied: readonly Rect[] = []): Shape[] {
   const w = format.widthMm, h = format.heightMm, { accent, soft } = profile.palette;
-  const side = w * .115, edge = 4.2, cx = w / 2;
+  const side = w * .115, cx = w / 2;
   if (role === "title") {
     const { layout, ornament } = profile.title;
     const size = Math.min(w * .306, h * .242);
@@ -43,9 +68,8 @@ export function folioArtwork(profile: EditorialProfile, role: FolioRole, format:
   }
   if (role === "toc") {
     const { layout, ornament } = profile.toc;
-    const size = Math.min(w * .088, h * .069);
-    const x = layout === "index" ? w - side - size : layout === "register" ? side : cx - size / 2;
-    const y = h - edge - size, mid = y + size / 2;
+    const { x, y, w: size } = folioMark(profile, "toc", format)!;
+    const mid = y + size / 2;
     const base = mark(ornament, x, y, size);
     // A second editorial register at the head distinguishes the TOC before the
     // reader reaches the foot. Both bands stay outside the type area.
@@ -69,14 +93,9 @@ export function folioArtwork(profile: EditorialProfile, role: FolioRole, format:
   // Existing crop, frame and caption layout is authoritative. Pick the larger
   // wholly vacant strip, keeping 5 mm clear of the nearest occupied rectangle.
   const { layout, ornament } = profile.photos;
-  const first = occupied.length ? Math.min(...occupied.map((a) => a.y)) : h * .24;
-  const last = occupied.length ? Math.max(...occupied.map((a) => a.y + a.h)) : h * .74;
-  const above = first - edge - 5, below = h - last - edge - 5;
-  const top = above > below, strip = Math.max(above, below);
-  if (strip < 6) return [];
-  const size = Math.min(w * .20, h * .15, strip);
-  const x = layout === "gallery" ? w - side - size : layout === "album" ? side : cx - size / 2;
-  const y = top ? edge + (above - size) / 2 : h - edge - size - (below - size) / 2;
+  const at = folioMark(profile, "photos", format, occupied);
+  if (!at) return [];
+  const { x, y, w: size } = at;
   const mid = y + size / 2, parts = mark(ornament, x, y, size);
   if (layout === "album") return [...parts, rule(x + size + 4, mid, w - side, mid, soft)];
   if (layout === "gallery") return [...parts, rule(side, mid, x - 4, mid, soft)];

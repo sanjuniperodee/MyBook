@@ -2,6 +2,7 @@ import "server-only";
 import { Page, Text } from "@react-pdf/renderer";
 import { FRONT } from "@/lib/book/typesetting";
 import { dedicationFit } from "@/lib/book/dedication-fit";
+import { Folio } from "./folio";
 import { noHyphens, pageMark, type PdfKit } from "./kit";
 import { Frame, Placed } from "./parts";
 
@@ -12,6 +13,7 @@ export function Dedication({ kit, text }: { kit: PdfKit; text: string }) {
   return (
     <Page {...pageMark("front")} size={kit.pageSize} style={kit.pagePadding}>
       <Frame kit={kit} colors={P} />
+      <Folio kit={kit} frame={kit.design.frame} />
       <Placed top={fit.top}>
         <Text hyphenationCallback={noHyphens} style={{ ...kit.italicBody, fontSize: fit.size, lineHeight: FRONT.dedication.lineHeight, textAlign: "center", color: P.ink, maxWidth: FRONT.dedication.maxWidth }}>{text}</Text>
       </Placed>

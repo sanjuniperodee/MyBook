@@ -50,6 +50,7 @@ export function PreviewOpener({
   label,
   chip,
   onTarget,
+  folio,
 }: {
   kit: PageKit;
   number: number | null;
@@ -64,13 +65,15 @@ export function PreviewOpener({
   label: string;
   chip?: string;
   onTarget?: OnPreviewTarget;
+  /** Номер полосы в книге (как у PDF); нет — без колонцифры. */
+  folio?: number;
 }) {
   const plan = placeholder && tp && !photo ? openerPhotoPlan(kit.format, kit.design) : null;
   const box = plan ? (plan.card ?? plan.img) : null;
   const u = kit.u;
   return (
     <div className="relative" data-opener={target.chapterKey ?? "album"}>
-      <OpenerPage kit={kit} number={number} title={title} epigraph={epigraph} photo={photo ? { url: photo.url, crop: photo.crop } : undefined} className={PAGE_SHADOW} style={style} />
+      <OpenerPage kit={kit} number={number} title={title} epigraph={epigraph} photo={photo ? { url: photo.url, crop: photo.crop } : undefined} folio={folio} className={PAGE_SHADOW} style={style} />
       {plan && box ? (
         <div
           data-placeholder
@@ -109,6 +112,7 @@ export function PreviewPhotoPages({
   label,
   chip,
   onTarget,
+  firstFolio,
 }: {
   kit: PageKit;
   pages: PreviewPagePhoto[][];
@@ -122,6 +126,8 @@ export function PreviewPhotoPages({
   label: string;
   chip?: string;
   onTarget?: OnPreviewTarget;
+  /** Номер первой страницы фото в книге (как у PDF); нет — без колонцифр. */
+  firstFolio?: number;
 }) {
   return (
     <>
@@ -129,7 +135,7 @@ export function PreviewPhotoPages({
         <LazyPage key={group.map((p) => p.id).join(",")} root={scroll} pageId={`${idPrefix}:photos:${i}`} className={`relative overflow-hidden bg-white ${PAGE_SHADOW}`} style={{ width: pageW, height: pageH }}>
           {() => (
             <>
-              <PhotoPage kit={kit} photos={group} scene={i} style={{ width: pageW, height: pageH }} />
+              <PhotoPage kit={kit} photos={group} scene={i} folio={firstFolio !== undefined ? firstFolio + i : undefined} style={{ width: pageW, height: pageH }} />
               {tp && group.every((p) => p.auto) ? <Chip className="top-2 left-2">{tp.autoChip}</Chip> : null}
               {chip && i === 0 ? <Chip className="bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap">{chip}</Chip> : null}
               {onTarget ? <Tap label={label} target={target(group)} onTarget={onTarget} /> : null}

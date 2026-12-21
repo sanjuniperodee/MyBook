@@ -1,11 +1,12 @@
 import "server-only";
 import { Page, Text, View } from "@react-pdf/renderer";
 import { editorialProfile } from "@/lib/book/editorial-edition";
-import { folioArtwork, tocAlign, tocLeader } from "@/lib/book/editorial-edition/plan";
+import { folioArtwork, folioMark, tocAlign, tocLeader } from "@/lib/book/editorial-edition/plan";
 import { PdfPageLayer } from "../art";
 import { bookToc } from "@/lib/book/toc";
 import { TOC, tocNumbered } from "@/lib/book/typesetting";
 import { face } from "@/modules/production/infrastructure/pdf/fonts";
+import { Folio } from "./folio";
 import { noHyphens, pageMark, textFace, type PdfKit } from "./kit";
 
 /** Оглавление: строки по настройкам автора (lib/book/toc), номера полос — из чернового прохода (tocPages). */
@@ -20,6 +21,8 @@ export function Toc({ kit }: { kit: PdfKit }) {
   return (
     <Page {...pageMark("toc")} size={kit.pageSize} style={padding} wrap>
       {edition && <PdfPageLayer shapes={folioArtwork(edition, "toc", kit.format)} box={kit.box} />}
+      {/* Редакция оформления: внизу её линия с орнаментом — номер прерывает линию и не встаёт на орнамент. */}
+      <Folio kit={kit} color={P.muted} plate={!!edition} solid paper={edition?.palette.ground} avoid={edition && folioMark(edition, "toc", kit.format)} />
       <Text
         hyphenationCallback={noHyphens}
         style={{

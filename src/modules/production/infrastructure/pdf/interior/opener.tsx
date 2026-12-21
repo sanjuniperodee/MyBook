@@ -12,9 +12,10 @@ import { openLetterComposition, openLetterOpener } from "@/lib/book/interior-art
 import { openerFit } from "@/lib/book/opener-fit";
 import { openerMaterialBand } from "@/lib/book/opener-material-band";
 import { openerPhotoPlan, openerTextColors, type OpenerPhotoPlan } from "@/lib/book/photo-pages";
-import { OPENER, VIGNETTE_RULE } from "@/lib/book/typesetting";
+import { OPENER, openerFolio, VIGNETTE_RULE } from "@/lib/book/typesetting";
 import { CHAPTER_HEAD, chapterHeadSizes } from "@/lib/book/chapter-head";
 import { PdfPageLayer } from "@/modules/production/infrastructure/pdf/art";
+import { Folio } from "./folio";
 import { labelStyle, noHyphens, pageMark, textFace, zone, type PdfKit } from "./kit";
 import { Placed, Vignette } from "./parts";
 
@@ -94,6 +95,10 @@ export function Opener({ kit, chapterKey, number, title, epigraph, photo }: { ki
   // Длинное название и эпиграф своей книги не должны выталкивать начальную полосу на вторую (то же правило — в HTML).
   const fit = openerFit(format, design, { title, epigraph, number, photo: !!shot });
   const material = openerMaterialBand(design.opener.materialBand, format, !!shot);
+  // Колонцифра — цветом подписей полосы; где низ закрыт снимком или пластиной — на плашке: под снимком главы бумага
+  // книги и её цвет, под пластиной на заливке — бумага и цвет заливки.
+  const place = openerFolio(format, design.frame, shot && image ? (shot.card ?? shot.img) : null, [velvetPlate?.box, material, plate?.rect]);
+  const folio = place === "shot" ? <Folio kit={kit} frame={design.frame} plate /> : <Folio kit={kit} frame={design.frame} color={colors.muted} plate={place === "plate"} paper={fill?.paper ?? kit.paper} />;
   return (
     <Page {...pageMark("opener", chapterKey)} size={kit.pageSize} style={{ ...kit.pagePadding, backgroundColor: fill?.paper ?? kit.paper }}>
       {art === "sunrise-quiet-sky" && !shot ? <Image fixed src={SUNRISE_WASH} style={{
@@ -114,6 +119,7 @@ export function Opener({ kit, chapterKey, number, title, epigraph, photo }: { ki
           return " ";
         }}
       />
+      {folio}
       <Placed top={shot?.textTop ?? design.opener.top} align={align}>
         <ChapterMark kit={headingKit} colors={colors} number={number} />
         <Text hyphenationCallback={noHyphens} style={{ ...textFace(design.display, fit.titleSize), lineHeight: OPENER.title.lineHeight, textAlign: align, color: colors.ink, maxWidth: OPENER.title.maxWidth }}>{title}</Text>

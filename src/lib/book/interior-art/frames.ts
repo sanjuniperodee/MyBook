@@ -14,6 +14,29 @@ export interface PageBox {
   inset: number;
 }
 
+/** Второй, тонкой линии рамки отступ внутрь от первой, мм; глубина каёмки авиапочты от обреза, мм; уголки — доля короткой стороны. */
+const INNER_LINE = { double: 1.5, deco: 1.5, vintage: 1.3 } as const;
+const AIRMAIL_DEPTH = 4.5;
+const CORNER_SIZE = 0.11;
+
+/**
+ * Внутренний край рамки от линии реза, мм (по нижнему краю — у середины полосы): колонцифра на полосе с рамкой
+ * стоит выше него. Без рамки — 0.
+ */
+export function frameInner(kind: FrameKind, box: Pick<PageBox, "w" | "h" | "inset">) {
+  switch (kind) {
+    case "none":
+      return 0;
+    case "airmail":
+      return AIRMAIL_DEPTH;
+    case "corners":
+      // Уголки по краям не идут, но номер «снаружи» у угла заденет внутреннюю линию уголка.
+      return box.inset + Math.min(box.w, box.h) * CORNER_SIZE * 0.07;
+    default:
+      return box.inset + INNER_LINE[kind];
+  }
+}
+
 export function frameShapes(kind: FrameKind, box: PageBox, colors: Pick<InteriorPalette, "ornament">): Shape[] {
   const { w, h, inset: i } = box;
   const c = colors.ornament;
@@ -22,11 +45,11 @@ export function frameShapes(kind: FrameKind, box: PageBox, colors: Pick<Interior
     case "none":
       return [];
     case "double":
-      return [rect(i, 0.18), rect(i + 1.5, 0.07)];
+      return [rect(i, 0.18), rect(i + INNER_LINE.double, 0.07)];
     case "deco": {
       // Двойная рамка со ступенчатыми углами, как на обложке «Гэтсби».
-      const shapes = [rect(i, 0.18), rect(i + 1.5, 0.07)];
-      const k = i + 1.5;
+      const shapes = [rect(i, 0.18), rect(i + INNER_LINE.deco, 0.07)];
+      const k = i + INNER_LINE.deco;
       for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
         const x0 = sx > 0 ? k : w - k;
         const y0 = sy > 0 ? k : h - k;
@@ -36,7 +59,7 @@ export function frameShapes(kind: FrameKind, box: PageBox, colors: Pick<Interior
     }
     case "corners": {
       // Уголки: двойная линия по краям с завитками на концах и ромбик у вершины.
-      const s = Math.min(w, h) * 0.11;
+      const s = Math.min(w, h) * CORNER_SIZE;
       return [[1, 1], [-1, 1], [1, -1], [-1, -1]].flatMap(([sx, sy]) => {
         const transform = `translate(${n(sx > 0 ? i : w - i)},${n(sy > 0 ? i : h - i)}) scale(${n(sx * s)},${n(sy * s)})`;
         return [
@@ -50,8 +73,8 @@ export function frameShapes(kind: FrameKind, box: PageBox, colors: Pick<Interior
       return airmailBands(w, h);
     case "vintage": {
       // Двойная рамка с розетками на углах — как тиснение на старинном переплёте.
-      const shapes: Shape[] = [rect(i, 0.16), rect(i + 1.3, 0.06)];
-      const k = i + 0.65;
+      const shapes: Shape[] = [rect(i, 0.16), rect(i + INNER_LINE.vintage, 0.06)];
+      const k = i + INNER_LINE.vintage / 2;
       const len = Math.min(w, h) * 0.022;
       for (const [x, y] of [[k, k], [w - k, k], [k, h - k], [w - k, h - k]]) {
         shapes.push({ kind: "circle", cx: n(x), cy: n(y), r: n(len * 0.62), fill: "#FFFFFF" });
@@ -72,7 +95,7 @@ export const CORNER_INNER = "M0.07,0.4 L0.07,0.07 L0.4,0.07";
 
 /** Каёмка авиапочты сверху и снизу полосы — уходит под обрез. */
 export function airmailBands(w: number, h: number): Shape[] {
-  const depth = 4.5;
+  const depth = AIRMAIL_DEPTH;
   const bleed = OVER;
   const span = depth + bleed;
   const stripe = 3.5;

@@ -6,11 +6,12 @@ import { mm } from "@/lib/book/formats";
 import type { PhotoItem } from "@/lib/book/layout";
 import { PAPER } from "@/lib/book/interiors";
 import { editorialProfile } from "@/lib/book/editorial-edition";
-import { folioArtwork, folioPhotoMounts, occupiedPhotoBoxes } from "@/lib/book/editorial-edition/plan";
+import { folioArtwork, folioMark, folioPhotoMounts, occupiedPhotoBoxes } from "@/lib/book/editorial-edition/plan";
 import { photoArea, photoPagePlan } from "@/lib/book/photo-pages";
-import { photoCaptionFace } from "@/lib/book/typesetting";
+import { folioCovered, photoCaptionFace } from "@/lib/book/typesetting";
 import { face } from "@/modules/production/infrastructure/pdf/fonts";
 import { PdfPageLayer } from "@/modules/production/infrastructure/pdf/art";
+import { Folio } from "./folio";
 import { labelStyle, noHyphens, pageMark, zone, type PdfKit } from "./kit";
 import { ChapterPageMark } from "./opener";
 
@@ -25,7 +26,8 @@ function captionStyle(kit: PdfKit, size: number): Style {
 /**
  * Фотостраница: места, рамки и подписи — из photo-pages (та же раскладка у превью и у подготовки снимков).
  * chapterKey — глава, к которой относятся фото; без неё — галерея в конце книги. startsChapter — этим фото открывается
- * глава без начальной полосы: на нём метка главы (номера оглавления, переход к главе).
+ * глава без начальной полосы: на нём метка главы (номера оглавления, переход к главе). Колонцифра — поверх снимков:
+ * где снимок закрывает её место (под обрез — всегда), она на плашке.
  */
 export function PhotoPage({ kit, group, chapterKey, startsChapter }: { kit: PdfKit; group: PhotoItem[]; chapterKey?: string; startsChapter?: boolean }) {
   const { design, format, bleed: B, box, sizes: S, options, pageSize } = kit;
@@ -46,14 +48,16 @@ export function PhotoPage({ kit, group, chapterKey, startsChapter }: { kit: PdfK
       <Page {...kind} size={pageSize} style={{ backgroundColor: PAPER }}>
         {start}
         {img ? <Image {...zone(`p|${group[0].id}`)} fixed src={{ data: img.data, format: "jpg" }} style={{ position: "absolute", ...box }} /> : null}
+        <Folio kit={kit} plate paper={PAPER} />
       </Page>
     );
   }
   const plan = photoPagePlan(group, photoArea(format), design, S);
   const edition = editorialProfile(design);
   const under = edition ? [...(design.editorialCustomFrame ? plan.under : folioPhotoMounts(edition, plan.cells)), ...folioArtwork(edition, "photos", format, occupiedPhotoBoxes(plan.cells))] : plan.under;
+  const paper = edition?.palette.ground ?? design.photos.paper ?? kit.paper;
   return (
-    <Page {...kind} size={pageSize} style={{ backgroundColor: edition?.palette.ground ?? design.photos.paper ?? kit.paper }}>
+    <Page {...kind} size={pageSize} style={{ backgroundColor: paper }}>
       {start}
       <PdfPageLayer shapes={under} box={box} />
       {plan.cells.map((c) => {
@@ -72,6 +76,7 @@ export function PhotoPage({ kit, group, chapterKey, startsChapter }: { kit: PdfK
           </Text>
         ) : null,
       )}
+      <Folio kit={kit} paper={paper} plate={!!edition || plan.cells.some((c) => folioCovered(format, c.img))} solid={!!edition} avoid={edition && folioMark(edition, "photos", format, occupiedPhotoBoxes(plan.cells))} />
     </Page>
   );
 }

@@ -10,10 +10,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import { bookMessagesFor } from "@/i18n/messages/partial";
 import { endPageText } from "@/lib/book/end-page";
-import { chapterMark, PHOTO_COLORS, type InteriorPalette } from "@/lib/book/interiors";
+import { chapterMark, PAPER, PHOTO_COLORS, type InteriorPalette } from "@/lib/book/interiors";
 import { openerArtShapes, openerEmblemShapes, titleEmblemShapes } from "@/lib/book/interior-art";
 import { editorialProfile } from "@/lib/book/editorial-edition";
-import { folioArtwork, folioPhotoMounts, occupiedPhotoBoxes, tocAlign, tocLeader } from "@/lib/book/editorial-edition/plan";
+import { folioArtwork, folioMark, folioPhotoMounts, occupiedPhotoBoxes, tocAlign, tocLeader } from "@/lib/book/editorial-edition/plan";
 import { opalPlate } from "@/lib/book/design-proofs/opal-herbarium";
 import { openLetterComposition, openLetterOpener } from "@/lib/book/interior-art/openletter";
 import { openerFlow, textArea, pageSide } from "@/lib/book/page-geometry";
@@ -22,11 +22,11 @@ import { openerPlate } from "@/lib/book/opener-plate";
 import { openerFit } from "@/lib/book/opener-fit";
 import { openerMaterialBand } from "@/lib/book/opener-material-band";
 import { CHAPTER_HEAD, chapterHeadSizes } from "@/lib/book/chapter-head";
-import { MM_TO_PT, print } from "@/lib/book/formats";
+import { MM_TO_PT, print, type Rect } from "@/lib/book/formats";
 import { fitWordSize } from "@/lib/book/word-fit";
 import { cropOr, fillFocus, type PhotoCrop } from "@/lib/book/photo-crop";
 import { OPENER_FOCUS, openerPhotoPlan, openerTextColors, photoArea, photoPagePlan, type OpenerPhotoPlan } from "@/lib/book/photo-pages";
-import { DISPLAY_TOP, faceLineHeight, FRONT, OPENER, photoCaptionFace, quoteFace, TITLE_LAYOUT, TOC, tocNumbered, VIGNETTE_RULE } from "@/lib/book/typesetting";
+import { DISPLAY_TOP, faceLineHeight, folioCovered, FRONT, OPENER, openerFolio, photoCaptionFace, quoteFace, TITLE_LAYOUT, TOC, tocNumbered, VIGNETTE_RULE } from "@/lib/book/typesetting";
 import { cssFont, pdfLineCss, pdfLineTranslate } from "@/lib/book/fonts";
 import { cn } from "@/lib/class-names";
 import { hexAlpha } from "@/lib/color";
@@ -138,7 +138,7 @@ export function ChapterHead({ kit, number, title, epigraph, style }: { kit: Page
  * Начальная полоса главы: номер, название, виньетка, эпиграф и рисунок дизайна. photo — снимок главы
  * в оформлениях, где глава открывается фото (без url — пейзаж-заглушка для примеров).
  */
-export function OpenerPage({ kit, number, title, epigraph, photo, className, style }: PageProps & { number: number | null; title: string; epigraph?: string; photo?: { url?: string; crop?: PhotoCrop } }) {
+export function OpenerPage({ kit, number, title, epigraph, photo, folio, recto, className, style }: PageProps & { number: number | null; title: string; epigraph?: string; photo?: { url?: string; crop?: PhotoCrop }; /** Номер полосы в книге; нет — без колонцифры. */ folio?: number; recto?: boolean }) {
   const { design: original, format, sizes: S, u } = kit;
   const shot = photo ? openerPhotoPlan(format, original) : null;
   const letterPlate = openLetterOpener(original.opener.art, format.widthMm, format.heightMm, !!photo, title, epigraph);
@@ -153,6 +153,7 @@ export function OpenerPage({ kit, number, title, epigraph, photo, className, sty
   const fit = openerFit(format, design, { title, epigraph, number, photo: !!shot });
   const material = openerMaterialBand(design.opener.materialBand, format, !!shot);
   const plate = letterPlate ?? opalPlate(art, format.widthMm, flow.top, !!shot);
+  const folioAt = openerFolio(format, design.frame, shot ? (shot.card ?? shot.img) : null, [velvetPlate?.box, material, plate?.rect]);
   const shapes = [
     ...(art ? openerArtShapes(art, { w: format.widthMm, h: format.heightMm, flowTop: flow.top, k: flow.k, palette: colors, seed: number ?? 0 }) : []),
     ...(shot ? [] : openerEmblemShapes(design.emblem, { w: format.widthMm, h: format.heightMm, flowTop: flow.top, k: flow.k, palette: colors })),
@@ -189,6 +190,17 @@ export function OpenerPage({ kit, number, title, epigraph, photo, className, sty
           ) : null}
         </Placed>
       </TextArea>
+      {folio !== undefined ? (
+        folioAt === "shot" ? (
+          <Folio kit={kit} recto={recto ?? folio % 2 === 1} frame={design.frame} plate>
+            {folioText(design, folio)}
+          </Folio>
+        ) : (
+          <Folio kit={kit} recto={recto ?? folio % 2 === 1} frame={design.frame} color={colors.muted} plate={folioAt === "plate"} paper={fill?.paper}>
+            {folioText(design, folio)}
+          </Folio>
+        )
+      ) : null}
     </PageSurface>
   );
 }
@@ -210,14 +222,21 @@ export interface PagePhoto {
 }
 
 /** Фотостраница: снимки, рамки и подписи по раскладке photo-pages — как в PDF. */
-export function PhotoPage({ kit, photos, scene = 0, className, style }: PageProps & { photos: PagePhoto[]; /** С какого пейзажа-заглушки начинать. */ scene?: number }) {
+export function PhotoPage({ kit, photos, scene = 0, folio, className, style }: PageProps & { photos: PagePhoto[]; /** С какого пейзажа-заглушки начинать. */ scene?: number; /** Номер полосы в книге; нет — без колонцифры. */ folio?: number }) {
   const { design, format, sizes: S, u } = kit;
+  const number = (plate: boolean, paper?: string, solid = false, avoid?: Rect | null) =>
+    folio !== undefined ? (
+      <Folio kit={kit} recto={folio % 2 === 1} plate={plate} paper={paper} solid={solid} avoid={avoid}>
+        {folioText(design, folio)}
+      </Folio>
+    ) : null;
   // Один снимок «под обрез» — на весь лист, как в PDF (photo-page.tsx), а не в полосе фотостраницы.
   if (photos.length === 1 && photos[0].layout === "bleed")
     return (
       <PageSurface kit={kit} className={className} style={style}>
         {/* С вылетами, как лист PDF (154×216 при A5): кадр совпадает до миллиметра, лишнее срезает край страницы. */}
         <PageImage kit={kit} rect={{ x: -print.bleedMm, y: -print.bleedMm, w: format.widthMm + print.bleedMm * 2, h: format.heightMm + print.bleedMm * 2 }} url={photos[0].url} scene={scene} focus={photos[0].contain ? undefined : fillFocus(photos[0])} contain={photos[0].contain} />
+        {number(true, PAPER)}
       </PageSurface>
     );
   const plan = photoPagePlan(photos, photoArea(format), design, S);
@@ -248,6 +267,7 @@ export function PhotoPage({ kit, photos, scene = 0, className, style }: PageProp
           </div>
         ) : null,
       )}
+      {number(!!edition || plan.cells.some((c) => folioCovered(format, c.img)), edition?.palette.ground ?? design.photos.paper, !!edition, edition && folioMark(edition, "photos", format, occupiedPhotoBoxes(plan.cells)))}
     </PageSurface>
   );
 }

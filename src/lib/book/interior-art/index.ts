@@ -9,6 +9,6 @@
 export type { Shape, Drawing, Grad, GradStop } from "./geometry";
 export { gradId } from "./geometry";
 export { glyphDrawing, vignetteDrawing, dividerDrawing } from "./glyphs";
-export { frameShapes, type PageBox } from "./frames";
+export { frameInner, frameShapes, type PageBox } from "./frames";
 export { openerArtShapes, type ArtContext } from "./opener-art";
 export { openerEmblemShapes, titleEmblemShapes } from "./emblem";
