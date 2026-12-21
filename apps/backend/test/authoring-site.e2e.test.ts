@@ -714,6 +714,15 @@ describe("Контекст 2C — все 42 маршрута сайта Authorin
     const ci = await app.inject({ method: "GET", url: `/api/books/${BOOK_ID}/cover-image?w=480&side=spread&p=100`, headers: asOwner });
     expect(ci.statusCode).toBe(200);
     expect(ci.headers["content-type"]).toBe("image/webp");
+    expect(ci.headers["cache-control"]).toBe("private, no-store");
+    const coverRevision = /^"(spread-100-[a-f0-9]{12})-480"$/.exec(String(ci.headers.etag))?.[1];
+    expect(coverRevision).toBeTruthy();
+    const spreadUrl = `/api/books/${BOOK_ID}/cover-image?w=480&side=spread&p=100&v=`;
+    const exact = await app.inject({ method: "GET", url: spreadUrl + coverRevision, headers: asOwner });
+    expect(exact.headers["cache-control"]).toBe("private, max-age=31536000, immutable");
+    const obsolete = await app.inject({ method: "GET", url: spreadUrl + "spread-100-000000000000", headers: asOwner });
+    expect(obsolete.headers["cache-control"]).toBe("private, no-store");
+    expect(obsolete.headers.etag).toBe(ci.headers.etag);
     expect((await app.inject({ method: "GET", url: `/api/books/${BOOK_ID}/cover-image?template=nonexistent`, headers: asOwner })).statusCode).toBe(400);
     expect((await app.inject({ method: "GET", url: `/api/books/${BOOK_ID}/cover-image?side=spread&p=0`, headers: asOwner })).statusCode).toBe(400);
 

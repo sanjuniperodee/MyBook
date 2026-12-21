@@ -780,9 +780,9 @@ exports[`ответы Nest байт в байт (эталон — прежний
 {
   "body": "WEBP-COVER",
   "headers": {
-    "cache-control": "private, max-age=31536000, immutable",
+    "cache-control": "private, no-store",
     "content-type": "image/webp",
-    "etag": ""back-ce14e7d63b33-480"",
+    "etag": ""back-8e8d082299ac-480"",
   },
   "request": "GET /api/books/aaaa1111-1111-4111-8111-111111111111/cover-image?w=480&side=back",
   "status": 200,
@@ -793,9 +793,9 @@ exports[`ответы Nest байт в байт (эталон — прежний
 {
   "body": "WEBP-COVER",
   "headers": {
-    "cache-control": "private, max-age=31536000, immutable",
+    "cache-control": "private, no-store",
     "content-type": "image/webp",
-    "etag": ""back-ce14e7d63b33-480"",
+    "etag": ""back-8e8d082299ac-480"",
   },
   "request": "GET /api/books/aaaa1111-1111-4111-8111-111111111111/cover-image?w=480&side=back",
   "status": 200,

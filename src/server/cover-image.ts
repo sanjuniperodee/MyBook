@@ -15,12 +15,14 @@ import { coverVersion, type CoverBook, type CoverImageOptions, type CoverImageWi
  * Готовая картинка лежит в хранилище по версии обложки: рисуется один раз после правки, дальше — из хранилища.
  */
 export async function coverImage(b: CoverBook, width: CoverImageWidth, o: CoverImageOptions = {}): Promise<Buffer | null> {
-  const key = `cover-images/${b.id}/${coverVersion(b, o)}-${width}.webp`;
+  const version = coverVersion(b, o);
+  const key = `cover-images/${b.id}/${version}-${width}.webp`;
   try {
     return await getFile(key);
   } catch {}
   const bundle = await container().authoring.queries.bundle(b.id);
-  if (!bundle) return null;
+  // The access row and render bundle are read separately. Never persist a newer cover under the old immutable key.
+  if (!bundle || coverVersion(bundle.book, o) !== version) return null;
   // Предпросмотр шаблона: та же книга с другим шаблоном и без обложки из слоёв — в книгу не пишется.
   const drawn = o.template ? { ...bundle, book: { ...bundle.book, coverTemplate: o.template, coverDesign: null } } : bundle;
   const picture =
@@ -32,6 +34,8 @@ export async function coverImage(b: CoverBook, width: CoverImageWidth, o: CoverI
   if (!picture) return null;
   // WebP вместо PNG: обложка с фото в 5–7 раз легче (телефон, мобильный интернет).
   const webp = await sharp(Buffer.from(picture.data, "base64")).webp({ quality: 86 }).toBuffer();
+  // The registry (custom artwork) or the year on the back can also change during an async PDF render.
+  if (coverVersion(bundle.book, o) !== version) return null;
   await putFile(key, webp).catch(() => undefined);
   return webp;
 }

@@ -148,11 +148,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > books (5), book-model (1) и wizard (2): 200, ETag/304, 400, 401, 403, 404, 405, 409 13`] = `
 {
-  "body": "sha256(4429):3afc7b6e47640571348f5cdf3bea3af13220587d3737c44b8dd44299203c189e {"pageCount":48,"dims":{"w":145,"h":207,"d":2.3,"boardMm":0.45,"block":{"w":142,"h":201,"d":1.4},"spread":{"w":346.3,"h":247},"rects":{"front":{"x":181.3,"y":20,"w":145,"h":207},"back":{"x":20,"y":20,"w":145,"h":207},"spine":{"x":172,"y":20,"w":2.3,"h":207}}},"spreadUrl":"/api/books/aaaa1111-1111-41…",
+  "body": "sha256(4429):d93edb2b3b55d0c1086952dea907795043d6c2900cda844ae907f5dda39c6fc1 {"pageCount":48,"dims":{"w":145,"h":207,"d":2.3,"boardMm":0.45,"block":{"w":142,"h":201,"d":1.4},"spread":{"w":346.3,"h":247},"rects":{"front":{"x":181.3,"y":20,"w":145,"h":207},"back":{"x":20,"y":20,"w":145,"h":207},"spine":{"x":172,"y":20,"w":2.3,"h":207}}},"spreadUrl":"/api/books/aaaa1111-1111-41…",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""i7_iejK-zKsX61qm81Elh8fbyK4"",
+    "etag": ""dXGO27sUng6c0g7NWaAYfZanD7k"",
   },
   "request": "GET /api/v1/books/aaaa1111-1111-4111-8111-111111111111/model",
   "status": 200,
@@ -164,7 +164,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""i7_iejK-zKsX61qm81Elh8fbyK4"",
+    "etag": ""dXGO27sUng6c0g7NWaAYfZanD7k"",
   },
   "request": "GET /api/v1/books/aaaa1111-1111-4111-8111-111111111111/model",
   "status": 304,
@@ -173,11 +173,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > books (5), book-model (1) и wizard (2): 200, ETag/304, 400, 401, 403, 404, 405, 409 15`] = `
 {
-  "body": "sha256(4561):2e8bfe581b929324bd0d4930238e5fa549994cc74a4535ff0101640d4764a106 {"pageCount":64,"dims":{"w":145,"h":207,"d":2.8,"boardMm":0.45,"block":{"w":142,"h":201,"d":1.9},"spread":{"w":346.8,"h":247},"rects":{"front":{"x":181.8,"y":20,"w":145,"h":207},"back":{"x":20,"y":20,"w":145,"h":207},"spine":{"x":172,"y":20,"w":2.8,"h":207}}},"spreadUrl":"/api/books/aaaa1111-1111-41…",
+  "body": "sha256(4561):89337e587451c1b096bc712ad6ea7fb96b66d262b8d7db8407464f2f6350883a {"pageCount":64,"dims":{"w":145,"h":207,"d":2.8,"boardMm":0.45,"block":{"w":142,"h":201,"d":1.9},"spread":{"w":346.8,"h":247},"rects":{"front":{"x":181.8,"y":20,"w":145,"h":207},"back":{"x":20,"y":20,"w":145,"h":207},"spine":{"x":172,"y":20,"w":2.8,"h":207}}},"spreadUrl":"/api/books/aaaa1111-1111-41…",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""CcB8MQwcZ6oVtPZ6NpCgh4qqvM8"",
+    "etag": ""_nePOZMZCTZeWBMAGOMOwoEbJ2c"",
   },
   "request": "GET /api/v1/books/aaaa1111-1111-4111-8111-111111111111/model?pages=64",
   "status": 200,
@@ -189,7 +189,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""CcB8MQwcZ6oVtPZ6NpCgh4qqvM8"",
+    "etag": ""_nePOZMZCTZeWBMAGOMOwoEbJ2c"",
   },
   "request": "GET /api/v1/books/aaaa1111-1111-4111-8111-111111111111/model?pages=64",
   "status": 304,
@@ -375,11 +375,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > cover (5 маршрутов) и preview (2 маршрута): 200, 400, 404, 409, ETag/304 1`] = `
 {
-  "body": "sha256(62109):e8a13a1bd1b36d24ef8ba555b1aefb584f9245f0f601a877d6be86e1e48afbca {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
+  "body": "sha256(62109):636eac547d705a60f9b777282336a108745e8140cc9da08f67c3799147df8f6c {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""7uoTi-TR6kdJlvzFnJ3keWf5ieM"",
+    "etag": ""SLTl0zZfJ3aV4oXK-hHG-gkeNLk"",
   },
   "request": "GET /api/v1/books/aaaa1111-1111-4111-8111-111111111111/cover",
   "status": 200,
@@ -391,7 +391,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""7uoTi-TR6kdJlvzFnJ3keWf5ieM"",
+    "etag": ""SLTl0zZfJ3aV4oXK-hHG-gkeNLk"",
   },
   "request": "GET /api/v1/books/aaaa1111-1111-4111-8111-111111111111/cover",
   "status": 304,
@@ -400,11 +400,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > cover (5 маршрутов) и preview (2 маршрута): 200, 400, 404, 409, ETag/304 3`] = `
 {
-  "body": "sha256(62636):d610f353518ad1f4e5edf7a25267c26db53332d8975e8e0393a1c5d353a07699 {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
+  "body": "sha256(62636):28b25304c9f660f5c7058e0ae68f2596865b58aa77bc2d05b3f9abe09d3b1014 {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""IIC6T62eT51a5YoGLKrymcl-B1g"",
+    "etag": ""v0ZTSQJjTXpSUDhG7kZL_2kz4P8"",
   },
   "request": "GET /api/v1/books/aaaa1111-1111-4111-8111-111111111111/cover",
   "status": 200,
@@ -416,7 +416,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""IIC6T62eT51a5YoGLKrymcl-B1g"",
+    "etag": ""v0ZTSQJjTXpSUDhG7kZL_2kz4P8"",
   },
   "request": "GET /api/v1/books/aaaa1111-1111-4111-8111-111111111111/cover",
   "status": 304,
@@ -425,7 +425,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > cover (5 маршрутов) и preview (2 маршрута): 200, 400, 404, 409, ETag/304 5`] = `
 {
-  "body": "sha256(62109):e8a13a1bd1b36d24ef8ba555b1aefb584f9245f0f601a877d6be86e1e48afbca {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
+  "body": "sha256(62109):636eac547d705a60f9b777282336a108745e8140cc9da08f67c3799147df8f6c {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
   "headers": {
     "cache-control": "no-store",
     "content-type": "application/json; charset=utf-8",
@@ -448,7 +448,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > cover (5 маршрутов) и preview (2 маршрута): 200, 400, 404, 409, ETag/304 7`] = `
 {
-  "body": "sha256(62109):e8a13a1bd1b36d24ef8ba555b1aefb584f9245f0f601a877d6be86e1e48afbca {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
+  "body": "sha256(62109):636eac547d705a60f9b777282336a108745e8140cc9da08f67c3799147df8f6c {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
   "headers": {
     "cache-control": "no-store",
     "content-type": "application/json; charset=utf-8",
@@ -460,7 +460,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > cover (5 маршрутов) и preview (2 маршрута): 200, 400, 404, 409, ETag/304 8`] = `
 {
-  "body": "sha256(62109):e8a13a1bd1b36d24ef8ba555b1aefb584f9245f0f601a877d6be86e1e48afbca {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
+  "body": "sha256(62109):636eac547d705a60f9b777282336a108745e8140cc9da08f67c3799147df8f6c {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
   "headers": {
     "cache-control": "no-store",
     "content-type": "application/json; charset=utf-8",
@@ -472,7 +472,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > cover (5 маршрутов) и preview (2 маршрута): 200, 400, 404, 409, ETag/304 9`] = `
 {
-  "body": "sha256(62109):e8a13a1bd1b36d24ef8ba555b1aefb584f9245f0f601a877d6be86e1e48afbca {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
+  "body": "sha256(62109):636eac547d705a60f9b777282336a108745e8140cc9da08f67c3799147df8f6c {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
   "headers": {
     "cache-control": "no-store",
     "content-type": "application/json; charset=utf-8",
@@ -495,7 +495,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > cover (5 маршрутов) и preview (2 маршрута): 200, 400, 404, 409, ETag/304 11`] = `
 {
-  "body": "sha256(62109):e8a13a1bd1b36d24ef8ba555b1aefb584f9245f0f601a877d6be86e1e48afbca {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
+  "body": "sha256(62109):636eac547d705a60f9b777282336a108745e8140cc9da08f67c3799147df8f6c {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
   "headers": {
     "cache-control": "no-store",
     "content-type": "application/json; charset=utf-8",
@@ -507,7 +507,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > cover (5 маршрутов) и preview (2 маршрута): 200, 400, 404, 409, ETag/304 12`] = `
 {
-  "body": "sha256(62109):e8a13a1bd1b36d24ef8ba555b1aefb584f9245f0f601a877d6be86e1e48afbca {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
+  "body": "sha256(62109):636eac547d705a60f9b777282336a108745e8140cc9da08f67c3799147df8f6c {"cover":{"template":"linen","lines":true,"title":"Наша история","subtitle":"Воспоминания","namesOnCover":"","hideRecipientOnCover":false,"authorName":"Алия","recordedBy":"","recipientName":"Марат","kind":"gift","recipientLabel":"Имя любимого человека","autoNames":"Алия & Марат","year":2027,"photoId…",
   "headers": {
     "cache-control": "no-store",
     "content-type": "application/json; charset=utf-8",
