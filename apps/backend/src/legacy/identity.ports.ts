@@ -6,7 +6,7 @@ import { helpAsk, helpThread } from "@/server/book-help";
 import { syncCatalogFromSettings } from "@/server/catalog";
 import type { Container } from "@/server/container";
 import { photosTabData } from "@/server/photos-tab-data";
-import { localBooksPageData, localHealth, localInviteData, localShelfBooks } from "@/server/v1-local-bridge";
+import { localBooksPageData, localHealth, localInviteData, localCabinetShelfBooks } from "@/server/v1-local-bridge";
 import { localBookHubDto } from "@/server/v1-local-bridge-book";
 import {
   CABINET_BOOK_PORTS,
@@ -92,7 +92,7 @@ export const legacyCabinetBookPorts: Provider<CabinetBookPorts> = {
   useFactory: (c: Container): CabinetBookPorts => ({
     bookOwnership: (bookId) => c.reporting.bookOwnership(bookId),
     visibleBook: (bookId, viewer) => c.authoring.queries.visibleBook(bookId, viewer),
-    shelfBooks: (userId, locale, messages) => localShelfBooks(userId, locale, messages),
+    shelfBooks: (userId, locale, messages) => localCabinetShelfBooks(userId, locale, messages),
     bookHub: (book, locale, messages) => localBookHubDto(book, locale, messages),
     photosTab: (book, editable, messages) => photosTabData(book, editable, messages),
     helpThread: (book, userId) => helpThread(book, userId),

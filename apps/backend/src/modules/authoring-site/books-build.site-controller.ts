@@ -2,7 +2,7 @@ import { Controller, Inject, Param, Req, Res } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { isBuildFingerprint, isPageImageWidth } from "@/lib/book/book-build";
-import { COVER_IMAGE_WIDTHS, coverVersion, type CoverImageOptions, type CoverImageWidth } from "@/lib/book/cover-image-version";
+import { COVER_IMAGE_WIDTHS, coverVersion, versionedCoverRequest, type CoverImageOptions, type CoverImageWidth } from "@/lib/book/cover-image-version";
 import { isKnownCover } from "@/lib/book/covers";
 import { isInteriorId } from "@/lib/book/interiors";
 import type { CurrentUser as AuthUser } from "@/modules/identity";
@@ -156,13 +156,14 @@ export class BooksBuildSiteController {
     const pages = Math.round(Number(q.get("p")));
     if (side === "spread" && !(pages >= 1 && pages <= 2000)) throw new ApiError(400, "badRequest");
     const options: CoverImageOptions = side === "spread" ? { side: "spread", pages } : side === "back" ? { side: "back" } : template ? { template } : {};
+    const version = coverVersion(book, options);
     const img = await this.ports.coverImage(book, width, options);
-    if (!img) return new Response(null, { status: 404 });
+    if (!img || coverVersion(book, options) !== version) return new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
     return new Response(new Uint8Array(img), {
       headers: {
         "Content-Type": "image/webp",
-        "Cache-Control": "private, max-age=31536000, immutable",
-        ETag: `"${coverVersion(book, options)}-${width}"`,
+        "Cache-Control": versionedCoverRequest(q.get("v"), version, options) ? "private, max-age=31536000, immutable" : "private, no-store",
+        ETag: `"${version}-${width}"`,
       },
     });
   }

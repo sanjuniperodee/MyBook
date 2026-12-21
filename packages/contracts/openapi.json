@@ -9328,6 +9328,140 @@
         "x-auth": "staff"
       }
     },
+    "/api/v1/crm/print-profiles": {
+      "get": {
+        "operationId": "crmPrintProfiles",
+        "tags": [
+          "crm"
+        ],
+        "summary": "Последние черновики параметров печати по форматам",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintProfileList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка: текст для экрана и код",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "x-auth": "staff"
+      }
+    },
+    "/api/v1/crm/print-profiles/{format}": {
+      "put": {
+        "operationId": "crmPrintProfileSave",
+        "tags": [
+          "crm"
+        ],
+        "summary": "Сохранить новую ревизию черновика без изменения заказов и PDF",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "a5",
+                "square"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintProfileWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintProfileSnapshot"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка: текст для экрана и код",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "x-auth": "staff"
+      }
+    },
+    "/api/v1/crm/print-profiles/{format}/history": {
+      "get": {
+        "operationId": "crmPrintProfileHistory",
+        "tags": [
+          "crm"
+        ],
+        "summary": "Последние 20 сохранённых ревизий черновика",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "a5",
+                "square"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintProfileList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка: текст для экрана и код",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "x-auth": "staff"
+      }
+    },
     "/api/v1/crm/chats/{chatId}/offers": {
       "get": {
         "operationId": "crmChatOffers",
@@ -39593,6 +39727,189 @@
             "$ref": "#/components/schemas/SellerDetails"
           }
         },
+        "additionalProperties": false
+      },
+      "PrintProfileValues": {
+        "type": "object",
+        "properties": {
+          "paperType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "grammageGsm": {
+            "type": "integer",
+            "minimum": 40,
+            "maximum": 500
+          },
+          "measuredCaliperMm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.02,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimatedCaliperMm": {
+            "type": "number",
+            "minimum": 0.02,
+            "maximum": 1
+          },
+          "formatWidthMm": {
+            "type": "number",
+            "minimum": 70,
+            "maximum": 400
+          },
+          "formatHeightMm": {
+            "type": "number",
+            "minimum": 70,
+            "maximum": 400
+          },
+          "bleedMm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 15
+          },
+          "boardExtraWidthMm": {
+            "type": "number",
+            "minimum": -25,
+            "maximum": 25
+          },
+          "boardExtraHeightMm": {
+            "type": "number",
+            "minimum": -25,
+            "maximum": 25
+          },
+          "boardOverhangMm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "hingeMm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 25
+          },
+          "wrapMm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "spineExtraMm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 15
+          },
+          "safeMarginMm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 25
+          },
+          "minPages": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 512
+          },
+          "pageMultiple": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "paperType",
+          "grammageGsm",
+          "measuredCaliperMm",
+          "estimatedCaliperMm",
+          "formatWidthMm",
+          "formatHeightMm",
+          "bleedMm",
+          "boardExtraWidthMm",
+          "boardExtraHeightMm",
+          "boardOverhangMm",
+          "hingeMm",
+          "wrapMm",
+          "spineExtraMm",
+          "safeMarginMm",
+          "minPages",
+          "pageMultiple"
+        ],
+        "additionalProperties": false
+      },
+      "PrintProfileSnapshot": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "a5",
+              "square"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "values": {
+            "$ref": "#/components/schemas/PrintProfileValues"
+          }
+        },
+        "required": [
+          "format",
+          "revision",
+          "updatedAt",
+          "values"
+        ],
+        "additionalProperties": false
+      },
+      "PrintProfileList": {
+        "type": "object",
+        "properties": {
+          "profiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrintProfileSnapshot"
+            }
+          }
+        },
+        "required": [
+          "profiles"
+        ],
+        "additionalProperties": false
+      },
+      "PrintProfileWrite": {
+        "type": "object",
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999999998
+          },
+          "values": {
+            "$ref": "#/components/schemas/PrintProfileValues"
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "values"
+        ],
         "additionalProperties": false
       },
       "ChatOfferHourOption": {

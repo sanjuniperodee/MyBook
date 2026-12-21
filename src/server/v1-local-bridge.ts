@@ -22,6 +22,7 @@ import { toWebSessionUser } from "@/modules/identity/ui/session";
 import { systemClock } from "@/shared/application";
 import type { DeletionPreview } from "./account-deletion";
 import type { ShelfBook } from "./shelf";
+import type { CoverBook } from "@/lib/book/cover-image-version";
 
 /**
  * Мост легаси `local()` фолбэков (ADR 0012, A5 — душитель):
@@ -304,7 +305,18 @@ export async function localSetLocale(userId: string, locale: Locale): Promise<vo
 // ─── Полка, книги, приглашения, здоровье ─────────────────────────────────────────────────────────────────────────
 
 /** Полка «Мои книги» напрямую из БД — единый сборщик для local()-фолбэка, webShelf и cabinetShelf бэкенда. */
-export async function localShelfBooks(userId: string, locale: Locale, m: Messages): Promise<ShelfBook[]> {
+export function localShelfBooks(userId: string, locale: Locale, m: Messages): Promise<ShelfBook[]> {
+  return mapLocalShelfBooks(userId, locale, m, (item) => item);
+}
+
+/** Only the internal cabinet projection needs the full cover inputs. Do not add them to the legacy public web-shelf DTO. */
+export function localCabinetShelfBooks(userId: string, locale: Locale, m: Messages) {
+  return mapLocalShelfBooks(userId, locale, m, (item, book) => ({
+    ...item, row: { ...item.row, book: { ...item.row.book, language: book.language, photoFrames: book.photoFrames } },
+  }));
+}
+
+async function mapLocalShelfBooks<T>(userId: string, locale: Locale, m: Messages, project: (item: WebShelfBookDto, book: CoverBook) => T): Promise<T[]> {
   const [{ container }, { isPrintedPlan, lastOrderPerBook, orderStatusLabel, orderStatusTone }] = await Promise.all([
     import("./container"),
     import("@/modules/ordering/ui/status"),
@@ -328,7 +340,7 @@ export async function localShelfBooks(userId: string, locale: Locale, m: Message
       }),
   );
 
-  return sorted.map((row): WebShelfBookDto => {
+  return sorted.map((row) => {
     const { book, answered, total, words, photos } = row;
     const blank = bookKind(book.theme) === "blank";
     const ordered = book.status !== "draft";
@@ -341,7 +353,7 @@ export async function localShelfBooks(userId: string, locale: Locale, m: Message
       book.coverDesign && typeof book.coverDesign === "object" && !Array.isArray(book.coverDesign)
         ? (book.coverDesign as Record<string, unknown>)
         : null;
-    return {
+    return project({
       row: {
         book: {
           id: book.id,
@@ -390,7 +402,7 @@ export async function localShelfBooks(userId: string, locale: Locale, m: Message
             }
           : null,
       updated: t.updated(formatDate(book.updatedAt, false, locale)),
-    };
+    }, book);
   });
 }
 

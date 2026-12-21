@@ -1,3 +1,4 @@
+import { WebShelfBookRowBook } from "@mybook/contracts";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { afterAll, beforeAll, beforeEach, describe, it, vi } from "vitest";
 import { applySiteFlags } from "@/config/site";
@@ -95,6 +96,8 @@ const sampleBook: BookRow = {
 const shelfBook: CabinetShelfSourceItem = {
   row: {
     book: {
+      language: "ru",
+      photoFrames: {},
       id: BOOK_ID,
       title: "Мама",
       subtitle: "История семьи",
@@ -129,7 +132,7 @@ const webShelfFixture = {
   books: [
     {
       ...shelfBook,
-      row: { ...shelfBook.row, book: { ...shelfBook.row.book, coverLines: true, coverPhotoExtra: null, coverDesign: null, namesOnCover: "" } },
+      row: { ...shelfBook.row, book: WebShelfBookRowBook.parse(shelfBook.row.book) },
       order: { id: ORDER_ID, number: 77, status: "paid" as const, printed: true, statusLabel: "Оплачен", statusTone: "success" as const },
       writeHref: `/books/${BOOK_ID}/questions?s=${QUESTION_ID}`,
     },
@@ -252,7 +255,7 @@ vi.mock("@/server/v1-local-bridge", () => ({
     return u ? toWebSessionUser(u) : null;
   },
   localBooksPageData: (userId: string, locale: Locale, m: Messages) => shared.webShelf(userId, locale, m),
-  localShelfBooks: (userId: string, locale: Locale, m: Messages) => shared.shelfBooks(userId, locale, m),
+  localCabinetShelfBooks: (userId: string, locale: Locale, m: Messages) => shared.shelfBooks(userId, locale, m),
   localInviteData: (userId: string, locale: Locale) => shared.inviteData(userId, locale),
   localHealth: () => shared.healthStatus(),
 }));

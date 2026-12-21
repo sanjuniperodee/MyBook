@@ -33,6 +33,7 @@ import { crmMarketingRoutes } from "./crm-marketing";
 import { crmProductionRoutes } from "./crm-production";
 import { crmCatalogRoutes } from "./crm-catalog";
 import { crmAdminRoutes } from "./crm-admin";
+import { crmPrintProfileRoutes } from "./crm-print-profiles";
 import { crmKpRoutes } from "./crm-kp";
 import { crmSecurityRoutes } from "./crm-security";
 import { opsHealthRoutes } from "./ops-health";
@@ -71,6 +72,7 @@ export * from "./crm-marketing";
 export * from "./crm-production";
 export * from "./crm-catalog";
 export * from "./crm-admin";
+export * from "./crm-print-profiles";
 export * from "./crm-kp";
 export * from "./crm-security";
 export * from "./ops-health";
@@ -108,6 +110,7 @@ export const v1 = {
   ...crmProductionRoutes,
   ...crmCatalogRoutes,
   ...crmAdminRoutes,
+  ...crmPrintProfileRoutes,
   ...crmKpRoutes,
   ...crmSecurityRoutes,
   // Фон и очереди (наблюдаемость фона, право settings.manage).

@@ -1,7 +1,7 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import type { InjectOptions } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { v1 } from "@mybook/contracts";
+import { v1, WebShelfBookRowBook } from "@mybook/contracts";
 import { LOCALE_HEADER } from "@/i18n/config";
 import type { CabinetBookHubSource, CabinetPhotosSource, CabinetShelfSourceItem } from "@/lib/cabinet/views";
 import { StaffContext } from "@/modules/access/domain/StaffContext";
@@ -115,6 +115,8 @@ const sampleBook: BookRow = {
 const shelfBookFixture: CabinetShelfSourceItem = {
   row: {
     book: {
+      language: "ru",
+      photoFrames: {},
       id: BOOK_ID,
       title: "Мама",
       subtitle: "История семьи",
@@ -356,7 +358,7 @@ beforeEach(() => {
     books: [
       {
         ...shelfBookFixture,
-        row: { ...shelfBookFixture.row, book: { ...shelfBookFixture.row.book, coverLines: true, coverPhotoExtra: null, coverDesign: null, namesOnCover: "" } },
+        row: { ...shelfBookFixture.row, book: WebShelfBookRowBook.parse(shelfBookFixture.row.book) },
         order: shelfBookFixture.order ? { ...shelfBookFixture.order, status: "paid", statusTone: "success" } : null,
         writeHref: `/books/${BOOK_ID}/questions?s=${QUESTION_ID}`,
       },
