@@ -74,10 +74,10 @@ export const reads = {
     const [messages, templates, vars, blocker, offers] = conv
       ? await Promise.all([chat.messages(conv.id), chat.templates(staff.user.id), chat.vars(conv, staffLabel(staff.user)), chat.sendBlocker(conv), container().marketing.service.chatOffers(conv.clientId, can(staff, "promo.give"))])
       : [[], [], null, null, null];
-    const [ai, kaspiWarning, catalog] = await Promise.all([
+    const [ai, kaspiWarning, mediaFeatures] = await Promise.all([
       container().assistant.service.configured(),
       conv ? container().ordering.kaspiWatch.warning().catch(() => null) : null,
-      conv && can(staff, "chats.send") ? container().messaging.catalogInChat(conv) : null,
+      conv && can(staff, "chats.send") ? container().messaging.chatMediaFeatures(conv) : null,
     ]);
     const mentionables = (await mentionableStaff()).filter((m) => m.id !== staff.user.id).map((m) => m.label);
 
@@ -140,7 +140,8 @@ export const reads = {
       offers,
       ai,
       kaspiWarning,
-      catalog,
+      catalog: mediaFeatures?.catalog ?? null,
+      nativeStickers: mediaFeatures?.nativeStickers ?? false,
       mentionables,
       gifts,
       refundAfterOrder,

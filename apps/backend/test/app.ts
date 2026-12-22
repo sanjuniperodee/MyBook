@@ -559,6 +559,7 @@ const defaultCrmSitePorts: CrmSitePorts = {
   findConversation: async () => null,
   chatMessages: async () => [],
   sensitiveFor: async () => [],
+  sendSticker: async () => { throw new Error("CRM_SITE_PORTS.sendSticker не подменён в тесте"); },
   sendChatUpload: async () => ({ id: "00000000-0000-4000-8000-000000000000", status: "sent", error: null }),
   convertAudio: async () => null,
   findMessageMedia: async () => null,

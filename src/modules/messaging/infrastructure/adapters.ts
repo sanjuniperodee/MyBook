@@ -53,7 +53,10 @@ export function whatsappTransport(gowa: GowaClient, provider: () => Promise<"waz
       }
     },
     async sendFile(conv, file, opts) {
-      if (!(await viaGowa(conv))) return others.sendFile ? others.sendFile(conv, file, opts) : { ok: false, error: "Файлы можно отправлять только в WhatsApp через свой шлюз" };
+      if (!(await viaGowa(conv))) {
+        if (file.kind === "sticker") return { ok: false, error: "Стикеры доступны только в WhatsApp через свой шлюз" };
+        return others.sendFile ? others.sendFile(conv, file, opts) : { ok: false, error: "Файлы можно отправлять только в WhatsApp через свой шлюз" };
+      }
       try {
         return { ok: true, externalId: await gowa.sendFile(conv.chatId, file, opts) };
       } catch (err) {

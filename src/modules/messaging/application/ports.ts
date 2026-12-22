@@ -109,7 +109,7 @@ export interface OutgoingFile {
   name: string;
   mime: string;
   /** Как отправить в WhatsApp: фото, видео, голосовое/аудио или файлом. */
-  kind: "image" | "video" | "audio" | "document";
+  kind: "image" | "video" | "audio" | "document" | "sticker";
 }
 
 type SendResult = { ok: true; externalId: string | null } | { ok: false; error: string };
@@ -129,6 +129,9 @@ export interface MessageRepository {
   recent(conversationId: string, limit: number): Promise<{ direction: "in" | "out"; source: string | null; internal: boolean; createdAt: Date }[]>;
   /** source — кто отправил без сотрудника: бот или правило (в чате подписываются «бот» / «автоматически»). */
   insertOutgoing(conversationId: string, text: string, authorId: string | null, internal?: boolean, source?: MessageSource, extra?: OutgoingExtra): Promise<OutgoingMessage>;
+  /** Claim a client intent once, across retries, workers and process restarts. Null means already claimed. */
+  reserveSticker(id: string, conversationId: string, authorId: string, mediaUrl: string, replyToId: string | null): Promise<OutgoingMessage | null>;
+  repairHistoryKind(conversationId: string, m: InboundMessage): Promise<void>;
   /** Сообщение для правки, удаления, ответа и пересылки. */
   findOne(id: string): Promise<StoredMessage | null>;
   editText(id: string, text: string, at: Date): Promise<void>;

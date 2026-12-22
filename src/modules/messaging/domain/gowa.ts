@@ -60,7 +60,7 @@ export function gowaMediaPath(mediaUrl: string | null): string | null {
 export const GOWA_MESSAGE_ID = /^[A-Za-z0-9]{6,64}$/;
 
 /** Виды сообщений, файл которых шлюз может скачать по id сообщения. */
-const DOWNLOADABLE = new Set(["image", "video", "audio", "document"]);
+const DOWNLOADABLE = new Set(["image", "video", "sticker", "video_note", "audio", "document"]);
 
 /**
  * Кого указать шлюзу при скачивании вложения (?phone=): номер цифрами для обычного чата, скрытый номер (LID) — целиком.
@@ -74,7 +74,7 @@ export function gowaDownloadPhone(chatId: string): string | null {
 
 /**
  * Файла у вложения нет (история из хранилища шлюза или вебхук без автоскачивания), но шлюз может его скачать:
- * WhatsApp-диалог шлюза (или любой WhatsApp, когда он идёт через шлюз), вид — фото, видео, голосовое или файл.
+ * WhatsApp-диалог шлюза (или любой WhatsApp, когда он идёт через шлюз), вид — фото, видео, кружок, стикер, голосовое или файл.
  */
 export function gowaDownloadable(
   conv: { channel: string; channelId: string; chatId: string },
@@ -89,9 +89,17 @@ export function gowaDownloadable(
  * Content-Type файла для браузера: голосовые WhatsApp (Ogg Opus) шлюз отдаёт как application/ogg — тег <audio>
  * в части браузеров такой файл не играет, поэтому для голосовых — audio/ogg.
  */
-export function gowaMediaType(type: string, upstream: string | null): string {
+export function gowaMediaType(type: string, upstream: string | null, path?: string): string {
   const mime = (upstream ?? "").split(";")[0].trim().toLowerCase();
   if (type === "audio" && (!mime || mime === "application/ogg" || mime === "application/octet-stream")) return "audio/ogg";
+  if (type === "sticker" || type === "video_note") {
+    // Only a known passive format may be rendered inline. If the gateway sent a binary stream,
+    // the validated filename it generated is the fallback; never re-label arbitrary binary files.
+    const expected = type === "sticker" ? "image/webp" : "video/mp4";
+    if (mime === expected) return expected;
+    if ((!mime || mime === "application/octet-stream") && path?.toLowerCase().endsWith(type === "sticker" ? ".webp" : ".mp4")) return expected;
+    return "application/octet-stream";
+  }
   return upstream || "application/octet-stream";
 }
 
@@ -99,9 +107,9 @@ export function gowaMediaType(type: string, upstream: string | null): string {
 function attachment(p: Record<string, unknown>): { type: string; path: string | null } | null {
   const kinds: [string, string][] = [
     ["image", "image"],
-    ["sticker", "image"],
+    ["sticker", "sticker"],
     ["video", "video"],
-    ["video_note", "video"],
+    ["video_note", "video_note"],
     ["audio", "audio"],
     ["document", "document"],
   ];
@@ -303,7 +311,7 @@ export function parseGowaWebhook(body: unknown): { messages: InboundMessage[]; s
 }
 
 /** Вид вложения из хранилища чатов GOWA (media_type) в словаре CRM. */
-const HISTORY_MEDIA: Record<string, string> = { image: "image", sticker: "image", video: "video", ptv: "video", audio: "audio", ptt: "audio", document: "document", contact: "vcard", location: "geo" };
+const HISTORY_MEDIA: Record<string, string> = { image: "image", sticker: "sticker", video: "video", video_note: "video_note", ptv: "video_note", audio: "audio", ptt: "audio", document: "document", contact: "vcard", location: "geo" };
 
 /**
  * Сообщение из хранилища чатов GOWA (GET /chat/{jid}/messages) — история, которую WhatsApp передал шлюзу при привязке

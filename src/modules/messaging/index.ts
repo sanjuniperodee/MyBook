@@ -1,7 +1,8 @@
+import { stickerRequest, validateSticker } from "./infrastructure/chatStickers";
 import type { Clock, CustomFieldsReader, EventBus, LiveFeed, SettingsStore, StaffNotifier, WorkSchedule } from "@/shared/application";
 import { consoleLogger } from "@/shared/application";
 import type { SmtpConfigSource } from "@/shared/infrastructure/mail";
-import { BotCoach, CabinetHelpService, ChatMediaService, MessageActionError, MessagingService, QualifierBot, SELLER_MEDIA_PROMPT, SiteChatService, type AnsweredTasks, type BotBrain, type BotCrm, type BotInvoices, type BotSellerModel, type IncomingRules, type LinkAttribution, type SalesGateway, type Tasks } from "./application";
+import { BotCoach, CabinetHelpService, ChatMediaService, MessageActionError, MessagingService, QualifierBot, SELLER_MEDIA_PROMPT, SiteChatService, type OutgoingFile, type AnsweredTasks, type BotBrain, type BotCrm, type BotInvoices, type BotSellerModel, type IncomingRules, type LinkAttribution, type SalesGateway, type Tasks } from "./application";
 import { channelTransport, crmBotSettings, crmNotifier, gowaMediaGateway, processTimers, realtimeUpdates, siteIds, whatsappTransport, widgetSettings, type BotSiteInfo, type MessagingPermission } from "./infrastructure/adapters";
 import { ChatView } from "./infrastructure/chatView";
 import { EmailChannel, type EmailSettingKey, type MailTransport } from "./infrastructure/email";
@@ -75,7 +76,10 @@ export interface WhatsappSettings {
 }
 
 /** Вложения, которые пересылаются файлом. */
-const FORWARD_MEDIA = new Set(["image", "video", "audio", "document"]);
+// Native stickers remain stickers. PTV forwarding uses the standard video sender supported by the gateway.
+const FORWARD_MEDIA = new Map<string, OutgoingFile["kind"]>([
+  ["image", "image"], ["sticker", "sticker"], ["video", "video"], ["video_note", "video"], ["audio", "audio"], ["document", "document"],
+]);
 /** Больше WhatsApp не примет (видео до 64 МБ, документы до 100 МБ; берём с запасом по памяти сервера). */
 const MAX_UPLOAD = 50 * 1024 * 1024;
 
@@ -238,11 +242,14 @@ export class MessagingModule {
     });
   }
 
-  /** Кнопка «Товар из каталога» в этом чате: WhatsApp через свой шлюз и каталог включён в настройках. */
-  async catalogInChat(conv: { channel: string; channelId: string }): Promise<boolean> {
-    if (conv.channel !== "whatsapp") return false;
-    if (conv.channelId !== GOWA_CHANNEL && (await this.deps.whatsappSettings.provider()) !== "gowa") return false;
-    return (await this.catalog.settings()).enabled;
+  /** The same provider decision drives the web picker and the server-side transport guard. */
+  async supportsNativeStickers(conv: { channel: string; channelId: string }): Promise<boolean> {
+    return conv.channel === "whatsapp" && (conv.channelId === GOWA_CHANNEL || await this.whatsappProvider() === "gowa");
+  }
+
+  async chatMediaFeatures(conv: { channel: string; channelId: string }) {
+    const nativeStickers = await this.supportsNativeStickers(conv);
+    return { nativeStickers, catalog: nativeStickers && (await this.catalog.settings()).enabled };
   }
 
   /** Вопросы клиента помощнику в кабинете — для чата WhatsApp и карточки клиента в CRM. */
@@ -253,6 +260,17 @@ export class MessagingModule {
   /** Сколько вопросов помощнику за период, сколько ушло менеджеру и во что обошлось. */
   helpStats(days?: number) {
     return helpStats(days);
+  }
+
+  /** Only a native WhatsApp sticker is accepted (never silently sent as a regular image). */
+  async sendSticker(conversationId: string, data: Uint8Array, authorId: string, clientId: string, replyToId: string | null = null) {
+    const conv = await this.queries.conversation(conversationId);
+    if (!conv || !(await this.supportsNativeStickers(conv))) throw new MessageActionError("Стикеры доступны только в WhatsApp через свой шлюз");
+    await validateSticker(data);
+    const { id, key } = stickerRequest(conversationId, authorId, clientId, replyToId, data);
+    return this.chats.sendFile(conversationId, { data, name: "sticker.webp", mime: "image/webp", kind: "sticker" }, "", authorId, {
+      mediaUrl: "store:" + key, replyToId, stickerIntent: { id, save: () => putFile(key, data) },
+    });
   }
 
   /** Файл от сотрудника (фото, видео, аудио, документ): сохраняется у нас (чтобы открыть в CRM) и уходит клиенту. */
@@ -273,14 +291,14 @@ export class MessagingModule {
     const m = await this.messages.findOne(messageId);
     if (!m || m.deletedAt) throw new MessageActionError("Сообщение не найдено");
     if (m.internal) throw new MessageActionError("Заметку для коллег переслать нельзя");
-    const media = FORWARD_MEDIA.has(m.type);
-    let file: { data: Uint8Array; name: string; mime: string; kind: ReturnType<typeof fileKind> } | null = null;
+    const kind = FORWARD_MEDIA.get(m.type);
+    let file: OutgoingFile | null = null;
     let mediaUrl: string | null = null;
-    if (media) {
+    if (kind) {
       // Тот же предел, что у файла из CRM (50 МБ): видео больше 10 МБ тоже пересылается.
-      const bytes = await this.media.bytes(m.id, MAX_UPLOAD).catch(() => null);
-      if (!bytes) throw new MessageActionError("Файл вложения недоступен или больше 50 МБ — переслать не получится");
-      const kind = m.type === "image" || m.type === "video" || m.type === "audio" ? m.type : "document";
+      const bytes = await this.media.bytes(m.id, kind === "sticker" ? 500 * 1024 : MAX_UPLOAD, { localOnly: kind === "sticker" }).catch(() => null);
+      if (!bytes) throw new MessageActionError(kind === "sticker" ? "Стикер недоступен или больше 500 КБ" : "Файл вложения недоступен или больше 50 МБ — переслать не получится");
+      if (kind === "sticker") await validateSticker(bytes.data);
       // Расширение — по таблице файлов чата (video/quicktime → .mov, а не .quicktime).
       const base = kind === "document" ? "file" : kind;
       file = { data: bytes.data, mime: bytes.mime, kind, name: `${base}.${extOf("", bytes.mime)}` };

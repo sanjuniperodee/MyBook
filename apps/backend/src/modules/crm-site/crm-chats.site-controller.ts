@@ -2,7 +2,7 @@ import { Controller, Inject, Param, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import type { Locale } from "@/i18n/config";
 import { CHAT_FILTERS, type ChatFilter } from "@/lib/crm/inbox-model";
-import { GowaError, MediaUnavailableError, MessageActionError, sensitiveWhat } from "@/modules/messaging";
+import { GowaError, MediaUnavailableError, MessageActionError, sensitiveWhat, type Attachment } from "@/modules/messaging";
 import type { StaffMember } from "../../core/auth/staff";
 import { CurrentStaff, Permissions } from "../../core/auth/staff.decorators";
 import { APP_CONFIG, type AppConfig } from "../../core/config/app-config";
@@ -17,6 +17,8 @@ import {
   measureFile,
   MultipartFilesLimitError,
   readMultipartForm,
+  readStickerForm,
+  STICKER_MAX_BYTES,
   requireUuid,
   uuidSchema,
 } from "./crm-site.helpers";
@@ -33,10 +35,10 @@ function isChatFilter(value: string): value is ChatFilter {
 }
 
 /**
- * 7 маршрутов сайта CRM для чатов и подборки материалов AI-продажника:
+ * Маршруты сайта CRM для чатов и подборки материалов AI-продажника:
  * инбокс `/api/admin/chats/inbox`, сообщения `/api/admin/chats/{id}/messages`,
  * отправка файлов `/api/admin/chats/{id}/files`, голосовых `/api/admin/chats/{id}/voice`,
- * поток вложений `/api/admin/chats/messages/{id}/media`, загрузка и превью материалов бота
+ * стикеры `/api/admin/chats/{id}/sticker`, поток вложений `/api/admin/chats/messages/{id}/media`, загрузка и превью материалов бота
  * `/api/admin/bot/materials` и `/api/admin/bot/materials/{id}`.
  */
 @Controller()
@@ -160,6 +162,68 @@ export class CrmChatsSiteController {
     }
   }
 
+  @SiteRoute("POST", "/api/admin/chats/{id}/sticker", { auth: "staff" })
+  @Permissions("chats.view", "chats.send")
+  async sendSticker(@Param("id") rawId: string, @CurrentStaff() staff: StaffMember, @Req() req: FastifyRequest): Promise<Response> {
+    const conv = await this.ports.findConversation(requireUuid(rawId));
+    if (!conv) throw new ApiError(404, "notFound");
+    if (!staff.context.canWork(conv.assigneeId)) throw new ApiError(403, "forbidden");
+
+    const { file, sourceMessageId, clientId, replyToId } = await readStickerForm(req);
+    try {
+      const data = file ?? await this.stickerFromMessage(sourceMessageId!, staff);
+      const msg = await this.ports.sendSticker(conv.id, data, staff.user.id, clientId, replyToId);
+      return Response.json({ id: msg.id, status: msg.status, ...(msg.error ? { error: msg.error } : {}) });
+    } catch (err) {
+      if (MessageActionError.is(err)) return Response.json({ error: err.message }, { status: 400 });
+      if (GowaError.is(err) || MediaUnavailableError.is(err)) return Response.json({ error: "Шлюз WhatsApp временно недоступен" }, { status: 502 });
+      throw err;
+    }
+  }
+
+  /** Один и тот же контроль доступа для просмотра и повторной отправки вложения (в том числе через связанную сделку). */
+  private async visibleMedia(id: string, staff: StaffMember): Promise<Attachment> {
+    const attachment = await this.ports.findMessageMedia(id);
+    if (!attachment) throw new ApiError(404, "notFound");
+    const { assigneeId, dealId } = attachment.conversation;
+    if (!staff.context.canSee(assigneeId)) {
+      const deal = dealId ? await this.ports.findDealById(dealId) : null;
+      if (!deal || !staff.context.canSee(deal.assigneeId)) throw new ApiError(403, "forbidden");
+    }
+    return attachment;
+  }
+
+  private async stickerFromMessage(id: string, staff: StaffMember): Promise<Buffer> {
+    const attachment = await this.visibleMedia(id, staff);
+    if (attachment.message.type !== "sticker") throw new ApiError(400, "badRequest");
+    // Do not use media.bytes/fetch here: legacy records can contain external URLs.
+    const source = await this.ports.openMessageMedia(attachment, `bytes=0-${STICKER_MAX_BYTES}`);
+    if (!source) throw new ApiError(404, "notFound");
+    const reader = source.body.getReader();
+    let finished = false;
+    try {
+      if (source.contentType?.toLowerCase() !== "image/webp") throw new ApiError(400, "badRequest");
+      if (Number(source.size) > STICKER_MAX_BYTES) throw new ApiError(413, "badData");
+      // Accept a ranged response only if the entire attachment was returned, never a truncated WebP.
+      const range = source.range ? /^bytes 0-(\d+)\/(\d+)$/.exec(source.range) : null;
+      if (source.range && (!range || Number(range[1]) + 1 !== Number(range[2]))) throw new ApiError(413, "badData");
+      let total = 0;
+      const chunks: Uint8Array[] = [];
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) { finished = true; break; }
+        total += value.byteLength;
+        if (total > STICKER_MAX_BYTES) throw new ApiError(413, "badData");
+        chunks.push(value);
+      }
+      if (!total || (range && total !== Number(range[2]))) throw new ApiError(400, "badRequest");
+      return Buffer.concat(chunks, total);
+    } finally {
+      if (!finished) await reader.cancel().catch(() => undefined);
+      reader.releaseLock();
+    }
+  }
+
   @SiteRoute("GET", "/api/admin/chats/messages/{id}/media", { auth: "staff" })
   @Permissions("chats.view")
   messageMedia(
@@ -169,13 +233,7 @@ export class CrmChatsSiteController {
   ): Promise<Response> {
     return measureFile("wa-media", async () => {
       const id = requireUuid(rawId);
-      const attachment = await this.ports.findMessageMedia(id);
-      if (!attachment) throw new ApiError(404, "notFound");
-      const { assigneeId, dealId } = attachment.conversation;
-      if (!staff.context.canSee(assigneeId)) {
-        const deal = dealId ? await this.ports.findDealById(dealId) : null;
-        if (!deal || !staff.context.canSee(deal.assigneeId)) throw new ApiError(403, "forbidden");
-      }
+      const attachment = await this.visibleMedia(id, staff);
       const range = header(req, "range");
       const validRange = range && MEDIA_RANGE.test(range) && range !== "bytes=-" ? range : null;
       let file;

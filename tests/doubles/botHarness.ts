@@ -183,6 +183,15 @@ export function setup(
   const messages: MessageRepository = {
     insertIncoming: async (conv, m) => (msgs.some((x) => x.externalId === m.externalId) ? false : !!msgs.push({ id: `m${++seq}`, conv, dir: "in", text: m.text, type: m.type, at: m.at, externalId: m.externalId, status: "received", mediaUrl: m.mediaUrl, replyToId: replyRef(conv, m.replyToExternalId) })),
     existsExternal: async (e) => msgs.some((x) => x.externalId === e),
+    reserveSticker: async (id, conv, authorId, mediaUrl, replyToId) => {
+      if (msgs.some((m) => m.id === id)) return null;
+      msgs.push({ id, conv, dir: "out", type: "sticker", text: "", at: now, authorId, mediaUrl, replyToId, externalId: null, status: "pending" });
+      return { id, conversationId: conv, authorId, text: "", createdAt: now };
+    },
+    repairHistoryKind: async (conv, m) => {
+      const prior = msgs.find((x) => x.conv === conv && x.externalId === m.externalId && x.dir === (m.isEcho ? "out" : "in") && !x.deletedAt && !x.revokedAt);
+      if (prior && (m.type === "sticker" ? prior.type === "image" : ["document", "video"].includes(prior.type))) prior.type = m.type;
+    },
     knownExternal: async (ids) => new Set(ids.filter((e) => msgs.some((x) => x.externalId === e))),
     claimPendingEcho: async (conv, text, _s, ext) => {
       const own = msgs.find((x) => x.conv === conv && x.dir === "out" && !x.internal && (x.source === "bot" || x.source === "rule") && x.text === text);

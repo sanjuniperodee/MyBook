@@ -88,7 +88,7 @@ export const reads = {
     const mine = canWork(staff, conv.assigneeId);
     const dealWork = !context.dealRow || canWork(staff, context.dealRow.deal.assigneeId);
     const invoices = invoiceViews(invoiceRows, { now: new Date(), withLink: can(staff, "deals.edit") && mine && dealWork });
-    const catalog = can(staff, "chats.send") && mine ? await container().messaging.catalogInChat(conv) : false;
-    return { admins, phoneHolder, conv, open: { messages, templates, vars, blocker, context, offers, mentionables, ai, invoices, bot, kaspiWarning, help, catalog } };
+    const features = can(staff, "chats.send") && mine ? await container().messaging.chatMediaFeatures(conv) : { catalog: false, nativeStickers: false };
+    return { admins, phoneHolder, conv, open: { messages, templates, vars, blocker, context, offers, mentionables, ai, invoices, bot, kaspiWarning, help, ...features } };
   }),
 };

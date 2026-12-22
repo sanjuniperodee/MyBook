@@ -51,6 +51,33 @@ run("messaging: вложения шлюза в чате (PostgreSQL)", () => {
     expect(wazzup.map((m) => [m.gateway, m.mediaUrl])).toEqual([[undefined, "https://store.wazzup24.com/a.ogg"]]);
   });
 
+  it("отозванное сообщение не предоставляет файл через media(id)", async () => {
+    const [m] = await q<{ id: string }>(sql`insert into crm_messages (conversation_id, direction, type, media_url, deleted_at) values (${ids.gowa}, 'in', 'sticker', ${gowaMediaUrl("statics/media/sticker.webp")}, now()) returning id`);
+    expect(await repo.media(m.id)).toBeNull();
+  });
+
+  it("повтор истории GOWA уточняет только совпавший старый тип и не теряет подпись/файл", async () => {
+    const externalId = tag + "STICKER";
+    const [m] = await q<{ id: string }>(sql`insert into crm_messages (conversation_id, direction, type, text, external_id) values (${ids.gowa}, 'in', 'image', 'подпись', ${externalId}) returning id`);
+    const replay = { externalId, channelId: "gowa", chatType: "whatsapp", chatId: phone, at: new Date(), isEcho: false, type: "sticker", text: "Стикер", mediaUrl: null, contactName: "", avatarUrl: null, status: null };
+    await repo.repairHistoryKind(ids.wazzup, replay);
+    expect((await repo.media(m.id))?.type).toBe("image");
+    await repo.repairHistoryKind(ids.gowa, replay);
+    expect(await q(sql`select type, text from crm_messages where id = ${m.id}`)).toEqual([{ type: "sticker", text: "подпись" }]);
+  });
+
+  it("одновременная отправка с одним ID резервирует только одно сообщение", async () => {
+    const [staff] = await q<{ id: string }>(sql`insert into users (email, name, password_hash) values (${tag + "@example.invalid"}, 'Test', 'not-a-login') returning id`);
+    try {
+      const id = crypto.randomUUID();
+      const claim = () => repo.reserveSticker(id, ids.gowa, staff.id, "store:chat-media/synthetic.webp", null);
+      const rows = await Promise.all([claim(), claim()]);
+      expect(rows.filter(Boolean)).toHaveLength(1);
+    } finally {
+      await q(sql`delete from users where id = ${staff.id}`);
+    }
+  });
+
   it("скачанный файл запоминается в сообщении и не теряется при повторной загрузке истории", async () => {
     await repo.saveMediaUrl(ids.history, gowaMediaUrl(VOICE));
     expect(await repo.media(ids.history)).toMatchObject({ conversationId: ids.gowa, type: "audio", mediaUrl: gowaMediaUrl(VOICE), externalId: `${tag}H1` });

@@ -47,6 +47,10 @@ export const legacyCrmSitePorts: Provider<CrmSitePorts> = {
       const msg = await c.messaging.sendUpload(conversationId, file, caption, authorId, opts);
       return { id: msg.id, status: msg.status, error: "error" in msg && msg.error ? msg.error : null };
     },
+    sendSticker: async (id, data, author, clientId, replyToId) => {
+      const msg = await c.messaging.sendSticker(id, data, author, clientId, replyToId);
+      return { id: msg.id, status: msg.status, error: "error" in msg && msg.error ? msg.error : null };
+    },
     convertAudio: (data, to) => convertAudio(data, to),
     findMessageMedia: (messageId) => c.messaging.media.find(messageId),
     findDealById: (dealId) => c.sales.deals.findById(dealId),

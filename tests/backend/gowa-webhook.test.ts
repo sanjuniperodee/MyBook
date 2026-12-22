@@ -46,6 +46,15 @@ describe("вебхук GOWA через бэкенд на Nest", () => {
     err.mockRestore();
   });
 
+  it.each([
+    ["sticker", "statics/media/anim.webp", "Стикер"],
+    ["video_note", { path: "statics/media/round.mp4", caption: "" }, "📹 Видеокружок"],
+  ] as const)("доставляет %s в CRM без подмены на фото/видео", async (type, payload, text) => {
+    expect((await post(message({ [type]: payload }))).status).toBe(200);
+    expect(messaging.chats.ingest.mock.calls[0]?.[0]).toMatchObject({ type, text });
+    await settle();
+  });
+
   it("эхо с телефона магазина — без фото профиля; оба префикса адреса", async () => {
     for (const url of ["/api/integrations/gowa", "/api/v1/site/integrations/gowa"]) {
       calls.length = 0;

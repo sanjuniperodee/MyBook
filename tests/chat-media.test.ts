@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { gowaDownloadable, gowaDownloadPhone, gowaMediaPath, gowaMediaType, gowaMediaUrl, isGowaMediaPath, parseGowaWebhook } from "@/modules/messaging/domain/gowa";
+import { gowaDownloadable, gowaDownloadPhone, gowaMediaPath, gowaMediaType, gowaMediaUrl, isGowaMediaPath, parseGowaHistory, parseGowaWebhook } from "@/modules/messaging/domain/gowa";
 import type { Conversation } from "@/modules/messaging/domain";
 import { ChatMediaService, isMediaGoneError, MEDIA_GONE, MEDIA_RETRY_MS, type MediaFile, type MediaGateway, type MessageMedia } from "@/modules/messaging/application";
 import { GowaClient } from "@/modules/messaging/infrastructure/gowa";
@@ -56,6 +56,30 @@ describe("Вложения WhatsApp: путь к файлу шлюза", () => {
     const hook = (payload: Record<string, unknown>) => parseGowaWebhook({ event: "message", payload: { id: "3EB0A1", chat_id: "77011234567@s.whatsapp.net", timestamp: "2026-10-13T10:30:00Z", ...payload } }).messages[0];
     expect(hook({ audio: { path: VOICE } })).toMatchObject({ type: "audio", mediaUrl: gowaMediaUrl(VOICE) });
     expect(hook({ audio: "statics/media/77011234567/../../../storages/whatsapp.db" })).toMatchObject({ type: "audio", mediaUrl: null });
+  });
+
+  it.each([
+    ["sticker", "sticker", "Стикер", "statics/media/anim.webp"],
+    ["video_note", "video_note", "📹 Видеокружок", "statics/media/round.mp4"],
+    ["ptv", "video_note", "📹 Видеокружок", "statics/media/round.mp4"],
+  ] as const)("история %s и вебхук без автоскачивания сохраняют вид, ссылка шлюза остаётся на сервере", (mediaType, type, text, path) => {
+    const base = { id: "3EB0A1", timestamp: "2026-10-13T10:30:00Z" };
+    const history = parseGowaHistory({ ...base, chat_jid: "77011234567@s.whatsapp.net", media_type: mediaType });
+    expect(history).toMatchObject({ type, text, mediaUrl: null });
+    expect(gowaDownloadable(conv(), false, history!)).toBe(true);
+    const hook = (v: unknown) => parseGowaWebhook({ event: "message", payload: { ...base, chat_id: "77011234567@s.whatsapp.net", [type]: v } }).messages[0];
+    expect(hook({ url: "https://example.invalid/encrypted-media" })).toMatchObject({ type, text, mediaUrl: null });
+    expect(hook({ path: "statics/media/../invalid" })).toMatchObject({ type, mediaUrl: null });
+    expect(hook(path)).toMatchObject({ type, mediaUrl: gowaMediaUrl(path) });
+  });
+
+  it("обычные WebP и MP4 не меняют тип; MIME нативных вложений не разрешает активный или неизвестный контент", () => {
+    for (const [type, file] of [["image", "photo.webp"], ["video", "ordinary.mp4"]]) {
+      const [m] = parseGowaWebhook({ event: "message", payload: { id: "3EB0A1", chat_id: "77011234567@s.whatsapp.net", [type]: "statics/media/" + file } }).messages;
+      expect(m.type).toBe(type);
+    }
+    expect(gowaMediaType("sticker", "image/svg+xml", "statics/media/file.webp")).toBe("application/octet-stream");
+    expect(gowaMediaType("video_note", null, "statics/media/unknown.bin")).toBe("application/octet-stream");
   });
 
   it("что можно скачать через шлюз: WhatsApp-диалог шлюза, вид с файлом, id сообщения шлюза, номер или LID", () => {
@@ -186,6 +210,30 @@ describe("ChatMediaService: файл открывается по id сообще
     );
     return { service, downloads, saved };
   }
+
+  it.each([
+    ["sticker", "statics/media/anim.webp", "image/webp"],
+    ["video_note", "statics/media/round.mp4", "video/mp4"],
+  ] as const)("%s: первый просмотр скачивает оригинал, повторное открытие переиспользует файл и передаёт Range", async (type, path, mime) => {
+    const msg = voice({ type });
+    const file = vi.fn(async (_path: string, range?: string | null) => ({
+      body: body(range ? "ab" : "abcdef"), contentType: "application/octet-stream", size: range ? "2" : "6", range: range ? "bytes 0-1/6" : null,
+    }));
+    const download = vi.fn(async () => path);
+    const svc = new ChatMediaService(
+      { findById: async () => conv() },
+      { media: async () => msg, saveMediaUrl: async (_id, url) => void (msg.mediaUrl = url) },
+      { file, download }, async () => false,
+    );
+    const original = await svc.open((await svc.find(msg.id))!);
+    expect(original?.contentType).toBe(mime);
+    expect(await new Response(original!.body).text()).toBe("abcdef");
+    const part = await svc.open((await svc.find(msg.id))!, "bytes=0-1");
+    expect(part).toMatchObject({ contentType: mime, size: "2", range: "bytes 0-1/6" });
+    expect(file).toHaveBeenLastCalledWith(path, "bytes=0-1");
+    expect(await new Response(part!.body).text()).toBe("ab");
+    expect(download).toHaveBeenCalledTimes(1);
+  });
 
   it("история без файла: шлюз качает один раз, путь сохраняется в сообщении, голосовое — audio/ogg", async () => {
     const { service, downloads, saved } = setup(voice());

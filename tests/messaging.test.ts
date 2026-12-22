@@ -590,6 +590,21 @@ describe("история переписки из шлюза после прив�
     expect(t.msgs).toHaveLength(3);
   });
 
+  it("history repairs only explicitly typed records in the same chat, without a duplicate or notification", async () => {
+    const t = setup({ clients: { "77011234567": "client-1" } });
+    const old = [
+      { ...msg("s", 1, "Подпись клиента"), type: "image", mediaUrl: "store:chat-media/sticker.webp" },
+      { ...msg("v", 2, "", true), type: "video", mediaUrl: "storage/video.mp4" },
+      { ...msg("p", 3, "Фото"), type: "image", mediaUrl: "storage/photo.webp" },
+    ];
+    await t.service.importHistory(old, { anyWhatsappChannel: true });
+    const explicit = old.map(m => ({ ...m, type: m.externalId === "s" ? "sticker" : m.externalId === "v" ? "video_note" : "image" }));
+    expect(await t.service.importHistory(explicit, { anyWhatsappChannel: true })).toEqual({ imported: 0, skipped: null });
+    expect(t.msgs.map(m => m.type)).toEqual(["sticker", "video_note", "image"]);
+    expect(t.msgs[0]).toMatchObject({ text: "Подпись клиента", mediaUrl: old[0].mediaUrl });
+    expect(t.notified).toEqual([]);
+  });
+
   it("незнакомый номер — пропуск, ничего не создаётся; открытая сделка с этим номером — диалог привязывается к ней", async () => {
     const t = setup();
     expect(await t.service.importHistory(chat, { anyWhatsappChannel: true })).toEqual({ imported: 0, skipped: "unknown" });

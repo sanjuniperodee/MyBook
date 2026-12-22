@@ -113,6 +113,13 @@ describe("Контекст 5B: 28 не-денежных маршрутов са�
   let liveUnsubscribed = 0;
   let layoutRefusal: "layoutNotApproved" | "layoutChanged" | "layoutBookEditing" | null = null;
 
+  const stickerSourceId = "b1111111-1111-4111-8111-111111111111";
+  const sendId = "b2222222-2222-4222-8222-222222222222";
+  const webp = Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvB8ABAAdQ5mb2rv+BiOh/AAA=", "base64");
+  const sendSticker = vi.fn<CrmSitePorts["sendSticker"]>();
+  const sourceStream = vi.fn<CrmSitePorts["openMessageMedia"]>();
+  let sourceHasDeal = true;
+
   const sampleMaterial: BotMaterial = {
     id: MAT_ID,
     kind: "image",
@@ -160,8 +167,13 @@ describe("Контекст 5B: 28 не-денежных маршрутов са�
         if (sendUploadError) throw new MessageActionError(sendUploadError);
         return { id: MSG_ID, status: "sent", error: file.name === "warn.jpg" ? "delay" : null };
       },
+      sendSticker,
       convertAudio: async () => (audioConverted ? { data: new Uint8Array([1, 2, 3]), mime: "audio/ogg" } : null),
       findMessageMedia: async (id) => {
+        if (id === stickerSourceId) return {
+          message: { id, conversationId: OTHER_CHAT_ID, externalId: "STICKER1", type: "sticker", mediaUrl: "store:chat-stickers/test.webp" },
+          conversation: makeConversation(OTHER_CHAT_ID, OWNER.id, sourceHasDeal ? DEAL_ID : null),
+        };
         if (id !== MSG_ID) return null;
         return {
           message: { id: MSG_ID, conversationId: OTHER_CHAT_ID, externalId: "ext-1", type: "audio", mediaUrl: "store:m1" },
@@ -170,6 +182,7 @@ describe("Контекст 5B: 28 не-денежных маршрутов са�
       },
       findDealById: async (id) => (id === DEAL_ID ? { assigneeId: SALES.id } : null),
       openMessageMedia: async (_att, range) => {
+        if (_att.message.id === stickerSourceId) return sourceStream(_att, range);
         if (mediaMode === "gowa") throw new GowaError("gateway down", null, 502);
         if (mediaMode === "unavailable") throw new MediaUnavailableError();
         if (mediaMode === "missing") return null;
@@ -391,6 +404,11 @@ describe("Контекст 5B: 28 не-денежных маршрутов са�
   });
 
   beforeEach(() => {
+    sendSticker.mockReset().mockResolvedValue({ id: MSG_ID, status: "sent", error: null });
+    sourceStream.mockReset().mockImplementation(async () => ({
+      body: new Blob([webp]).stream(), contentType: "image/webp", size: String(webp.length), range: `bytes 0-${webp.length - 1}/${webp.length}`,
+    }));
+    sourceHasDeal = true;
     auditCalls.length = 0;
     scheduledTasks.length = 0;
     processedTickets.length = 0;
@@ -402,6 +420,76 @@ describe("Контекст 5B: 28 не-денежных маршрутов са�
     boardFileError = null;
     supportCreateError = null;
     liveUnsubscribed = 0;
+  });
+
+  describe("POST /api/admin/chats/{id}/sticker", () => {
+    const requestId = { name: "clientId", value: sendId };
+    const upload = { name: "file", filename: "sticker.webp", contentType: "image/webp", content: webp };
+    const reuse = { name: "sourceMessageId", value: stickerSourceId };
+    const url = `/api/admin/chats/${CHAT_ID}/sticker`;
+    const post = (parts: Parameters<typeof buildMultipart>[0], dest = url, headers: Record<string, string> = asSales) => {
+      const form = buildMultipart(parts);
+      return app.inject({ method: "POST", url: dest, headers: { ...headers, "content-type": form.contentType }, payload: form.body });
+    };
+
+    it("sends an upload by idempotency key with an optional reply via the site and v1 routes", async () => {
+      const res = await post([requestId, { name: "replyToId", value: MSG_ID }, upload], `/api/v1/site/admin/chats/${CHAT_ID}/sticker`);
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ id: MSG_ID, status: "sent" });
+      expect(sendSticker).toHaveBeenCalledWith(CHAT_ID, webp, SALES.id, sendId, MSG_ID);
+      expect(sourceStream).not.toHaveBeenCalled();
+      sendSticker.mockResolvedValueOnce({ id: MSG_ID, status: "failed", error: "Не отправлен" });
+      expect((await post([requestId, upload])).json()).toEqual({ id: MSG_ID, status: "failed", error: "Не отправлен" });
+    });
+
+    it("reuses an existing sticker from another visible chat (including deal-based access)", async () => {
+      expect((await post([requestId, reuse])).statusCode).toBe(200);
+      expect(sourceStream).toHaveBeenCalledWith(expect.objectContaining({ message: expect.objectContaining({ id: stickerSourceId }) }), "bytes=0-512000");
+      expect(sendSticker).toHaveBeenCalledWith(CHAT_ID, webp, SALES.id, sendId, null);
+    });
+
+    it("checks destination, source media access/type, session, permission and CSRF before dispatch", async () => {
+      expect((await post([requestId, reuse], url, {})).statusCode).toBe(401);
+      expect((await post([requestId, reuse], url, asNoPerms)).statusCode).toBe(403);
+      expect((await post([requestId, reuse], url, { ...asSales, origin: "https://other.example" })).statusCode).toBe(403);
+      expect((await post([requestId, reuse], `/api/admin/chats/${OTHER_CHAT_ID}/sticker`)).statusCode).toBe(403);
+      expect((await post([requestId, reuse], `/api/admin/chats/${TASK_ID}/sticker`)).statusCode).toBe(404);
+      sourceHasDeal = false;
+      expect((await post([requestId, reuse])).statusCode).toBe(403);
+      expect((await post([requestId, { ...reuse, value: MSG_ID }])).statusCode).toBe(400); // audio, not a sticker
+      expect((await post([requestId, { ...reuse, value: TASK_ID }])).statusCode).toBe(404);
+      expect(sourceStream).not.toHaveBeenCalled();
+      expect(sendSticker).not.toHaveBeenCalled();
+    });
+
+    it("rejects ambiguous, malformed or oversized uploads before send", async () => {
+      for (const parts of [[requestId], [upload], [requestId, upload, reuse], [requestId, upload, upload],
+        [requestId, requestId, upload], [requestId, { ...reuse, value: "bad" }], [{ ...requestId, value: "" }, upload],
+        [requestId, upload, { name: "replyToId", value: "" }], [requestId, { ...upload, content: Buffer.alloc(0) }],
+        [requestId, { ...upload, contentType: "image/png" }], [requestId, { name: "url", value: "https://example.com/sticker.webp" }]]) {
+        expect((await post(parts)).statusCode).toBe(400);
+      }
+      expect((await post([requestId, { ...upload, content: Buffer.alloc(500 * 1024 + 1) }])).statusCode).toBe(413);
+      expect(sendSticker).not.toHaveBeenCalled();
+      sendSticker.mockRejectedValueOnce(new MessageActionError("Некорректный WebP"));
+      const invalid = await post([requestId, { ...upload, content: Buffer.from("not webp") }]);
+      expect(invalid.statusCode).toBe(400);
+      expect(invalid.json()).toEqual({ error: "Некорректный WebP" });
+    });
+
+    it("caps streamed media even without a length; rejects unavailable, partial or non-WebP source files", async () => {
+      sourceStream.mockResolvedValueOnce({ body: new Blob([new Uint8Array(500 * 1024 + 1)]).stream(), contentType: "image/webp" });
+      expect((await post([requestId, reuse])).statusCode).toBe(413);
+      sourceStream.mockResolvedValueOnce({ body: new Blob([webp]).stream(), contentType: "image/webp", range: `bytes 0-${webp.length - 1}/999999` });
+      expect((await post([requestId, reuse])).statusCode).toBe(413);
+      sourceStream.mockResolvedValueOnce({ body: new Blob([webp]).stream(), contentType: "text/plain" });
+      expect((await post([requestId, reuse])).statusCode).toBe(400);
+      sourceStream.mockResolvedValueOnce(null);
+      expect((await post([requestId, reuse])).statusCode).toBe(404);
+      sourceStream.mockRejectedValueOnce(new MediaUnavailableError());
+      expect((await post([requestId, reuse])).statusCode).toBe(502);
+      expect(sendSticker).not.toHaveBeenCalled();
+    });
   });
 
   it("Чаты и материалы бота (7 путей): 200/400/401/403/404/405/502, multipart, оба префикса", async () => {

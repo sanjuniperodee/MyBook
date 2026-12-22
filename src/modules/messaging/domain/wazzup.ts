@@ -48,6 +48,10 @@ export function mediaCaption(type: string) {
       return "📷 Фото";
     case "video":
       return "🎬 Видео";
+    case "video_note":
+      return "📹 Видеокружок";
+    case "sticker":
+      return "Стикер";
     case "audio":
       return "🎤 Голосовое сообщение";
     case "document":
