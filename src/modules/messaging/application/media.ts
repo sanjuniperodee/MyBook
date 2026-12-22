@@ -104,7 +104,7 @@ export class ChatMediaService {
     const saved = gowaMediaPath(message.mediaUrl);
     if (message.mediaUrl && !saved) return null;
     const file = saved ? await this.gateway.file(saved, range) : null;
-    if (file) return this.typed(message, file);
+    if (saved && file) return this.typed(message, file, saved);
     // Файла нет или шлюз его уже удалил — скачать заново по id сообщения.
     if (!gowaDownloadable(conversation, await this.viaGowa(), { ...message, mediaUrl: null })) return null;
     const failedAt = this.failed.get(message.id);
@@ -124,18 +124,18 @@ export class ChatMediaService {
     this.failed.delete(message.id);
     await this.messages.saveMediaUrl(message.id, gowaMediaUrl(path));
     const fresh = await this.gateway.file(path, range);
-    return fresh ? this.typed(message, fresh) : null;
+    return fresh ? this.typed(message, fresh, path) : null;
   }
 
-  private typed(message: MessageMedia, file: MediaFile): MediaFile {
-    return { ...file, contentType: gowaMediaType(message.type, file.contentType) };
+  private typed(message: MessageMedia, file: MediaFile, path: string): MediaFile {
+    return { ...file, contentType: gowaMediaType(message.type, file.contentType, path) };
   }
 
   /**
    * Файл вложения целиком — для распознавания голосовых и фото моделью продажника (не для браузера). Ссылка Wazzup
    * качается напрямую, файл шлюза — через шлюз. null — файла нет или он больше maxSize.
    */
-  async bytes(messageId: string, maxSize = 10_000_000): Promise<{ data: Uint8Array; mime: string } | null> {
+  async bytes(messageId: string, maxSize = 10_000_000, opts: { localOnly?: boolean } = {}): Promise<{ data: Uint8Array; mime: string } | null> {
     const att = await this.find(messageId);
     if (!att) return null;
     const { message, conversation } = att;
@@ -149,10 +149,10 @@ export class ChatMediaService {
       const file = await this.gateway.file(saved).catch(() => null);
       if (file) {
         const data = await readAll(file.body, maxSize).catch(() => null);
-        return data ? { data, mime: this.typed(message, file).contentType ?? "" } : null;
+        return data ? { data, mime: this.typed(message, file, saved).contentType ?? "" } : null;
       }
     }
-    if (message.mediaUrl && /^https?:/i.test(message.mediaUrl)) {
+    if (!opts.localOnly && message.mediaUrl && /^https?:/i.test(message.mediaUrl)) {
       const res = await fetch(message.mediaUrl, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
       if (res?.ok && res.body) {
         const data = await readAll(res.body, maxSize).catch(() => null);

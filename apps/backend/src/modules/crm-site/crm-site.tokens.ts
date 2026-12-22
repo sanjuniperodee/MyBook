@@ -105,6 +105,7 @@ export interface CrmSitePorts {
     authorId: string,
     opts: { replyToId?: string | null },
   ): Promise<SentChatUpload>;
+  sendSticker(conversationId: string, data: Uint8Array, authorId: string, clientId: string, replyToId: string | null): Promise<SentChatUpload>;
   convertAudio(data: Uint8Array, to: "ogg"): Promise<{ data: Uint8Array; mime: string } | null>;
   findMessageMedia(messageId: string): Promise<Attachment | null>;
   findDealById(dealId: string): Promise<DealAssigneeRef | null>;

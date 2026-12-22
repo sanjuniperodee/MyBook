@@ -393,7 +393,10 @@ export class MessagingService {
     let last: InboundMessage | null = null;
     for (const m of chat) {
       const ok = m.isEcho ? !(await this.messages.existsExternal(m.externalId)) && (await this.messages.insertEcho(conv.id, m)) : await this.messages.insertIncoming(conv.id, m, null);
-      if (!ok) continue;
+      if (!ok) {
+        if (m.chatType === "whatsapp" && m.channelId === "gowa" && m.chatId === sample.chatId && (m.type === "sticker" || m.type === "video_note")) await this.messages.repairHistoryKind(conv.id, m);
+        continue;
+      }
       imported++;
       if (!last || m.at > last.at) last = m;
     }
@@ -539,15 +542,33 @@ export class MessagingService {
    * Файл клиенту от сотрудника (фото, видео, голосовое, документ) с подписью; mediaUrl — где файл лежит у нас (чтобы
    * открыть его в CRM). Ответом на сообщение или пересланным.
    */
-  async sendFile(conversationId: string, file: OutgoingFile, caption: string, authorId: string, opts: { mediaUrl: string | null; replyToId?: string | null; forwarded?: boolean }) {
+  async sendFile(conversationId: string, file: OutgoingFile, caption: string, authorId: string, opts: { mediaUrl: string | null; replyToId?: string | null; forwarded?: boolean; stickerIntent?: { id: string; save(): Promise<void> } }) {
     const conv = await this.conversations.findById(conversationId);
     if (!conv) throw new Error("Диалог не найден");
     if (!this.transport.sendFile) throw new MessageActionError("Отправка файлов в этом канале недоступна");
-    await this.bot.stopByHuman(conversationId, "crm").catch((err) => this.logger.error("bot stop", err));
     const reply = await this.replyTarget(conversationId, opts.replyToId);
     const text = caption.trim().slice(0, 1000);
-    const msg = await this.messages.insertOutgoing(conversationId, redactSecrets(text), authorId, false, undefined, { type: file.kind, mediaUrl: opts.mediaUrl, replyToId: reply?.id ?? null, forwarded: opts.forwarded });
-    const label = file.kind === "image" ? "📷 Фото" : file.kind === "video" ? "🎬 Видео" : file.kind === "audio" ? "🎤 Голосовое" : `📎 ${file.name}`;
+    const intent = opts.stickerIntent;
+    const msg = intent
+      ? await this.messages.reserveSticker(intent.id, conversationId, authorId, opts.mediaUrl!, reply?.id ?? null)
+      : await this.messages.insertOutgoing(conversationId, redactSecrets(text), authorId, false, undefined, { type: file.kind, mediaUrl: opts.mediaUrl, replyToId: reply?.id ?? null, forwarded: opts.forwarded });
+    if (!msg && intent) {
+      const prev = await this.messages.findOne(intent.id);
+      if (!prev || prev.type !== "sticker" || prev.authorId !== authorId || prev.conversationId !== conversationId || prev.mediaUrl !== opts.mediaUrl || prev.deletedAt) throw new MessageActionError("Повторите с новым идентификатором отправки");
+      return { id: prev.id, status: prev.status === "error" ? "error" as const : prev.status === "pending" ? "pending" as const : "sent" as const, error: prev.error ?? null };
+    }
+    if (!msg) throw new Error("Нет исходящего сообщения");
+    if (intent) {
+      try {
+        await intent.save();
+      } catch {
+        const error = "Не удалось сохранить стикер";
+        await this.messages.setStatus(msg.id, "error", error);
+        return { id: msg.id, status: "error" as const, error };
+      }
+    }
+    await this.bot.stopByHuman(conversationId, "crm").catch((err) => this.logger.error("bot stop", err));
+    const label = file.kind === "sticker" ? "Стикер" : file.kind === "image" ? "📷 Фото" : file.kind === "video" ? "🎬 Видео" : file.kind === "audio" ? "🎤 Голосовое" : `📎 ${file.name}`;
     const sentAt = this.clock.now();
     await this.conversations.recordOutgoing(conversationId, preview(text || label), sentAt, authorId);
     if (conv.dealId) await this.sales.acceptUnsorted(conv.dealId, authorId, "ответ клиенту в чате");

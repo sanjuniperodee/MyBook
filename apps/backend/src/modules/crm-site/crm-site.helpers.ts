@@ -134,6 +134,42 @@ export function formFiles(form: ParsedMultipartForm, key: string): MultipartFile
   return (form.files.get(key) ?? []).filter((f) => f.data.length > 0);
 }
 
+/** Bound both uploaded and reused stickers before buffering. The domain separately validates WebP and format-specific limits. */
+export const STICKER_MAX_BYTES = 500 * 1024;
+
+export async function readStickerForm(req: FastifyRequest) {
+  if (!req.isMultipart()) throw new ApiError(415, "badRequest");
+  const fields = new Map<string, string>();
+  let file: Buffer | undefined;
+  try {
+    const limits = { files: 1, fields: 3, parts: 4, fileSize: STICKER_MAX_BYTES, fieldSize: 64, headerPairs: 16 };
+    for await (const part of req.parts({ limits })) {
+      if (part.type === "file") {
+        if (part.fieldname !== "file" || part.mimetype.toLowerCase() !== "image/webp") {
+          part.file.resume();
+          throw new ApiError(400, "badRequest");
+        }
+        file = await part.toBuffer();
+        if (part.file.truncated) throw new ApiError(413, "badData");
+      } else {
+        if (!["clientId", "replyToId", "sourceMessageId"].includes(part.fieldname) || fields.has(part.fieldname)
+          || part.valueTruncated || part.fieldnameTruncated || typeof part.value !== "string") throw new ApiError(400, "badRequest");
+        fields.set(part.fieldname, requireUuid(part.value));
+      }
+    }
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    const code = err && typeof err === "object" ? Reflect.get(err, "code") : null;
+    if (code === "FST_REQ_FILE_TOO_LARGE") throw new ApiError(413, "badData");
+    // Multipart faults (including duplicate/excess parts and malformed boundaries) are request errors.
+    throw new ApiError(400, "badRequest");
+  }
+  const clientId = fields.get("clientId");
+  const sourceMessageId = fields.get("sourceMessageId");
+  if (!clientId || (file !== undefined) === (sourceMessageId !== undefined) || file?.length === 0) throw new ApiError(400, "badRequest");
+  return { clientId, sourceMessageId, replyToId: fields.get("replyToId") ?? null, file };
+}
+
 /** Читает multipart/form-data из FastifyRequest через `req.parts()`. */
 export async function readMultipartForm(req: FastifyRequest): Promise<ParsedMultipartForm> {
   if (!req.isMultipart()) throw new TypeError("Unsupported form content-type");

@@ -4,7 +4,7 @@ import { crmBlocklist, crmBotEvents, crmConversations, crmMessages, users } from
 import { executor, inTransaction } from "@/shared/infrastructure/database";
 import { storeTimeZone } from "@/shared/domain/time";
 import type { Blocklist, BotRecord, BotStore, ConversationRepository, MessageMediaStore, MessageRepository, MessageSource, OutgoingExtra, StoredMessage } from "../application";
-import { BOT_TRACE_KEEP_DAYS, RESEND_MARK, llmMetrics, readBotState, readBotTrace, splitHandoffs, type LlmMetrics, type BotEvent, type BotState, type BotTurnTrace, type Conversation, type InboundMessage } from "../domain";
+import { BOT_TRACE_KEEP_DAYS, RESEND_MARK, mediaCaption, llmMetrics, readBotState, readBotTrace, splitHandoffs, type LlmMetrics, type BotEvent, type BotState, type BotTurnTrace, type Conversation, type InboundMessage } from "../domain";
 
 type Row = typeof crmConversations.$inferSelect;
 
@@ -290,6 +290,25 @@ export class DrizzleMessageRepository implements MessageRepository, MessageMedia
     return m;
   }
 
+  async reserveSticker(id: string, conversationId: string, authorId: string, mediaUrl: string, replyToId: string | null) {
+    const [row] = await executor().insert(crmMessages)
+      .values({ id, conversationId, authorId, direction: "out", type: "sticker", status: "pending", text: "", mediaUrl, replyToId })
+      .onConflictDoNothing({ target: crmMessages.id }).returning();
+    return row ?? null;
+  }
+
+  // A replay with a definitive GOWA type can recover old records without inspecting private media or guessing by extension.
+  async repairHistoryKind(conversationId: string, m: InboundMessage) {
+    if (m.channelId !== "gowa" || m.chatType !== "whatsapp" || (m.type !== "sticker" && m.type !== "video_note")) return;
+    const old = m.type === "sticker" ? ["image"] : ["video", "document"];
+    await executor().update(crmMessages).set({
+      type: m.type,
+      text: sql`case when ${crmMessages.text} = '' or ${inArray(crmMessages.text, old.map(mediaCaption))} then ${mediaCaption(m.type)} else ${crmMessages.text} end`,
+    }).where(and(eq(crmMessages.conversationId, conversationId),
+      eq(crmMessages.externalId, m.externalId), eq(crmMessages.direction, m.isEcho ? "out" : "in"), eq(crmMessages.internal, false),
+      isNull(crmMessages.deletedAt), isNull(crmMessages.revokedAt), inArray(crmMessages.type, old)));
+  }
+
   async findOne(id: string): Promise<StoredMessage | null> {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
     const [m] = await executor()
@@ -373,7 +392,7 @@ export class DrizzleMessageRepository implements MessageRepository, MessageMedia
     const [r] = await executor()
       .select({ id: crmMessages.id, conversationId: crmMessages.conversationId, type: crmMessages.type, mediaUrl: crmMessages.mediaUrl, externalId: crmMessages.externalId })
       .from(crmMessages)
-      .where(eq(crmMessages.id, id))
+      .where(and(eq(crmMessages.id, id), isNull(crmMessages.deletedAt)))
       .limit(1);
     return r ?? null;
   }
