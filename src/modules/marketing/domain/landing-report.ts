@@ -102,17 +102,24 @@ export function visitCreative(v: Pick<LandingReportRow, "creative" | "utmCampaig
   return "";
 }
 
-/** Креатив по отправленной фразе: самая длинная фраза лендинга, с которой начинается сообщение; по умолчанию — ""; своё — null. */
+/**
+ * Креатив по отправленной фразе: самая длинная фраза лендинга, с которой начинается сообщение; по умолчанию — ""; своё —
+ * null. Сначала — фраза как есть (с регистром и знаками), потом — без них: фразы разных креативов могут отличаться
+ * только знаками («Добрый день! Хочу…» у c=2 и «Добрый день, хочу…» у «смм стоя»).
+ */
 export function phraseCreative(message: string, phrases: LandingPhrases = DEFAULT_PHRASES): string | null {
-  const msg = norm(message);
-  if (!msg) return null;
-  const hit = Object.entries(phrases.creatives)
-    .map(([key, p]) => [key, norm(p)] as const)
-    .filter(([, p]) => p)
-    .sort((a, b) => b[1].length - a[1].length)
-    .find(([, p]) => msg.startsWith(p));
-  if (hit) return hit[0];
-  return norm(phrases.defaultText) && msg.startsWith(norm(phrases.defaultText)) ? "" : null;
+  for (const form of [exact, norm]) {
+    const msg = form(message);
+    if (!msg) return null;
+    const hit = Object.entries(phrases.creatives)
+      .map(([key, p]) => [key, form(p)] as const)
+      .filter(([, p]) => p)
+      .sort((a, b) => b[1].length - a[1].length)
+      .find(([, p]) => msg.startsWith(p));
+    if (hit) return hit[0];
+    if (form(phrases.defaultText) && msg.startsWith(form(phrases.defaultText))) return "";
+  }
+  return null;
 }
 
 /** Фраза, которую кнопка подставляла в WhatsApp для креатива (неизвестное слово — фраза по умолчанию); «?» — null. */
@@ -139,6 +146,7 @@ export function visitAd(v: Pick<LandingReportRow, "utmContent" | "adId">): strin
   return /[{}]/.test(ad) ? "" : ad;
 }
 
+const exact = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim();
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** Клиент отправил готовую фразу (своего креатива, любого из лендинга или по умолчанию), а не своё. */

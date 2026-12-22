@@ -69,6 +69,12 @@ describe("отчёт «Лендинг»: креатив, площадка, фр�
     expect(phraseCreative(DEFAULT_TEXT)).toBe("");
     expect(phraseCreative("Здравствуйте, можно ваш прайс?")).toBeNull();
     expect(phraseCreative("")).toBeNull();
+    // Фразы, которые отличаются только знаками и регистром, — по точной фразе; поправил знак — по сходству.
+    expect(phraseCreative("Добрый день! Хочу узнать про книгу")).toBe("2");
+    expect(phraseCreative("Добрый день, хочу узнать про книгу")).toBe("смм стоя");
+    expect(phraseCreative("Здравствуйте, хочу заказать книгу")).toBe("ернар");
+    expect(phraseCreative("Здравствуйте! Хочу книгу в подарок")).toBe("1");
+    expect(phraseCreative("здравствуйте хочу подарить такую книгу")).toBe("6");
     // Креативы и фраза по умолчанию — из настроек лендинга в CRM.
     const phrases = { creatives: { zima: "Хочу зимнюю книгу" }, defaultText: "Привет!" };
     expect(phraseCreative("Хочу зимнюю книгу маме", phrases)).toBe("zima");
