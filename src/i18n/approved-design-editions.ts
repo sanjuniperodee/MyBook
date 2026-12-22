@@ -51,6 +51,18 @@ const titles = {
     filmprojectionv1: "Fotoplyonka · Kunduzgi seans",
     velvetrubyv1: "Baxmal · Yoqut yog‘dusi",
   },
+  tr: {
+    herbariumopalv1: "Herbaryum · Işığa doğru",
+    polaroidsunv1: "Polaroid B · Güneş izi",
+    oyuinlayv1: "Oyu · Geçmeli desen",
+    mountainslightv1: "Dağlar · Işığın çizgileri",
+    gatsbyfoyerv1: "Gatsby · Fuaye",
+    oceanbreakerv1: "Okyanus · Dalgaların doruğu",
+    terrazzohonedv1: "Terrazzo · Taş kesiti",
+    sunrisequietv1: "Gün doğumu · Dingin gökyüzü",
+    filmprojectionv1: "Film · Matine",
+    velvetrubyv1: "Kadife · Yakut ışıltısı",
+  },
   en: {
     herbariumopalv1: "Herbarium · In the light",
     polaroidsunv1: "Polaroid B · Sun print",
@@ -70,6 +82,7 @@ const description: Record<Locale, string> = {
   kk: "Тарау сол атаудағы мұқаба стилінде ашылады.",
   ky: "Бөлүм ушул аталыштагы мукабанын стилинде ачылат.",
   uz: "Bob shu nomdagi muqova uslubida ochiladi.",
+  tr: "Bölüm açılışları, aynı adlı kapağın tasarımıyla uyumludur.",
   en: "Chapter openers in the style of the matching cover.",
 };
 

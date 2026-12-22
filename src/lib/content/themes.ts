@@ -69,6 +69,20 @@ import { siblingChapters as siblingChaptersEn } from "./en/sibling";
 import { teacherChapters as teacherChaptersEn } from "./en/teacher";
 import { colleagueChapters as colleagueChaptersEn } from "./en/colleague";
 import { bossChapters as bossChaptersEn } from "./en/boss";
+import { autobiographyChapters as autobiographyChaptersTr } from "./tr/autobiography";
+import { childChapters as childChaptersTr } from "./tr/child";
+import { daughterinlawChapters as daughterinlawChaptersTr } from "./tr/daughterinlaw";
+import { familyChapters as familyChaptersTr } from "./tr/family";
+import { friendChapters as friendChaptersTr } from "./tr/friend";
+import { grandmaChapters as grandmaChaptersTr } from "./tr/grandma";
+import { grandpaChapters as grandpaChaptersTr } from "./tr/grandpa";
+import { loveChapters as loveChaptersTr } from "./tr/love";
+import { parentChapters as parentChaptersTr } from "./tr/parent";
+import { parentsChapters as parentsChaptersTr } from "./tr/parents";
+import { siblingChapters as siblingChaptersTr } from "./tr/sibling";
+import { teacherChapters as teacherChaptersTr } from "./tr/teacher";
+import { colleagueChapters as colleagueChaptersTr } from "./tr/colleague";
+import { bossChapters as bossChaptersTr } from "./tr/boss";
 import type { ChapterDef, GiftThemeId, ThemeDef, ThemeId } from "./types";
 
 /**
@@ -692,6 +706,24 @@ const text: Record<Locale, Record<ThemeId, ThemeText>> = {
       chapters: [],
     },
   },
+  tr: {
+    love: { name: "Sevgilime", short: "Sevgili", description: "Tanıştığınız günden bugüne aşkınızın hikâyesi: ilk buluşmalar, hayaller ve bir türlü söyleyemediğiniz sözler.", recipientLabel: "Sevgilinizin adı", recipientPlaceholder: "Örneğin: Deniz", titleSuggestions: ["Bizim Hikâyemiz", "İyi ki Varsın", "Aşkımızın Hikâyesi", "İkimiz"], chapters: loveChaptersTr },
+    mom: { name: "Anneme", short: "Anne", description: "Çocukluk anılarınız, annenizden öğrendikleriniz ve ona söylemek istediklerinizle dolu bir teşekkür kitabı.", recipientLabel: "Annenizin adı", recipientPlaceholder: "Örneğin: Aylin", titleSuggestions: ["Anne, Bu Kitap Sana", "Benim Annem", "Teşekkür Ederim Anne", "Her Şey Seninle Başladı"], chapters: parentChaptersTr },
+    dad: { name: "Babama", short: "Baba", description: "Babanızla geçen çocukluğunuzu, öğütlerini ve size nasıl destek olduğunu kendi gözünüzden anlatın.", recipientLabel: "Babanızın adı", recipientPlaceholder: "Örneğin: Kemal", titleSuggestions: ["Baba, Bu Kitap Sana", "Benim Babam", "Teşekkür Ederim Baba", "Benim Kahramanım"], chapters: parentChaptersTr },
+    parents: { name: "Anneme ve babama", short: "Anne ve baba", description: "Büyüdüğünüz evi, anne babanızın hikâyesini ve ikisine de teşekkür etmek istediğiniz anları anlatın.", recipientLabel: "Anne ve babanızın adları", recipientPlaceholder: "Örneğin: Aylin ve Kemal", titleSuggestions: ["Anneme ve Babama", "İkinize de Teşekkürler", "Canım Annem ve Babam", "Bizim Ailemiz"], chapters: parentsChaptersTr },
+    family: { name: "Aileme", short: "Aile", description: "Ailenizin kökleri, bayram sofraları, zor günleri ve kuşaklar boyunca sizi bir arada tutan küçük gelenekler.", recipientLabel: "Ailenizin adı", recipientPlaceholder: "Örneğin: Yılmaz ailesi", titleSuggestions: ["Ailemizin Hikâyesi", "Aile Kitabımız", "Köklerimiz", "Buluştuğumuz Ev"], chapters: familyChaptersTr },
+    grandma: { name: "Büyükanneme", short: "Büyükanne", description: "Büyükannenizin sofrasını, anlattığı masalları ve yaşamından size kalan izleri bir torunun gözünden yazın.", recipientLabel: "Büyükannenizin adı", recipientPlaceholder: "Örneğin: Nermin", titleSuggestions: ["Büyükanne, Bu Kitap Sana", "Benim Büyükannem", "Teşekkür Ederim Büyükanne", "Büyükannemin Evi"], chapters: grandmaChaptersTr },
+    grandpa: { name: "Dedeme", short: "Dede", description: "Dedenizin hikâyelerini, elinden çıkan işleri, büyükannenizle tanışmasını ve size öğrettiklerini bir araya getirin.", recipientLabel: "Dedenizin adı", recipientPlaceholder: "Örneğin: Hasan", titleSuggestions: ["Dede, Bu Kitap Sana", "Benim Dedem", "Teşekkür Ederim Dede", "Dedemin Evi"], chapters: grandpaChaptersTr },
+    daughterinlaw: { name: "Gelinimize", short: "Gelin", description: "Aileye katıldığı ilk günden bugüne biriken anılarınız, ona duyduğunuz sevgi ve gelecek için dilekleriniz.", recipientLabel: "Gelininizin adı", recipientPlaceholder: "Örneğin: Derya", titleSuggestions: ["Canımız Gelinimize", "Ailemize Hoş Geldin", "İyi ki Bizimlesin", "Bizim Derya"], chapters: daughterinlawChaptersTr },
+    child: { name: "Kızıma veya oğluma", short: "Çocuk", description: "Onu beklediğiniz günleri, ilk adımlarını ve büyürken kendisine emanet etmek istediklerinizi anlatın.", recipientLabel: "Çocuğunuzun adı", recipientPlaceholder: "Örneğin: Ekin", titleSuggestions: ["Canım Çocuğuma", "Sen Bizim Mutluluğumuzsun", "Çocukluğunun Hikâyesi", "Sana Mektuplar"], chapters: childChaptersTr },
+    sibling: { name: "Kardeşime", short: "Kardeş", description: "Birlikte büyüdüğünüz yıllar, küçük kavgalar, barışmalar ve yalnızca ikinizin anlayacağı hikâyeler.", recipientLabel: "Kardeşinizin adı", recipientPlaceholder: "Örneğin: Ece", titleSuggestions: ["Canım Kardeşime", "Birlikte Büyürken", "İkimizin Çocukluğu", "Her Zaman Yanındayım"], chapters: siblingChaptersTr },
+    friend: { name: "Arkadaşıma", short: "Arkadaş", description: "Dostluğunuzun başlangıcını, unutamadığınız maceraları ve sizi hâlâ güldüren anları yazın.", recipientLabel: "Arkadaşınızın adı", recipientPlaceholder: "Örneğin: Selin", titleSuggestions: ["Dostluğumuzun Hikâyesi", "İyi ki Arkadaşımsın", "Bizi Anlatan Anılar", "Canım Dostuma"], chapters: friendChaptersTr },
+    teacher: { name: "Öğretmenime", short: "Öğretmen", description: "İlk dersler, okul anıları ve ömür boyu unutulmayan sözler. Kendi adınıza ya da sınıfça bir teşekkür kitabı yazın.", recipientLabel: "Öğretmeninizin adı", recipientPlaceholder: "Örneğin: Sevgi Öğretmen", titleSuggestions: ["Teşekkürler Öğretmenim", "Bir Ömürlük Dersler", "Öğretmenimize", "Bize Öğrettikleriniz"], chapters: teacherChaptersTr },
+    colleague: { name: "İş arkadaşıma", short: "İş arkadaşı", description: "Tanıştığınız ilk günü, birlikte başardıklarınızı, ofis şakalarını ve zorlukları nasıl aştığınızı anlatın.", recipientLabel: "İş arkadaşınızın adı", recipientPlaceholder: "Örneğin: Cem", titleSuggestions: ["En İyi İş Arkadaşına", "İyi ki Ekibimizdesin", "Ofiste Biz", "Seninle Çalışmak Güzel"], chapters: colleagueChaptersTr },
+    boss: { name: "Yöneticime", short: "Yönetici", description: "Birlikte çalışmaya başladığınız günlerden ekibin önemli anlarına uzanan, yöneticinize teşekkür edeceğiniz bir kitap.", recipientLabel: "Yöneticinizin adı", recipientPlaceholder: "Örneğin: Murat Bey", titleSuggestions: ["Teşekkürler Müdürüm", "Yöneticimize", "Birlikte Bir Takımız", "Sizden Öğrendiklerimiz"], chapters: bossChaptersTr },
+    autobiography: { name: "Otobiyografi", short: "Otobiyografi", description: "Köklerinizden bugüne kendi yaşamınızı anlatın. İsterseniz bir yakınınızın anlattıklarını onun ağzından yazıya geçirin.", titleSuggestions: ["Hayatımın Hikâyesi", "Benim Hayatım", "Ömrümün Kitabı", "Torunlarıma"], chapters: autobiographyChaptersTr },
+    blank: { name: "Kendi kitabım", short: "Kendi kitabım", description: "Boş bir sayfayla başlayın. Hazır sorular olmadan bölümleri kendiniz oluşturun ve istediğiniz sırayla yazın.", recipientLabel: "Kime yazıyorsunuz? (İsteğe bağlı)", recipientPlaceholder: "Örneğin: Çocuklarıma", titleSuggestions: ["Benim Kitabım", "Notlar", "Hikâyeler", "Anı Kitabım"], firstChapterTitle: "Başlangıç", chapters: [] },
+  },
   // English: question banks and book labels. Recipient/author gender markers follow the Russian banks ([him|her], [he|she]).
   en: {
     love: { name: "To my loved one", short: "Loved one", description: "The story of your love: how you met, first dates, dreams and the words you have wanted to say for a long time.", recipientLabel: "Your loved one’s name", recipientPlaceholder: "For example, Alia", titleSuggestions: ["Our Story", "You Are My Everything", "The Story of Our Love", "Us"], chapters: loveChaptersEn },
@@ -714,7 +746,7 @@ const text: Record<Locale, Record<ThemeId, ThemeText>> = {
 };
 
 /** Глава для вопросов, у которых нет темы (пользовательские и из удалённых глав). */
-const miscTitle: Record<Locale, string> = { ru: "Разное", kk: "Әртүрлі", ky: "Ар кандай", uz: "Turli", en: "Miscellaneous" };
+const miscTitle: Record<Locale, string> = { ru: "Разное", kk: "Әртүрлі", ky: "Ар кандай", uz: "Turli", en: "Miscellaneous", tr: "Diğer" };
 
 const cache = new Map<string, ThemeDef>();
 
@@ -771,5 +803,5 @@ export function chapterTitle(theme: ThemeDef, key: string, lang: Locale = "ru"):
 
 /** Все тексты темы на обоих языках — для проверки полноты перевода в тестах. */
 export function themeChaptersByLocale(id: ThemeId): Record<Locale, ChapterDef[]> {
-  return { ru: text.ru[id].chapters, kk: text.kk[id].chapters, ky: text.ky[id].chapters, uz: text.uz[id].chapters, en: text.en[id].chapters };
+  return { ru: text.ru[id].chapters, kk: text.kk[id].chapters, ky: text.ky[id].chapters, uz: text.uz[id].chapters, en: text.en[id].chapters, tr: text.tr[id].chapters };
 }

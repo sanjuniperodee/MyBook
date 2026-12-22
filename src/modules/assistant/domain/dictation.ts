@@ -5,6 +5,12 @@ import type { Locale } from "@/i18n/config";
  * короткая подсказка Whisper (≤ 400 знаков): она же задаёт язык и тон (воспоминания, имена, разговорная речь).
  */
 export function dictationPrompt(language: Locale): { system: string; glossary: string } {
+  if (language === "tr") {
+    return {
+      system: "Ses kaydında kitabın yazarı anılarını anlatıyor. Söylediklerini olduğu gibi yaz. Özel adları ve başka dillerdeki sözcükleri koru; noktalama işaretlerini ekle ve cümleleri ayır. Açıklama yapma, yalnızca metni ver.",
+      glossary: "Bir kitap için anlatılan anılar: aile, çocukluk, büyükanne ve büyükbaba, memleket.",
+    };
+  }
   if (language === "kk") {
     return {
       system:

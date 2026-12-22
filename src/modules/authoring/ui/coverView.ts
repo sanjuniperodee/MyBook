@@ -185,7 +185,7 @@ export function toCoverDto(b: BookRow, viewer: BookViewer): z.output<typeof Cove
   };
 }
 
-export function buildCoverDesignerCatalog(book: BookRow, locale: "ru" | "kk"): z.output<typeof CoverDesignerCatalog> {
+export function buildCoverDesignerCatalog(book: BookRow, locale: Locale): z.output<typeof CoverDesignerCatalog> {
   const m = messagesFor(locale);
   const t = m.books.cover;
   const d = m.design.cover;
@@ -473,20 +473,19 @@ export function buildCoverDesignerCatalog(book: BookRow, locale: "ru" | "kk"): z
 
 /** Полное представление экрана обложки и конструктора — общее для mybook-api и бэкенда на Nest (ADR 0014). */
 export function buildCoverView(book: BookRow, viewer: BookViewer, rawLocale: string, edition?: DesignEdition): z.output<typeof CoverView> {
-  const locale: "ru" | "kk" = rawLocale === "kk" ? "kk" : "ru";
+  const locale = isLocale(rawLocale) ? rawLocale : "ru";
   const m = messagesFor(locale);
   const moods = m.catalog.moods;
   const t = m.books.cover;
   const tb = t.back;
   const cover = toCoverDto(book, viewer);
-  const catalogLocale = isLocale(rawLocale) ? rawLocale : locale;
   const choices = pickerCovers(edition).filter((x) => !x.hidden);
   // A rollout pause hides discovery, not the selected design saved during a prior compatible pilot.
   if (isEditionCover(book.coverTemplate) && !choices.some((x) => x.id === book.coverTemplate)) {
     const selected = getCoverTemplate(book.coverTemplate);
     if (!selected.custom) choices.unshift(selected);
   }
-  const templates = choices.map((x) => toTemplate(x, book.format, isEditionCover(x.id) && !x.custom ? catalogLocale : locale));
+  const templates = choices.map((x) => toTemplate(x, book.format, locale));
   const slots = coverPhotoSlots(getCoverTemplate(book.coverTemplate));
   const kind = cover.kind;
   const names = cover.namesOnCover.trim() || cover.autoNames;

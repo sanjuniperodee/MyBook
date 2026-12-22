@@ -127,6 +127,11 @@ const SAMPLE_TEXT = {
     "Keyin hammasi ertakdagidek bo‘ldi: kulardik, rejalar tuzardik, vaqt qanday o‘tayotganini sezmasdik. O‘sha lahzalarning har biri uchun taqdirga rahmat aytaman.",
     "Hayot menga nimani o‘rgatdi, deb so‘rashsa, oddiy javob berardim: yoningdagilarni qadrlash, bu haqda ularga ovoz chiqarib aytish va iliq so‘zlarni keyinga qoldirmaslik.",
   ],
+  tr: [
+    "O günü dün gibi hatırlıyorum. Şehir henüz uykudayken evden çıkıp nehre doğru yürüdük. Hava serindi; fırından yeni çıkmış ekmeğin kokusu sokağı dolduruyordu. Köşeyi döndüğümüzde eski komşumuz her zamanki gibi bizden önce selam verdi.",
+    "Sonrası bir masal gibiydi. Gülüyor, hayaller kuruyor, zamanın nasıl geçtiğini fark etmiyorduk. O günlerde hep böyle süreceğini sanırdım. Şimdi geriye dönüp baktığımda her bir anın kıymetini daha iyi biliyorum.",
+    "Hayatın bana ne öğrettiğini sorsalar şöyle derim: Yanındakilerin kıymetini bil, ne hissettiğini onlara söyle ve güzel sözleri yarına bırakma.",
+  ],
   en: [
     "I remember that day as clearly as if it were yesterday. We left the house early in the morning, while the city was still asleep, and walked to the river. The air was cool and smelled of fresh bread, and that was when I understood what peace is.",
     "Then everything was like a fairy tale: we laughed, made plans and did not notice how time flew. I am grateful to fate for every one of those moments.",

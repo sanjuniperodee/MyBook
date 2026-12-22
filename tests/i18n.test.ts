@@ -84,12 +84,18 @@ describe("адреса", () => {
       expect(localizePath(p, "ru")).toBe(p);
     }
   });
+  it("турецкие ссылки сохраняют редактор, но не рекламируют непереведённые статьи", () => {
+    expect(localizePath("/books/abc?step=design#spread", "tr")).toBe("/tr/books/abc?step=design#spread");
+    expect(splitLocale("/tr/books/abc")).toEqual({ locale: "tr", path: "/books/abc" });
+    expect(alternates("/blog/test", "ru").languages).not.toHaveProperty("tr");
+    expect(localizePath("/love", "tr")).toBe("/love");
+  });
   it("служебные адреса не получают префикс", () => {
     for (const p of ["/api/books", "/admin", "/print/orders/1", "/mark.png", "https://wa.me/1", "#faq"]) expect(localizePath(p, "kk")).toBe(p);
     expect(localizePath("/kk/books", "kk")).toBe("/kk/books");
   });
   it("hreflang: все версии ссылаются друг на друга", () => {
-    expect(alternates("/gift", "kk")).toEqual({ canonical: "/kk/gift", languages: { ru: "/gift", kk: "/kk/gift", ky: "/ky/gift", uz: "/uz/gift", en: "/en/gift", "x-default": "/gift" } });
+    expect(alternates("/gift", "kk")).toEqual({ canonical: "/kk/gift", languages: { ru: "/gift", kk: "/kk/gift", ky: "/ky/gift", uz: "/uz/gift", en: "/en/gift", tr: "/tr/gift", "x-default": "/gift" } });
     expect(alternates("/gift", "uz").canonical).toBe("/uz/gift");
   });
   it("у каждой посадочной страницы есть тексты на всех трёх языках", () => {

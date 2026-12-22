@@ -15,6 +15,7 @@ import type { Locale } from "@/i18n/config";
 const noHyphens = (word: string) => [word];
 import { messagesFor } from "@/i18n/messages";
 import type { CoverDesign } from "@/lib/book/cover-design";
+import { BookText } from "./book-text";
 import { CoverLayersPdf } from "./cover-layers";
 import { templateTextLayout } from "@/lib/book/cover-design/template-text";
 
@@ -100,7 +101,7 @@ export function CoverDocument({
     ) : (
       <View style={{ height: mm(f.w * 0.035) }} />
     );
-  const namesLine = text.names ? <Text hyphenationCallback={noHyphens} style={{ ...textStyle(st(template.names), f.w, align, text.names, ta.w), alignSelf: "stretch" }}>{text.names}</Text> : null;
+  const namesLine = text.names ? <BookText language={language} hyphenationCallback={noHyphens} style={{ ...textStyle(st(template.names), f.w, align, text.names, ta.w), alignSelf: "stretch" }}>{text.names}</BookText> : null;
 
   const spine = g.spine;
   const clipX = spine ? Math.max(0, f.x - print.cover.hingeMm) : 0;
@@ -109,7 +110,7 @@ export function CoverDocument({
   const spineFont = spineFontSize ? mm(spineFontSize) : 0;
 
   return (
-    <Document title={messagesFor(language).book.coverDoc(title)} creator={site.name} producer={site.name}>
+    <Document language={language} title={messagesFor(language).book.coverDoc(title)} creator={site.name} producer={site.name}>
       <Page size={{ width: mm(g.width), height: mm(g.height) }} style={{ position: "relative" }}>
         {/* Высота на 0,01 pt меньше страницы: при точном совпадении react-pdf из-за округления переносит фон на вторую страницу. */}
         {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image не поддерживает alt */}
@@ -119,7 +120,7 @@ export function CoverDocument({
         {layers ? (
           // Слои лицевой стороны не заходят на корешок: слева их обрезает канавка шарнира — как край холста редактора.
           <View fixed style={{ position: "absolute", left: mm(clipX), top: 0, width: mm(g.width - clipX), height: mm(g.height) - 0.01, overflow: "hidden" }}>
-            <CoverLayersPdf design={layers.design} texts={text} front={{ ...f, x: f.x - clipX }} images={layers.images} />
+            <CoverLayersPdf language={language} design={layers.design} texts={text} front={{ ...f, x: f.x - clipX }} images={layers.images} />
           </View>
         ) : null}
         {layers ? null : <View
@@ -136,8 +137,8 @@ export function CoverDocument({
         >
           {template.namesFirst ? namesLine : null}
           {template.namesFirst ? ornament : null}
-          <Text hyphenationCallback={noHyphens} style={{ ...titleStyle, alignSelf: "stretch" }}>{text.title}</Text>
-          {text.subtitle ? <Text hyphenationCallback={noHyphens} style={{ ...textStyle(st(template.subtitle), f.w, align, text.subtitle, ta.w), alignSelf: "stretch", marginTop: mm(f.w * 0.015) }}>{text.subtitle}</Text> : null}
+          <BookText language={language} hyphenationCallback={noHyphens} style={{ ...titleStyle, alignSelf: "stretch" }}>{text.title}</BookText>
+          {text.subtitle ? <BookText language={language} hyphenationCallback={noHyphens} style={{ ...textStyle(st(template.subtitle), f.w, align, text.subtitle, ta.w), alignSelf: "stretch", marginTop: mm(f.w * 0.015) }}>{text.subtitle}</BookText> : null}
           {template.namesFirst ? null : ornament}
           {template.namesFirst ? null : namesLine}
         </View>}
@@ -166,18 +167,18 @@ export function CoverDocument({
         {/* Задняя сторона: слои конструктора не заходят на корешок — справа их обрезает канавка шарнира. */}
         {g.back && (back.layers || back.art) ? (
           <View fixed style={{ position: "absolute", left: 0, top: 0, width: mm(g.back.x + g.back.w + print.cover.hingeMm), height: mm(g.height) - 0.01, overflow: "hidden" }}>
-            {back.art ? <CoverLayersPdf design={{ layers: back.art.layers }} texts={text} front={g.back} images={back.art.images} /> : null}
-            {back.layers ? <CoverLayersPdf design={{ layers: back.layers.layers }} texts={text} front={g.back} images={back.layers.images} /> : null}
+            {back.art ? <CoverLayersPdf language={language} design={{ layers: back.art.layers }} texts={text} front={g.back} images={back.art.images} /> : null}
+            {back.layers ? <CoverLayersPdf language={language} design={{ layers: back.layers.layers }} texts={text} front={g.back} images={back.layers.images} /> : null}
           </View>
         ) : null}
-        {g.back ? <BackSide rect={g.back} design={back.design} photos={back.photos} /> : null}
+        {g.back ? <BackSide language={language} rect={g.back} design={back.design} photos={back.photos} /> : null}
       </Page>
     </Document>
   );
 }
 
 /** Задняя крышка по раскладке из cover-back: те же блоки рисуют 3D-книга и превью в редакторе. */
-function BackSide({ rect, design, photos }: { rect: { x: number; y: number; w: number; h: number }; design: BackDesign; photos: (Buffer | null)[] }) {
+function BackSide({ rect, design, photos, language }: { language: Locale; rect: { x: number; y: number; w: number; h: number }; design: BackDesign; photos: (Buffer | null)[] }) {
   return (
     <>
       {design.blocks.map((b, i) => {
@@ -185,7 +186,7 @@ function BackSide({ rect, design, photos }: { rect: { x: number; y: number; w: n
         if (b.kind === "text") {
           const size = mm(b.size);
           return (
-            <Text hyphenationCallback={noHyphens}
+            <BookText language={language} hyphenationCallback={noHyphens}
               key={i}
               style={{
                 ...box,
@@ -199,7 +200,7 @@ function BackSide({ rect, design, photos }: { rect: { x: number; y: number; w: n
               }}
             >
               {b.text}
-            </Text>
+            </BookText>
           );
         }
         if (b.kind === "ornament")

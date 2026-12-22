@@ -533,7 +533,7 @@ export const DealExtras = z
   .register(schemas, { id: "DealExtras" });
 
 export const DealClientBody = z
-  .object({ name: z.string().trim().min(1).max(100), email: z.string().trim().max(200).default(""), locale: z.enum(["ru", "kk", "en"]).default("ru"), channel: z.string().max(40) })
+  .object({ name: z.string().trim().min(1).max(100), email: z.string().trim().max(200).default(""), locale: z.enum(["ru", "kk", "ky", "uz", "en", "tr"]).default("ru"), channel: z.string().max(40) })
   .strict()
   .register(schemas, { id: "DealClientBody" });
 

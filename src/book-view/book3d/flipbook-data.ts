@@ -21,7 +21,7 @@ type ContentArgs = Parameters<typeof buildBookContent>;
  * спрашивает сама; толщина корешка — по числу полос этой сборки.
  */
 export interface FlipbookData {
-  cover: Pick<CoverPreviewProps, "template" | "format" | "title" | "subtitle" | "names" | "photos" | "titlePlaceholder" | "photoHint" | "design" | "lines"> & {
+  cover: Pick<CoverPreviewProps, "template" | "language" | "format" | "title" | "subtitle" | "names" | "photos" | "titlePlaceholder" | "photoHint" | "design" | "lines"> & {
     /** Оборот: свой фон и слои (books.cover_back, разбирает parseCoverBack). */
     back?: unknown;
   };
@@ -43,7 +43,7 @@ export function flipbookData(book: Book, questions: ContentArgs[1], chapters: Co
   // Название на лице и корешке — как в cover.pdf: обложка из конструктора со стёртым названием печатается без него.
   const title = printedCoverTitle(book, !!parseCoverDesign(book.coverDesign), content.title);
   return {
-    cover: { template: book.coverTemplate, ...(book.coverLines === false ? { lines: false } : {}), format: book.format, title, subtitle: book.subtitle, names, photos, ...(book.coverDesign ? { design: book.coverDesign } : {}), ...(book.coverBack ? { back: book.coverBack } : {}) },
+    cover: { template: book.coverTemplate, language: content.language, ...(book.coverLines === false ? { lines: false } : {}), format: book.format, title, subtitle: book.subtitle, names, photos, ...(book.coverDesign ? { design: book.coverDesign } : {}), ...(book.coverBack ? { back: book.coverBack } : {}) },
     formatId: content.format.id,
     title,
     model: {

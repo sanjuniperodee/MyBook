@@ -198,11 +198,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > books (5), book-model (1) и wizard (2): 200, ETag/304, 400, 401, 403, 404, 405, 409 17`] = `
 {
-  "body": "sha256(33126):f978d589e0d1e88418d00e2260caff08fe0b83d8c5c167753e434564002195c4 {"tariff":{"launched":false,"entitlements":[],"contactUrl":"https://wa.me/77000000000","noEntitlement":"Новую книгу начинает менеджер: напишите ему, чтобы выбрать тариф"},"themes":[{"id":"love","kind":"gift","group":"gift","recipient":"required","name":"Любимому человеку","description":"История ваше…",
+  "body": "sha256(35281):4f4e974064dd2ca0c4379be38dbb8a9d5ff502e6df9987dfd1dc044c7c226c88 {"tariff":{"launched":false,"entitlements":[],"contactUrl":"https://wa.me/77000000000","noEntitlement":"Новую книгу начинает менеджер: напишите ему, чтобы выбрать тариф"},"themes":[{"id":"love","kind":"gift","group":"gift","recipient":"required","name":"Любимому человеку","description":"История ваше…",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""q65qxur2mOLu7hJ3rTXFiOdffes"",
+    "etag": ""9P_HTflHhLW15NAPOfvONcrApgo"",
   },
   "request": "GET /api/v1/books/new",
   "status": 200,
@@ -214,7 +214,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""q65qxur2mOLu7hJ3rTXFiOdffes"",
+    "etag": ""9P_HTflHhLW15NAPOfvONcrApgo"",
   },
   "request": "GET /api/v1/books/new",
   "status": 304,
@@ -223,11 +223,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > books (5), book-model (1) и wizard (2): 200, ETag/304, 400, 401, 403, 404, 405, 409 19`] = `
 {
-  "body": "sha256(33547):4d8cae39e7bced48792a27effb4ba626e20275f5e0f34bd655e8444568ce84b0 {"tariff":{"launched":false,"entitlements":[],"contactUrl":"https://wa.me/77000000000","noEntitlement":"Жаңа кітапты менеджер бастайды: тарифті таңдау үшін оған жазыңыз"},"themes":[{"id":"love","kind":"gift","group":"gift","recipient":"required","name":"Сүйікті адамға","description":"Махаббатыңыздың…",
+  "body": "sha256(35702):afea51080b31e3440d6970172ec7f51c26a271e5251516d146c02ff1ea8fa9c0 {"tariff":{"launched":false,"entitlements":[],"contactUrl":"https://wa.me/77000000000","noEntitlement":"Жаңа кітапты менеджер бастайды: тарифті таңдау үшін оған жазыңыз"},"themes":[{"id":"love","kind":"gift","group":"gift","recipient":"required","name":"Сүйікті адамға","description":"Махаббатыңыздың…",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""ft20UihfZ9NfOFiEvh3hJFrHtg0"",
+    "etag": ""BNjo_yGextQdfR50G8lBeM1pbRw"",
   },
   "request": "GET /api/v1/books/new",
   "status": 200,
@@ -239,7 +239,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""ft20UihfZ9NfOFiEvh3hJFrHtg0"",
+    "etag": ""BNjo_yGextQdfR50G8lBeM1pbRw"",
   },
   "request": "GET /api/v1/books/new",
   "status": 304,

@@ -1,4 +1,5 @@
 import "server-only";
+import { BookText } from "./book-text";
 import { Document, Page, Svg, Path, Text, View } from "@react-pdf/renderer";
 import { mm } from "@/lib/book/formats";
 import { ensureFonts, face, renderPdf } from "@/modules/production/infrastructure/pdf/fonts";
@@ -39,9 +40,9 @@ function GiftDocument({ d }: { d: GiftPdfData }) {
         <View style={{ flex: 1, borderWidth: 0.8, borderColor: WINE, borderStyle: "solid", padding: mm(3) }}>
           <View style={{ flex: 1, borderWidth: 0.4, borderColor: "#D9C9BC", borderStyle: "solid", paddingHorizontal: mm(12), paddingVertical: mm(9), flexDirection: "row" }}>
             <View style={{ flex: 1, paddingRight: mm(8) }}>
-              <Text style={{ ...face("montserrat", 500), fontSize: 7.5, letterSpacing: 2.2, color: WINE, textTransform: "uppercase" }}>{t.brandLine(site.name)}</Text>
+              <BookText language={d.locale} style={{ ...face("montserrat", 500), fontSize: 7.5, letterSpacing: 2.2, color: WINE, textTransform: "uppercase" }}>{t.brandLine(site.name)}</BookText>
               <Text style={{ ...face("cormorant", 500), fontSize: 30, lineHeight: 1.05, color: INK, marginTop: mm(5) }}>{t.title}</Text>
-              <Text style={{ ...face("montserrat", 500), fontSize: 6.5, letterSpacing: 1.6, color: MUTED, marginTop: mm(4), textTransform: "uppercase" }}>{t.recipient}</Text>
+              <BookText language={d.locale} style={{ ...face("montserrat", 500), fontSize: 6.5, letterSpacing: 1.6, color: MUTED, marginTop: mm(4), textTransform: "uppercase" }}>{t.recipient}</BookText>
               <Text style={{ ...face("cormorant", 500, true), fontSize: 17, color: INK, marginTop: 1 }}>{d.recipientName}</Text>
               {d.message ? (
                 <Text style={{ ...face("lora", 400, true), fontSize: 10, lineHeight: 1.5, color: "#3B332E", marginTop: mm(6), maxLines: 5, textOverflow: "ellipsis" }}>

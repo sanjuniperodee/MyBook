@@ -1,6 +1,7 @@
 import "server-only";
 /* eslint-disable jsx-a11y/alt-text -- react-pdf Image не поддерживает alt */
-import { Image, Text, View } from "@react-pdf/renderer";
+import { Text, Image, View } from "@react-pdf/renderer";
+import { BookText } from "../book-text";
 import type { PhotoItem } from "@/lib/book/layout";
 import { framedBox, placedByAuthor, polaroidFontSize, ROW_GAP, rowSpaceAbove, type InlinePhotoStyle } from "@/lib/book/inline-photo";
 import { PHOTO_COLORS } from "@/lib/book/interiors";
@@ -47,7 +48,7 @@ function RowPhoto({ kit, item: { p, style }, b, k, i }: { kit: PdfKit; item: Inl
           </Text>
         ) : null}
       </View>
-      {!polaroid && p.caption ? <Text hyphenationCallback={noHyphens} style={{ ...kit.italicBody, fontSize: S.caption, color: design.palette.muted, textAlign: "center", marginTop: INLINE_ROW.captionGap }}>{p.caption}</Text> : null}
+      {!polaroid && p.caption ? <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...kit.italicBody, fontSize: S.caption, color: design.palette.muted, textAlign: "center", marginTop: INLINE_ROW.captionGap }}>{p.caption}</BookText> : null}
     </View>
   );
 }

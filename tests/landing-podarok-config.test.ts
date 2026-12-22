@@ -58,6 +58,14 @@ describe("настройки лендинга «Книга о тех, кого �
     expect(podarokWhatsappText(PODAROK_DEFAULTS, "Неизвестное", "ru")).toBe("Здравствуйте! Хочу получить скидку на книгу");
   });
 
+  it("на настоящей турецкой главной нет подставленного русского текста акции", () => {
+    const landing = podarokCopy(PODAROK_DEFAULTS, "tr");
+    expect(landing.nav[0].href).toBe("#video");
+    expect(landing.titleStart).toBe("Sevdiklerinizin");
+    expect(landing.legal.privacy).toBe("Gizlilik politikası");
+    expect(podarokWhatsappText(PODAROK_DEFAULTS, "novyigod", "tr")).toContain("Merhaba");
+    expect(dealLabel(landing, "short", "%10")).toBe("%10 indirim");
+  });
   it("кнопка со скидкой — по шаблону из текстов", () => {
     const ru = PODAROK_DEFAULTS.copy.ru;
     expect(dealLabel(ru, "long")).toBe(ru.ctaLong);

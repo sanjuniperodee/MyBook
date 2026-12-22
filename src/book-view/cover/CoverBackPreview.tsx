@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/config";
 import { designBack, layeredBack, type BackContent } from "@/lib/book/cover-back";
 import { getCoverTemplate } from "@/lib/book/covers";
 import type { PhotoRef } from "@/lib/book/covers/svg-kit";
@@ -33,6 +34,7 @@ export function backPreviewLayout(templateId: string, formatId: string, content:
  */
 export function CoverBackPreview({
   template: templateId,
+  language,
   format: formatId = "a5",
   content,
   photos,
@@ -46,6 +48,7 @@ export function CoverBackPreview({
   lines = true,
 }: {
   template: string;
+  language?: Locale;
   /** Декоративные линии шаблона (books.cover_lines); false — без них. */
   lines?: boolean;
   format?: string;
@@ -70,7 +73,7 @@ export function CoverBackPreview({
   const own = backFaceSvg(design, back, g, rect, uid);
   const repeated = repeatedFrontLayers(design, back);
   return (
-    <div className={cn("relative overflow-hidden select-none", className)} style={{ aspectRatio: `${rect.w} / ${rect.h}`, containerType: "inline-size", background: template.swatch }}>
+    <div lang={language} className={cn("relative overflow-hidden select-none", className)} style={{ aspectRatio: `${rect.w} / ${rect.h}`, containerType: "inline-size", background: template.swatch }}>
       {own ? (
         <div aria-hidden className="absolute inset-0 [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: own }} />
       ) : (

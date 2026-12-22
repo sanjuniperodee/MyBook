@@ -1,5 +1,6 @@
 import "server-only";
-import { Page, Text, View } from "@react-pdf/renderer";
+import { Text, Page, View } from "@react-pdf/renderer";
+import { BookText } from "../book-text";
 import { editorialProfile } from "@/lib/book/editorial-edition";
 import { folioArtwork, folioMark, tocAlign, tocLeader } from "@/lib/book/editorial-edition/plan";
 import { PdfPageLayer } from "../art";
@@ -23,7 +24,7 @@ export function Toc({ kit }: { kit: PdfKit }) {
       {edition && <PdfPageLayer shapes={folioArtwork(edition, "toc", kit.format)} box={kit.box} />}
       {/* Редакция оформления: внизу её линия с орнаментом — номер прерывает линию и не встаёт на орнамент. */}
       <Folio kit={kit} color={P.muted} plate={!!edition} solid paper={edition?.palette.ground} avoid={edition && folioMark(edition, "toc", kit.format)} />
-      <Text
+      <BookText language={kit.content.language}
         hyphenationCallback={noHyphens}
         style={{
           ...textFace(design.display, S.tocTitle),
@@ -34,7 +35,7 @@ export function Toc({ kit }: { kit: PdfKit }) {
         }}
       >
         {t.toc}
-      </Text>
+      </BookText>
       {entries.map((e) => (
         <View key={e.key} wrap={false} style={{ flexDirection: "row", alignItems: "flex-end", marginBottom: TOC.entry.after * scale, paddingLeft: e.level ? TOC.entry.indent * scale : 0 }}>
           <Text hyphenationCallback={noHyphens} style={{ ...bodyFace, fontSize: S.body, color: e.level ? P.muted : P.ink, maxWidth: TOC.entry.maxWidth }}>

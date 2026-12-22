@@ -59,7 +59,7 @@ export const toUserDto = (u: UserView): z.output<typeof UserDto> => ({
   name: u.name,
   email: u.email,
   phone: u.phone,
-  locale: u.locale === "kk" ? "kk" : "ru",
+  locale: isLocale(u.locale) ? u.locale : "ru",
   isStaff: u.isStaff,
 });
 

@@ -94,7 +94,7 @@ export function createLineBreaker(language: Locale, syllables: (word: string, la
     if (done) return done;
     const runs = req.runs?.length ? req.runs : [{ start: 0, end: req.text.length, spec: req.spec }];
     // Прописные (капитель, заголовки дизайнера): ширины — у текста прописными, длина у кириллицы и латиницы та же.
-    const shown = runs.map((r) => (r.spec.upper ? req.text.slice(r.start, r.end).toUpperCase() : req.text.slice(r.start, r.end))).join("");
+    const shown = runs.map((r) => (r.spec.upper ? req.text.slice(r.start, r.end).toLocaleUpperCase(language) : req.text.slice(r.start, r.end))).join("");
     if (shown.length !== req.text.length) return null;
     const advances: { start: number; end: number; advance: (a: number, b: number) => number }[] = [];
     for (const r of runs) {
@@ -131,7 +131,7 @@ export function createLineBreaker(language: Locale, syllables: (word: string, la
   breaker.width = (spec, text) => {
     if (!ctx) return null;
     const m = measurer(spec);
-    return m ? m(spec.upper ? text.toUpperCase() : text) : null;
+    return m ? m(spec.upper ? text.toLocaleUpperCase(language) : text) : null;
   };
   return breaker;
 }

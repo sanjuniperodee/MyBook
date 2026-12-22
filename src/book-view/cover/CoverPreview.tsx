@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/config";
 import type { PhotoRef } from "@/lib/book/covers/svg-kit";
 import { getCoverTemplate, renderCoverSvg } from "@/lib/book/covers";
 import { coverFrontGeometry, getFormat } from "@/lib/book/formats";
@@ -12,6 +13,7 @@ const samplePhotoHref = (key: string) => coverPhotoUrl(key, 1000);
 
 export interface CoverPreviewProps {
   template: string;
+  language?: Locale;
   format?: string;
   title: string;
   subtitle?: string;
@@ -33,12 +35,13 @@ export interface CoverPreviewProps {
   lines?: boolean;
 }
 
-export function CoverPreview({ template: templateId, format: formatId = "a5", title, subtitle, names, photos, className, uid, lite, priority, titlePlaceholder = "…", photoHint, design: rawDesign, lines = true }: CoverPreviewProps) {
+export function CoverPreview({ language, template: templateId, format: formatId = "a5", title, subtitle, names, photos, className, uid, lite, priority, titlePlaceholder = "…", photoHint, design: rawDesign, lines = true }: CoverPreviewProps) {
   const design = rawDesign ? parseCoverDesign(rawDesign) : null;
   if (design)
     return (
       <DesignedCover
         template={templateId}
+        language={language}
         lines={lines}
         format={formatId}
         design={design}
@@ -57,5 +60,5 @@ export function CoverPreview({ template: templateId, format: formatId = "a5", ti
   // Пустые места (коллаж заполнен не до конца) — снимками-примерами: встроенный SVG загрузит их сам.
   const svg = hasPhoto ? renderCoverSvg(template, coverFrontGeometry(format), { uid: uid ?? `${template.id}${format.id}`, photos, sampleHref: samplePhotoHref }, { noTexture: lite }) : null;
 
-  return <CoverFace template={template} format={format.id} title={title} subtitle={subtitle} names={names} svg={svg} className={className} lite={lite} priority={priority} titlePlaceholder={titlePlaceholder} photoHint={hasPhoto ? undefined : photoHint} />;
+  return <CoverFace language={language} template={template} format={format.id} title={title} subtitle={subtitle} names={names} svg={svg} className={className} lite={lite} priority={priority} titlePlaceholder={titlePlaceholder} photoHint={hasPhoto ? undefined : photoHint} />;
 }

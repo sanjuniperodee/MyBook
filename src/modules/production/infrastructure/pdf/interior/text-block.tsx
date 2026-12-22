@@ -1,5 +1,6 @@
 import "server-only";
 import { Text, View } from "@react-pdf/renderer";
+import { BookText } from "../book-text";
 import type { Style } from "@react-pdf/stylesheet";
 import { listMarkerEm, type AnswerBlock } from "@/lib/book/answer-blocks";
 import { ANSWER, dropCapPlan, estimateDropSplit, indentEm, LEAD_IN, paraIndent, paraAfter, QUOTE_MARK, quoteStyle, leadParts, splitInitial, type DropCapPlan } from "@/lib/book/typesetting";
@@ -21,7 +22,7 @@ function LeadText({ kit, text, leadIn, mark, skip }: { kit: PdfKit; text: string
   const [lead, rest] = leadParts(text, leadIn, mark, skip);
   return (
     <>
-      {lead ? <Text style={leadInStyle(kit)}>{lead}</Text> : null}
+      {lead ? <BookText language={kit.content.language} style={leadInStyle(kit)}>{lead}</BookText> : null}
       {rest}
     </>
   );
@@ -56,7 +57,7 @@ function DropCapParagraph({ kit, block, id, leadIn, plan }: BlockProps<"para"> &
   if (plan.style === "raised")
     return (
       <Text {...mark(id)} style={{ ...kit.body, ...kit.measure, marginBottom: S.body * paraAfter(design) }} orphans={2} widows={2}>
-        <Text style={capStyle}>{initial}</Text>
+        <BookText language={kit.content.language} style={capStyle}>{initial}</BookText>
         <LeadText kit={kit} text={rest} leadIn={leadIn} mark={block.lead} skip={initial.length} />
       </Text>
     );
@@ -67,9 +68,9 @@ function DropCapParagraph({ kit, block, id, leadIn, plan }: BlockProps<"para"> &
   return (
     <View {...mark(id)} style={{ ...kit.measure, marginBottom: S.body * paraAfter(design) }}>
       <View wrap={false} style={{ flexDirection: "row" }}>
-        <Text hyphenationCallback={noHyphens} style={{ ...capStyle, marginTop: plan.top, marginRight: plan.gap }}>
+        <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...capStyle, marginTop: plan.top, marginRight: plan.gap }}>
           {initial}
-        </Text>
+        </BookText>
         <View style={{ flexGrow: 1, flexBasis: 0, height: plan.height, overflow: "hidden" }}>
           {/* Абсолютно: иначе react-pdf обрежет текст по высоте колонки и поставит многоточие. */}
           <Text {...({ [DROP_MARK]: id } as object)} style={{ ...kit.body, position: "absolute", top: 0, left: 0, right: 0, maxLines: plan.lines + 1 }}>
@@ -96,27 +97,27 @@ function Quote({ kit, block, id }: BlockProps<"quote">) {
   if (kind === "center")
     return (
       <View {...mark(id)} wrap={false} style={{ alignItems: "center", paddingHorizontal: textWidthPt * ANSWER.quote.inset, ...around }}>
-        <Text hyphenationCallback={noHyphens} style={{ ...style, textAlign: "center" }}>
+        <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...style, textAlign: "center" }}>
           {block.lines.join("\n")}
-        </Text>
+        </BookText>
       </View>
     );
   if (kind === "mark") {
     const size = S.body * ANSWER.quote.size;
     return (
       <View {...mark(id)} wrap={false} style={{ ...kit.measure, paddingLeft: S.body * ANSWER.quote.indent, ...around }}>
-        <Text style={{ ...textFace(design.display, size * QUOTE_MARK.size), lineHeight: QUOTE_MARK.lineHeight, color: P.accent, marginBottom: size * QUOTE_MARK.after }}>“</Text>
-        <Text hyphenationCallback={noHyphens} style={style}>
+        <BookText language={kit.content.language} style={{ ...textFace(design.display, size * QUOTE_MARK.size), lineHeight: QUOTE_MARK.lineHeight, color: P.accent, marginBottom: size * QUOTE_MARK.after }}>“</BookText>
+        <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={style}>
           {block.lines.join("\n")}
-        </Text>
+        </BookText>
       </View>
     );
   }
   return (
     <View {...mark(id)} wrap={false} style={{ borderLeftWidth: ANSWER.quote.rule, borderLeftColor: P.accent, borderLeftStyle: "solid", paddingLeft: S.body * ANSWER.quote.indent, ...around }}>
-      <Text hyphenationCallback={noHyphens} style={style}>
+      <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={style}>
         {block.lines.join("\n")}
-      </Text>
+      </BookText>
     </View>
   );
 }
@@ -152,9 +153,9 @@ export function TextBlock({ kit, block: b, id, leadIn, dropCap = false, first = 
     }
     case "lede":
       return (
-        <Text {...mark(id)} hyphenationCallback={noHyphens} style={{ ...kit.italicBody, ...kit.measure, fontSize: S.body * ANSWER.lede.size, lineHeight: ANSWER.lede.lineHeight, color: design.palette.muted, textAlign: centered ? "center" : "left", marginBottom: S.body * ANSWER.lede.after }}>
+        <BookText language={kit.content.language} {...mark(id)} hyphenationCallback={noHyphens} style={{ ...kit.italicBody, ...kit.measure, fontSize: S.body * ANSWER.lede.size, lineHeight: ANSWER.lede.lineHeight, color: design.palette.muted, textAlign: centered ? "center" : "left", marginBottom: S.body * ANSWER.lede.after }}>
           {b.text}
-        </Text>
+        </BookText>
       );
     case "quote":
       return <Quote kit={kit} block={b} id={id} />;

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import * as fontkit from "fontkit";
 import { beforeAll, describe, expect, it } from "vitest";
+import type { Locale } from "@/i18n/config";
 import { pageKit, type PageKit } from "@/book-view/interior/kit";
 import type { LineBreaker, TextSpec } from "@/book-view/interior/line-breaker";
 import { paginateChapter, previewTreeEntry } from "@/book-view/interior/pdf-tree";
@@ -26,7 +27,7 @@ import { useFixtureStorage } from "./fixtures/photos";
 // печатном PDF. В браузере то же сверяет scripts/visual/parity.ts.
 
 /** Разбивка строк по fontkit — как createLineBreaker в браузере (ширины — продвижения глифов с кернингом). */
-function nodeBreaker(language: "ru" | "kk" | "ky" | "uz" | "en"): LineBreaker {
+function nodeBreaker(language: Locale): LineBreaker {
   const fonts = new Map<string, { layout: (s: string) => { advanceWidth: number }; unitsPerEm: number }>();
   const measure = (spec: TextSpec) => {
     const def = fontFaces[spec.font];
@@ -40,12 +41,12 @@ function nodeBreaker(language: "ru" | "kk" | "ky" | "uz" | "en"): LineBreaker {
   };
   const breaker: LineBreaker = (req) => {
     const runs = req.runs?.length ? req.runs : [{ start: 0, end: req.text.length, spec: req.spec }];
-    const shown = runs.map((r) => (r.spec.upper ? req.text.slice(r.start, r.end).toUpperCase() : req.text.slice(r.start, r.end))).join("");
+    const shown = runs.map((r) => (r.spec.upper ? req.text.slice(r.start, r.end).toLocaleUpperCase(language) : req.text.slice(r.start, r.end))).join("");
     const parts = runs.map((r) => ({ ...r, advance: glyphAdvance(shown.slice(r.start, r.end), measure(r.spec)) }));
     const advance = (a: number, b: number) => parts.reduce((w, r) => (Math.min(b, r.end) > Math.max(a, r.start) ? w + r.advance(Math.max(a, r.start) - r.start, Math.min(b, r.end) - r.start) : w), 0);
     return breakLines({ text: shown, runs, syllables: req.hyphens ? (w) => hyphenateWord(w, language) : (w) => [w], advance, widths: [req.width - (req.indent ?? 0), req.width], justify: req.justify });
   };
-  breaker.width = (spec, text) => measure(spec)(spec.upper ? text.toUpperCase() : text);
+  breaker.width = (spec, text) => measure(spec)(spec.upper ? text.toLocaleUpperCase(language) : text);
   return breaker;
 }
 

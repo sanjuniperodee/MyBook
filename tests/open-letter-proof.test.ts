@@ -38,15 +38,15 @@ describe("open letter: bundled reader-first edition",()=>{
     expect(interiorsForCover(OPEN_LETTER_COVER)).toEqual([]);
     expect(interiorsForCover(OPEN_LETTER_COVER,OPEN_LETTER_DESIGN).map(t=>t.id)).toEqual([OPEN_LETTER_INTERIOR]);
   });
-  it("allows five genuine localized labels without changing the API contracts",()=>{
-    const expected = ["ru","kk","en","ky","uz"];
+  it("allows six genuine localized labels without changing the API contracts",()=>{
+    const expected = ["ru","kk","en","ky","uz","tr"];
     expect([...locales].sort()).toEqual(expected.sort());
     for (const lang of locales) {
       expect(coverName(OPEN_LETTER_COVER,lang)).not.toBe(coverName("letter",lang));
       expect(interiorName(OPEN_LETTER_INTERIOR,lang)).not.toBe(interiorName("airmail",lang));
       expect(interiorName(OPEN_LETTER_INTERIOR,lang)).toBe(coverName(OPEN_LETTER_COVER,lang));
     }
-    expect(new Set(locales.map(l=>coverName(OPEN_LETTER_COVER,l))).size).toBe(5);
+    expect(new Set(locales.map(l=>coverName(OPEN_LETTER_COVER,l))).size).toBe(expected.length);
     expect(CoverPatch.safeParse({coverTemplate:OPEN_LETTER_COVER}).success).toBe(true);
     expect(PagesPatch.safeParse({interior:OPEN_LETTER_INTERIOR}).success).toBe(true);
     expect(CoverPatch.safeParse({coverTemplate:OPEN_LETTER_COVER,edition:OPEN_LETTER_DESIGN}).success).toBe(false);

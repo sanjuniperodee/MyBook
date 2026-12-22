@@ -17,3 +17,5 @@ export const enCount = (n: number, one: string, many: string) => `${n.toLocaleSt
 export const uzCount = (n: number, word: string) => `${n.toLocaleString("ru-RU")} ${word}`;
 /** В кыргызском после числа форма одна: «3 суроо». Разделители разрядов те же, что в русском. */
 export const kyCount = (n: number, word: string) => `${n.toLocaleString("ru-RU")} ${word}`;
+/** Türkçede sayıdan sonra gelen ad tekil kalır: 3 soru. */
+export const trCount = (n: number, word: string) => `${n.toLocaleString("tr-TR")} ${word}`;

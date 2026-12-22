@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { BookEditor, BookSummary, OrderBrief, Photo, PhotoUploadResult, Question, Theme } from "@mybook/contracts";
+import { isLocale } from "@/i18n/config";
 import type { ApiMessages } from "@/i18n/api-errors";
 import { editorModel } from "@/lib/book/editor-data";
 import type { EditorPhoto, EditorQuestion } from "@/lib/book/editor-model";
@@ -106,7 +107,7 @@ export function buildBookEditorView(input: {
       title: book.title,
       theme: book.theme,
       status: book.status,
-      language: book.language === "kk" ? "kk" : "ru",
+      language: isLocale(book.language) ? book.language : "ru",
       kind: bookKind(book.theme),
     },
     editable: book.status === "draft" && isBookEditableBy(book.userId, viewer),

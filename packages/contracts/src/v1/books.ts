@@ -4,7 +4,7 @@ import { Ok, iso, route, schemas, uuid, type RouteDef } from "./core";
 
 export const BookStatus = z.enum(["draft", "ordered"]);
 const Gender = z.enum(["m", "f"]);
-const Locale = z.enum(["ru", "kk"]);
+const Locale = z.enum(["ru", "kk", "ky", "uz", "en", "tr"]);
 
 /** Вид книги для мастера создания — как карточки «Какую книгу пишем» на сайте. */
 export const Theme = z
@@ -144,7 +144,7 @@ export const BookEditor = z
       title: z.string(),
       theme: z.string(),
       status: BookStatus,
-      language: z.enum(["ru", "kk"]),
+      language: Locale,
       /** blank — своя книга (главы и разделы автора), иначе — книга с вопросами темы. */
       kind: z.string(),
     }),

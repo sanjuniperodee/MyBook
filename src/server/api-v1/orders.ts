@@ -35,7 +35,7 @@ import type { OrdersApiHandlers, OrdersApiRoute } from "./types";
 export { ORDERS_API_ROUTES, refused, type OrdersApiCall, type OrdersApiRoute } from "./types";
 export { ORDERS_API_PERMISSIONS } from "./crm-money";
 
-const localeOf = (u: User) => (u.locale === "kk" ? "kk" : "ru");
+const localeOf = (u: User) => (isLocale(u.locale) ? u.locale : "ru");
 
 async function resolveLocale(raw?: string): Promise<Locale> {
   if (isLocale(raw)) return raw;

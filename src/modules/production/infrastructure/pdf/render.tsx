@@ -175,13 +175,13 @@ export function contentFingerprint(bundle: BookBundle): string {
 export function plainText(bundle: BookBundle): { title: string; text: string } {
   const c = contentFor(bundle);
   const t = messagesFor(c.language).book;
-  const lines: string[] = [c.title.toUpperCase()];
+  const lines: string[] = [c.title.toLocaleUpperCase(c.language)];
   if (c.subtitle) lines.push(c.subtitle);
   if (c.authorName) lines.push(c.authorName);
   if (c.recordedBy) lines.push(t.recordedBy(c.recordedBy));
   if (c.dedication) lines.push("", c.dedication);
   for (const ch of c.chapters) {
-    lines.push("", "", `${t.chapter(ch.number).toUpperCase()}. ${ch.title.toUpperCase()}`);
+    lines.push("", "", `${t.chapter(ch.number).toLocaleUpperCase(c.language)}. ${ch.title.toLocaleUpperCase(c.language)}`);
     for (const it of ch.items) {
       lines.push("");
       if (it.heading) lines.push(it.heading, "");
