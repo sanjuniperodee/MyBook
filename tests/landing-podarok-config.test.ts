@@ -55,7 +55,24 @@ describe("настройки лендинга «Книга о тех, кого �
     expect(podarokWhatsappText(PODAROK_DEFAULTS, " Мама  Дома ", "kk")).toBe("Здравствуйте, хочу книгу для мамы");
     expect(podarokWhatsappText(PODAROK_DEFAULTS, "ЕРНАР", "ru")).toBe("Здравствуйте, хочу заказать книгу");
     expect(podarokWhatsappText(PODAROK_DEFAULTS, "Смм сидя", "ru")).toBe("Здравствуйте, как заказать книгу?");
-    expect(podarokWhatsappText(PODAROK_DEFAULTS, "Неизвестное", "ru")).toBe("Здравствуйте! Хочу получить скидку на книгу");
+    expect(podarokWhatsappText(PODAROK_DEFAULTS, "Неизвестное", "ru")).toBe("Здравствуйте! Хочу заказать книгу");
+  });
+
+  it("реклама /kk?c=1…6 (ТЗ 22.12): ровно фраза из таблицы, на казахской странице — та же; c=7 и без c — по умолчанию", () => {
+    const table: Record<string, string> = {
+      "1": "Здравствуйте! Хочу книгу в подарок",
+      "2": "Добрый день! Хочу узнать про книгу",
+      "3": "Здравствуйте! Расскажите про книгу подробнее",
+      "4": "Привет! Хочу подарок-книгу для близкого человека",
+      "5": "Добрый вечер! Меня интересует книга в подарок",
+      "6": "Здравствуйте! Хочу подарить такую книгу",
+    };
+    for (const [c, text] of Object.entries(table)) {
+      expect(podarokWhatsappText(PODAROK_DEFAULTS, c, "kk")).toBe(text);
+      expect(podarokWhatsappText(PODAROK_DEFAULTS, c, "ru")).toBe(text);
+    }
+    expect(podarokWhatsappText(PODAROK_DEFAULTS, "7", "kk")).toBe("Здравствуйте! Хочу заказать книгу");
+    expect(podarokWhatsappText(PODAROK_DEFAULTS, "", "kk")).toBe("Здравствуйте! Хочу заказать книгу");
   });
 
   it("на настоящей турецкой главной нет подставленного русского текста акции", () => {

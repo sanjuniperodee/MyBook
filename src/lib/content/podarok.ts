@@ -161,7 +161,7 @@ const reviewText = (img: string, text: string, name: string) => ({ img, video: "
 export const PODAROK_DEFAULTS: PodarokConfig = {
   copy: { ru, kk: null },
   discount: "",
-  defaultText: { ru: "Здравствуйте! Хочу получить скидку на книгу", kk: "" },
+  defaultText: { ru: "Здравствуйте! Хочу заказать книгу", kk: "" },
   creatives: Object.entries(AD_CREATIVES).map(([key, p]) => ({ key, ru: p.ru, kk: p.kk ?? "" })),
   pixelId: LANDING_META_PIXEL_ID,
   media: {
