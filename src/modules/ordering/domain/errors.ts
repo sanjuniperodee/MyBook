@@ -33,6 +33,7 @@ export type OrderingErrorCode =
   | "invalidAmount"
   | "receiptInvalid"
   | "paymentRule"
+  | "cancelledBookLock"
   | "layoutNotApproved"
   | "layoutChanged"
   | "layoutBookEditing"

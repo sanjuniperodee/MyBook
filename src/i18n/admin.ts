@@ -33,6 +33,7 @@ export const admin = {
   twoFactorAlreadyOn: "2FA уже включена",
   staffEmailExists: "Этот e-mail уже зарегистрирован",
   invalidTransition: "Такой переход статуса невозможен",
+  cancelledBookLock: "Заказ отменён: книга остаётся открытой, чтобы клиент мог оформить новый заказ",
   staffNotFound: "Ответственным может быть только сотрудник CRM",
   promoExists: "Такой промокод уже есть",
   adIdInvalid: "Неверный номер объявления",

@@ -256,6 +256,30 @@ describe("Ordering: оформление заказа", () => {
     await expect(place()).resolves.toMatchObject({ status: "pending_payment" });
   });
 
+  it("по отменённому заказу книгу не закрыть для правок: иначе её нельзя заказать заново (заказ №370)", async () => {
+    const { place, books, svc } = setup();
+    const first = await place();
+    await svc.toggleBookEditing(first.id, admin);
+    await svc.cancelByCustomer(first.id, "user-1");
+    const book = books.books.get("book-1")!;
+    expect(book.status).toBe("draft");
+
+    await expect(svc.toggleBookEditing(first.id, admin)).rejects.toMatchObject({ code: "cancelledBookLock" });
+    expect(book.status).toBe("draft");
+    await expect(place()).resolves.toMatchObject({ status: "pending_payment" });
+  });
+
+  it("книгу, уже закрытую по отменённому заказу, можно открыть обратно", async () => {
+    const { place, books, svc } = setup();
+    const first = await place();
+    await svc.cancelByCustomer(first.id, "user-1");
+    const book = books.books.get("book-1")!;
+    book.status = "ordered";
+
+    await svc.toggleBookEditing(first.id, admin);
+    expect(book.status).toBe("draft");
+  });
+
   it("неготовая книга не заказывается — текст причины доходит до клиента", async () => {
     const { place, books } = setup();
     books.books.get("book-1")!.blocking = "Добавьте название книги";

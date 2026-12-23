@@ -345,10 +345,13 @@ export class OrdersService {
 
   /**
    * Открыть книгу для правок (или закрыть обратно). Открыли — согласие клиента с макетом сброшено: печатные файлы закрыты
-   * сразу, а после правок клиент согласует книгу заново, даже если ничего не поменял.
+   * сразу, а после правок клиент согласует книгу заново, даже если ничего не поменял. По отменённому заказу книгу только
+   * открывают: закрытая без живого заказа, она не даёт клиенту оформить новый («уже оформлен заказ»).
    */
   async toggleBookEditing(orderId: string, actor: Actor) {
     return this.mutate(orderId, async (order, now) => {
+      if (order.status === "cancelled" && (await this.books.isOpenForEdits(order.bookId)))
+        throw new OrderingError("cancelledBookLock");
       const next = await this.books.toggleEditing(order.bookId);
       order.addNote(next === "draft" ? "Книга открыта для правок" : "Книга снова закрыта для правок", actor.label, now);
       if (next === "draft") order.revokeLayoutApproval(actor.label, now);

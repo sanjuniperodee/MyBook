@@ -44,6 +44,7 @@ const STATUS_BY_CODE = new Map<string, number>([
   ["fileQuota", 402],
   ["fileChunk", 409],
   ["bookLocked", 409],
+  ["cancelledBookLock", 409],
   ["bookHasOrders", 409],
   ["letterPrinted", 409],
   ["reviewLocked", 409],
