@@ -1,4 +1,4 @@
-import { deadlineFor, getOccasion } from "@/lib/occasions";
+import { deadlineFor, deadlineHintsOff, getOccasion } from "@/lib/occasions";
 import { bookKind, progressOf } from "@/lib/content/kinds";
 import { zonedParts } from "@/shared/domain/time";
 
@@ -72,7 +72,7 @@ export function draftEmails(c: DraftProgress, now: Date): DraftEmail[] {
 
   // Дедлайн к празднику — самое важное.
   const occasion = getOccasion(c.occasion);
-  if (c.occasionDate && occasion && !c.hasOrder) {
+  if (c.occasionDate && occasion && !c.hasOrder && !deadlineHintsOff(c.occasionDate, now)) {
     const dl = deadlineFor(c.occasionDate, now);
     if ((dl.state === "soon" || dl.state === "urgent" || dl.state === "premium") && dl.daysToOrder <= 5) {
       const premiumOnly = dl.state === "premium";

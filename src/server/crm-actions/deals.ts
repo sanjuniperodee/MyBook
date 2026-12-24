@@ -6,7 +6,7 @@ import { STAGE_HINT_MAX, STAGE_TASK_DAYS_MAX, STAGE_TASK_TITLE_MAX } from "@/sha
 import { container } from "@/server/container";
 import { readGifts } from "@/shared/domain/agreementGifts";
 import { giftsForPlan } from "@/config/site";
-import { MAX_COPIES } from "@/shared/domain/pricing";
+import { inCrmOrder, MAX_COPIES } from "@/shared/domain/pricing";
 import { agreementLabels } from "@/i18n/crm-agreement";
 import { getSetting, listFields, readFieldValues, saveSettings } from "@/modules/workspace";
 import { entryGroups } from "@/modules/sales/domain/meta";
@@ -840,7 +840,7 @@ export async function dealBooksAction(dealId: string) {
       return { id: e.id, plan: e.plan, planName: entitlementPlanName(e.plan), source: e.source === "invoice" && !e.invoiceId ? ("payment" as const) : e.source, note: e.note, createdAt: e.createdAt.toISOString(), usedAt: e.usedAt?.toISOString() ?? null, revokedAt: e.revokedAt?.toISOString() ?? null, limits, book: books[i] };
     }),
     drafts: titles,
-    plans: getPlans().map((p) => ({ id: p.id, name: entitlementPlanName(p.id), legacy: !!p.legacy, hidden: !!p.hidden })),
+    plans: inCrmOrder(getPlans()).map((p) => ({ id: p.id, name: entitlementPlanName(p.id), legacy: !!p.legacy, hidden: !!p.hidden })),
     /** Темы, на которые сотрудник может перевести книгу (своя книга — если она в тарифе книги). */
     themes: getThemes("ru").map((t) => ({ id: t.id, name: t.name, kind: t.kind, recipient: t.recipient })),
   };

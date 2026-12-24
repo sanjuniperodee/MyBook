@@ -147,3 +147,12 @@ export function quoteCheckout(input: { plan: PlanId; quantity: number; delivery:
 export function normalizePromoCode(code: string) {
   return code.trim().toUpperCase().replace(/\s+/g, "");
 }
+
+/** В CRM «Базовый» стоит перед «Стандартом» — по названиям; сайт и оформление идут по `position` (по цене). */
+export function inCrmOrder<T extends { id: string }>(plans: readonly T[]): T[] {
+  const out = [...plans];
+  const basic = out.findIndex((p) => p.id === "basic");
+  const standard = out.findIndex((p) => p.id === "standard");
+  if (standard >= 0 && basic > standard) [out[standard], out[basic]] = [out[basic], out[standard]];
+  return out;
+}

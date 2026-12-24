@@ -33952,6 +33952,7 @@
                   "pickup",
                   "courier",
                   "post",
+                  "postomat",
                   "abroad"
                 ]
               },
@@ -34045,6 +34046,7 @@
                   "pickup",
                   "courier",
                   "post",
+                  "postomat",
                   "abroad"
                 ]
               },

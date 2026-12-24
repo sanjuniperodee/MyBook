@@ -3,7 +3,7 @@ import type { WebBookHubResponse, WebBookRow, WebSpreadSample } from "@mybook/co
 import { isLocale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
 import { nowMs } from "@/lib/dates";
-import { deadlineFor, getOccasion, parseDay } from "@/lib/occasions";
+import { deadlineFor, deadlineHintsOff, getOccasion, parseDay } from "@/lib/occasions";
 import type { PhotoPlace } from "@/lib/book/photo-place";
 import type { bookSpreadSample } from "@/lib/book/spread-sample";
 import type { books } from "@/shared/infrastructure/db/schema";
@@ -110,7 +110,7 @@ export function fromWebBookRow(dto: WebBookRowDto): BookSchemaRow {
 /** Срок к празднику для обзора книги — те же строки, что DeadlineBanner. */
 export function buildHubDeadline(occasion: string | null, occasionDate: string | null, answered: number, m: Messages, now: Date = new Date(nowMs())): WebBookHubDeadlineDto {
   const o = getOccasion(occasion);
-  if (!o || !occasionDate) return null;
+  if (!o || !occasionDate || deadlineHintsOff(occasionDate, now)) return null;
   const c = m.common;
   const dl = deadlineFor(occasionDate, now);
   if (dl.state === "past") return null;

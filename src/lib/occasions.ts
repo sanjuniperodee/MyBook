@@ -84,6 +84,15 @@ export function occasionsFor(theme: string | null | undefined, now: Date, select
 
 const DAY = 86_400_000;
 
+/**
+ * Перед Новым годом сроки зависят от города, а расчёт по общим цифрам пугал клиентов «не успеем». До 1 января (время
+ * Алматы) про новогодние даты «успеет / не успеет» не говорим; дальше всё возвращается само.
+ */
+const NEW_YEAR_PAUSE = { from: Date.parse("2026-12-24T00:00:00+05:00"), until: Date.parse("2027-01-01T00:00:00+05:00"), lastTarget: "2027-01-10" };
+
+export const deadlineHintsOff = (target: string, now: Date): boolean =>
+  now.getTime() >= NEW_YEAR_PAUSE.from && now.getTime() < NEW_YEAR_PAUSE.until && target <= NEW_YEAR_PAUSE.lastTarget;
+
 /** Дата в формате YYYY-MM-DD → полночь по местному времени. */
 export function parseDay(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number);

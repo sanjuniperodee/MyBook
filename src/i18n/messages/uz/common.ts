@@ -133,6 +133,7 @@ export const common: Messages["common"] = {
   delivery: {
     courier: { name: "Shahar bo‘ylab kuryer", description: "Almati va Astana, bosmadan keyin 1–2 kun — narxi alohida hisoblanadi" },
     post: { name: "Qozog‘iston bo‘ylab yetkazib berish", description: "CDEK / Qazpochta, 3–7 kun — narxi alohida hisoblanadi" },
+    postomat: { name: "Kaspi Postomat", description: "«Manzil» maydoniga qulay Kaspi postomatini yozing — narxi alohida hisoblanadi" },
     pickup: { name: "Olib ketish", description: "Almatidagi studiyamizdan" },
     abroad: { name: "Boshqa davlatga yetkazib berish", description: "Rossiya, Qirg‘iziston, O‘zbekiston va boshqa davlatlar — narxi va muddati alohida hisoblanadi" },
   },
@@ -218,6 +219,7 @@ export const common: Messages["common"] = {
     orderBy: (o, days, by) => `${days === 0 ? `${o.label} — bugun` : `${cap(o.until)} ${left(days)}`}. Yetkazib berishga ulgurish uchun kitobni ${until(by)} buyurtma qiling.`,
   },
   deadline: {
+    paused: "Yangi yil oldidan muddat shaharga bog‘liq — WhatsApp orqali yozing, aniq aytamiz.",
     addDate: "Kitob bayramgami? Sanani ko‘rsating — qachon buyurtma berish kerakligini aytamiz",
     headline: (label, day, days) => `${label} — ${date(day)}, ${inDays(days)}`,
     digital: "Bosma kitob bu sanaga ulgurmaydi. Elektron nusxani to‘lovdan keyin darhol sovg‘a qilish, bosma kitobni esa keyinroq topshirish mumkin.",

@@ -378,7 +378,7 @@ export const OrderFiles = z
 
 // ─── Получатель и доставка заказа ────────────────────────────────────────────────────────────────────────────────
 
-const DELIVERY_METHODS = ["pickup", "courier", "post", "abroad"] as const;
+const DELIVERY_METHODS = ["pickup", "courier", "post", "postomat", "abroad"] as const;
 
 /** Контакты и доставка заказа для правки — как форма «Изменить контакты и доставку» карточки заказа. */
 export const OrderDetailsForm = z

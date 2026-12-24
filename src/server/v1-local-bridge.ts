@@ -15,7 +15,7 @@ import { registrationOpen, site } from "@/config/site";
 import { BLANK_READY_WORDS, bookKind } from "@/lib/content/kinds";
 import { getTheme } from "@/lib/content/themes";
 import { formatDate, nowMs } from "@/lib/dates";
-import { deadlineFor, getOccasion } from "@/lib/occasions";
+import { deadlineFor, deadlineHintsOff, getOccasion } from "@/lib/occasions";
 import { startBookInput, type createBookSchema } from "@/lib/book/create-book-schema";
 import { SessionReader, type CurrentUser } from "@/modules/identity";
 import { toWebSessionUser } from "@/modules/identity/ui/session";
@@ -345,7 +345,7 @@ async function mapLocalShelfBooks<T>(userId: string, locale: Locale, m: Messages
     const blank = bookKind(book.theme) === "blank";
     const ordered = book.status !== "draft";
     const occasion = getOccasion(book.occasion);
-    const dl = !ordered && occasion && book.occasionDate ? deadlineFor(book.occasionDate, now) : null;
+    const dl = !ordered && occasion && book.occasionDate && !deadlineHintsOff(book.occasionDate, now) ? deadlineFor(book.occasionDate, now) : null;
     const last = lastOrder.get(book.id);
     const section = nextSection.get(book.id) ?? null;
     const printed = last ? isPrintedPlan(last.plan) : false;

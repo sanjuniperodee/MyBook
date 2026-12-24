@@ -12,7 +12,7 @@ export const planLabel = (id: string): string =>
   getPlan(id)?.texts?.ru?.name || (id === "digital" ? "Электронная версия" : (ruPlans as Record<string, { name: string } | undefined>)[id]?.name) || id;
 export const addonLabels: Record<AddonId, string> = { express: "Экспресс-печать", giftwrap: "Подарочная упаковка" };
 /** Порядок ключей — порядок в списках выбора. */
-export const deliveryLabels: Record<DeliveryId, string> = { courier: "Курьер по городу", post: "Доставка по Казахстану", pickup: "Самовывоз", abroad: "В другую страну (стоимость считает менеджер)" };
+export const deliveryLabels: Record<DeliveryId, string> = { courier: "Курьер по городу", post: "Доставка по Казахстану", postomat: "Kaspi Постомат", pickup: "Самовывоз", abroad: "В другую страну (стоимость считает менеджер)" };
 
 export { deliveryAddress } from "@/shared/domain/orders";
 

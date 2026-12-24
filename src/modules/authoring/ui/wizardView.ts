@@ -10,7 +10,7 @@ import { DEDICATION_MAX } from "@/lib/book/create-book-schema";
 import { CHAPTER_TITLE_MAX, RECORDED_BY_MAX } from "@/lib/content/kinds";
 import { countQuestions, getTheme, getThemes } from "@/lib/content/themes";
 import { nowMs } from "@/lib/dates";
-import { deadlineFor, getOccasion, nextFixedDate, occasionsFor } from "@/lib/occasions";
+import { deadlineFor, deadlineHintsOff, getOccasion, nextFixedDate, occasionsFor } from "@/lib/occasions";
 import { coverArtUrl } from "@/lib/urls";
 
 /** Формат обложки темы в мастере — как на сайте (CoverFace рисует шаблон в формате по умолчанию). */
@@ -102,7 +102,7 @@ export function buildBookWizardView(locale: Locale, m: Messages, defaultAuthor: 
 
 export function buildWizardDeadlineView(occasion: string, date: string, m: Messages, now: Date = new Date(nowMs())): z.output<typeof WizardDeadline> {
   const o = getOccasion(occasion);
-  if (!o) return { text: null };
+  if (!o || deadlineHintsOff(date, now)) return { text: null };
   const dl = deadlineFor(date, now);
   const c = m.common.occasion;
   const text =

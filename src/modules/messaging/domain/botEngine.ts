@@ -18,6 +18,7 @@ import { bookLink, findRecipient, themeLabel, themeMenuText, type Recipient } fr
 import { mediaCaption } from "./wazzup";
 import { newSellerAiState, type SellerAiState } from "./botSellerState";
 import type { BotTurnTrace } from "./botTrace";
+import { deadlineHintsOff } from "@/lib/occasions";
 
 /** offered — бот сделал предложение, клиент замолчал; invoiced — бот сам выставил счёт. */
 export type BotOutcome = "finished" | "handoff" | "stopped_by_manager" | "abandoned" | "declined" | "skipped" | "disabled" | "offered" | "invoiced";
@@ -397,7 +398,7 @@ export type DeadlineKind = "ok" | "tight" | "express" | "late";
 /**
  * Успеем ли к дате: дописать книгу (writeDays) + печать + доставка. fillBy — последний день, чтобы дописать.
  * tight — обычным сроком успеваем, только если начать писать сегодня (сегодняшний день — тоже день на книгу): так
- * менеджер и продаёт «нужно начать сегодня, чтобы успеть». Печать обычная не успевает — экспресс; и экспресс — late. Прошедшая дата — null (бот про срок молчит).
+ * менеджер и продаёт «нужно начать сегодня, чтобы успеть». Печать обычная не успевает — экспресс; и экспресс — late. Прошедшая дата и новогодняя в дни паузы — null (бот про срок молчит).
  */
 export function deadlinePlan(
   eventIso: string,
@@ -409,7 +410,7 @@ export function deadlinePlan(
   if (!/^\d{4}-\d{2}-\d{2}$/.test(eventIso)) return null;
   const today = dayMs(zonedDay(now, tz));
   const event = dayMs(eventIso);
-  if (!Number.isFinite(event) || event < today) return null;
+  if (!Number.isFinite(event) || event < today || deadlineHintsOff(eventIso, now)) return null;
   const standard = standardFillBy(event, sell, production);
   // Экспресс — рабочие дни (пн–пт), по верхней границе «3–4»: это платное обещание, запас важнее.
   const express = workdaysBefore(event - sell.deliveryDays * DAY, Math.max(...(production.premium.match(/\d+/g) ?? ["0"]).map(Number)));

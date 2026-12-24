@@ -131,6 +131,7 @@ export const common: Messages["common"] = {
   delivery: {
     courier: { name: "City courier", description: "Almaty and Astana, 1–2 days after printing — the cost is calculated individually" },
     post: { name: "Delivery across Kazakhstan", description: "CDEK / Kazpost, 3–7 days — the cost is calculated individually" },
+    postomat: { name: "Kaspi Postomat", description: "Enter the Kaspi parcel locker you prefer in the address field — the price is calculated individually" },
     pickup: { name: "Pickup", description: "From our studio in Almaty" },
     abroad: { name: "Delivery to another country", description: "Russia, Kyrgyzstan, Uzbekistan and other countries — the cost and time are calculated individually" },
   },
@@ -224,6 +225,7 @@ export const common: Messages["common"] = {
     orderBy: (o: { label: string; until: string }, days: number, by: Date) => `${cap(o.until)} is ${inDays(days)}. To make it with delivery, order the book by ${date(by)}.`,
   },
   deadline: {
+    paused: "Before the New Year delivery time depends on your city — message us on WhatsApp and we will tell you exactly.",
     addDate: "A book for an occasion? Enter the date — we will tell you when to order",
     headline: (label: string, day: Date, days: number) => `${label} — ${date(day)}, ${inDays(days)}`,
     digital: "A printed book will no longer make it by this date. You can give the digital copy right after payment and hand over the printed one later.",

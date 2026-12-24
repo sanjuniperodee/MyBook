@@ -130,6 +130,7 @@ export const common: Messages["common"] = {
   delivery: {
     courier: { name: "Şehir içi kurye", description: "Almatı ve Astana’da baskıdan sonra 1–2 gün. Ücret adrese göre hesaplanır." },
     post: { name: "Kazakistan geneline teslimat", description: "CDEK / Kazpost ile 3–7 gün. Ücret adrese göre hesaplanır." },
+    postomat: { name: "Kaspi Postomat", description: "Adres alanına size uygun Kaspi teslimat dolabını yazın — ücret ayrıca hesaplanır" },
     pickup: { name: "Stüdyodan teslim", description: "Almatı’daki stüdyomuzdan" },
     abroad: { name: "Yurt dışına teslimat", description: "Rusya, Kırgızistan, Özbekistan ve diğer ülkeler. Ücret ve süre adrese göre hesaplanır." },
   },
@@ -223,6 +224,7 @@ export const common: Messages["common"] = {
     orderBy: (o: { label: string; until: string }, days: number, by: Date) => `${cap(o.until)} ${inDays(days)}. Teslimatın yetişmesi için kitabı en geç ${date(by)} tarihinde sipariş verin.`,
   },
   deadline: {
+    paused: "Yılbaşı öncesinde süre şehrinize bağlı — WhatsApp’tan yazın, net bilgi verelim.",
     addDate: "Özel bir gün için mi? Tarihi girin, ne zaman sipariş vermeniz gerektiğini gösterelim.",
     headline: (label: string, day: Date, days: number) => `${label}: ${date(day)} (${inDays(days)})`,
     digital: "Basılı kitap artık bu tarihe yetişmez. Dijital kopyayı ödeme sonrası hemen hediye edebilir, basılı kitabı daha sonra verebilirsiniz.",

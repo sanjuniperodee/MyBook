@@ -15,6 +15,7 @@ import { clientIp } from "../../core/http/client-ip";
 import { Input, RequestLocale, SessionToken } from "../../core/http/decorators";
 import { Endpoint } from "../../core/http/endpoint";
 import { CRM_CLIENTS_PORTS, type CrmClientsPorts, type CrmRequestMeta } from "./crm-core.tokens";
+import { inCrmOrder } from "@/shared/domain/pricing";
 
 class ClientUpdateRefusal extends Error {}
 
@@ -151,7 +152,7 @@ export class CrmClientsController {
     return {
       channels: manualChannels.map((id) => ({ id, label: channels[id] })),
       locales: [...CRM_LOCALES],
-      plans: getVisiblePlans().map((p) => ({ id: p.id, label: planLabel(p.id), price: p.price })),
+      plans: inCrmOrder(getVisiblePlans()).map((p) => ({ id: p.id, label: planLabel(p.id), price: p.price })),
       payForms,
       stages: open.map((s) => ({
         id: s.id,

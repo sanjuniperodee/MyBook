@@ -18,6 +18,7 @@ import { DiscountError, DiscountPolicy } from "@/shared/domain/discount";
 import { sourceFromChannel } from "@/modules/sales";
 import { channelLabel } from "@/modules/messaging";
 import { isManualChannel } from "@/shared/domain/channels";
+import { inCrmOrder } from "@/shared/domain/pricing";
 import { formatPhone, isPhoneLike, normalizePhone, phoneTail } from "@/shared/domain/phone";
 import { storeTimeZone } from "@/shared/domain/time";
 import { AGREEMENT_GIFTS, type AgreementGift } from "@/shared/domain/agreementGifts";
@@ -120,7 +121,7 @@ export async function invoiceFormInfoAction(raw: { dealId?: string; conversation
   // Имя диалога бывает номером телефона: менеджер со скрытыми номерами его не видит и здесь.
   const name = deal?.contactName || conv?.contactName || "";
   const giftwrapOf = (id: string) => availableAddons(id as Parameters<typeof availableAddons>[0]).some((a) => a.id === "giftwrap");
-  const plans = getVisiblePlans().map((p) => ({ id: p.id, label: planLabel(p.id), price: p.price, printed: p.printed, giftwrap: giftwrapOf(p.id) }));
+  const plans = inCrmOrder(getVisiblePlans()).map((p) => ({ id: p.id, label: planLabel(p.id), price: p.price, printed: p.printed, giftwrap: giftwrapOf(p.id) }));
   const agreedPlan = plan ? getPlan(plan) : undefined;
   if (agreedPlan && !plans.some((p) => p.id === agreedPlan.id)) plans.push({ id: agreedPlan.id, label: `${planLabel(agreedPlan.id)} (снят с продажи)`, price: agreedPlan.price, printed: agreedPlan.printed, giftwrap: giftwrapOf(agreedPlan.id) });
   const gifts = deal ? await c.sales.agreedGifts.get(deal.id) : [];

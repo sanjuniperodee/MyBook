@@ -42,6 +42,7 @@ import { staffLabel } from "@/shared/domain/staff";
 import { storeTimeZone } from "@/shared/domain/time";
 import { staffLayoutView } from "@/server/order-layout";
 import { refused, type OrdersApiHandlers } from "./types";
+import { inCrmOrder } from "@/shared/domain/pricing";
 
 /** Заказ, который сотрудник видит («только свои» — заказы своих клиентов); иначе 404. */
 async function visibleOrder(staff: Staff, orderId: string) {
@@ -144,7 +145,7 @@ export const crmMoneyApi: OrdersApiHandlers<CrmRoute> = {
       })),
       payForms,
       plan: order.plan,
-      plans: getPlans().map((p) => ({ id: p.id, label: planName(p.id) + (p.hidden ? " (скрыт)" : ""), price: p.price })),
+      plans: inCrmOrder(getPlans()).map((p) => ({ id: p.id, label: planName(p.id) + (p.hidden ? " (скрыт)" : ""), price: p.price })),
       // Договорённая цена первого экземпляра: скидка заказа без промокода — это и есть договорённость (как на сайте).
       agreed: order.discountAmount > 0 && !order.promoCode && plan ? order.itemsAmount - order.discountAmount - (order.itemsAmount - plan.price) : null,
       maxDiscountPercent: canTerms ? await discountLimit(staff) : null,
@@ -235,7 +236,7 @@ export const crmMoneyApi: OrdersApiHandlers<CrmRoute> = {
       contactName: order.contactName,
       contactPhone: contact.phone ?? "",
       contactEmail: contact.email ?? "",
-      deliveryMethod: (order.deliveryMethod as "pickup" | "courier" | "post" | "abroad" | null) ?? null,
+      deliveryMethod: (order.deliveryMethod as "pickup" | "courier" | "post" | "postomat" | "abroad" | null) ?? null,
       deliveryMethods: Object.entries(deliveryLabels).map(([id, label]) => ({ id, label })),
       country: order.deliveryCountry ?? null,
       city: order.city ?? null,

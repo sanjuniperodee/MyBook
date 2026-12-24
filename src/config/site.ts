@@ -52,7 +52,7 @@ export type PlanId = string;
 /** Тарифы, заведённые в коде (заводские). Остальные владелец создаёт в «Ценах и тарифах» (customPlans). */
 export type BuiltinPlanId = "standard" | "basic" | "premium" | "hardcover" | "digital";
 export const BUILTIN_PLAN_IDS: readonly BuiltinPlanId[] = ["digital", "hardcover", "standard", "basic", "premium"];
-export type DeliveryId = "pickup" | "courier" | "post" | "abroad";
+export type DeliveryId = "pickup" | "courier" | "post" | "postomat" | "abroad";
 export type AddonId = "express" | "giftwrap";
 
 export interface Plan {
@@ -236,6 +236,7 @@ const defaultPlans: readonly Plan[] = [
 const defaultDelivery: readonly DeliveryOption[] = [
   { id: "courier", price: 0, maxDays: 2, quoted: true },
   { id: "post", price: 0, maxDays: 7, quoted: true },
+  { id: "postomat", price: 0, maxDays: 7, quoted: true },
   { id: "pickup", price: 0, maxDays: 0 },
   { id: "abroad", price: 0, maxDays: 21, quoted: true },
 ];

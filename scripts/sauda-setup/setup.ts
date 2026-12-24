@@ -122,7 +122,7 @@ const tariffs: Tariff[] = getPlans().map((p) => ({
   price: p.price,
   hidden: !!p.hidden,
 }));
-const delivery: DeliveryOption[] = (["courier", "post", "pickup", "abroad"] as const).map((id) => ({ id, nameRu: ruCommon.delivery[id].name, nameKk: kkCommon.delivery[id].name }));
+const delivery: DeliveryOption[] = (["courier", "post", "postomat", "pickup", "abroad"] as const).map((id) => ({ id, nameRu: ruCommon.delivery[id].name, nameKk: kkCommon.delivery[id].name }));
 
 // ─── как должно быть ─────────────────────────────────────────────────────────
 

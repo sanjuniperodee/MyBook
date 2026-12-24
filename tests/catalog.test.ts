@@ -14,7 +14,7 @@ describe("цены из админки", () => {
     expect(getVisiblePlans().map((p) => p.id)).toEqual(["digital", "hardcover"]);
     expect(getAddons().map((a) => [a.id, a.price])).toEqual([["express", 5000], ["giftwrap", 5000]]);
     // Доставка не константа: курьер, по Казахстану и в другую страну — по расчёту, самовывоз бесплатный.
-    expect(getDeliveryOptions().map((d) => [d.id, d.price, !!d.quoted])).toEqual([["courier", 0, true], ["post", 0, true], ["pickup", 0, false], ["abroad", 0, true]]);
+    expect(getDeliveryOptions().map((d) => [d.id, d.price, !!d.quoted])).toEqual([["courier", 0, true], ["post", 0, true], ["postomat", 0, true], ["pickup", 0, false], ["abroad", 0, true]]);
   });
 
   it("цена доставки из админки делает её фиксированной; старая сохранённая цена без отметки — нет", () => {
@@ -76,7 +76,7 @@ describe("подписи каталога в CRM", () => {
   it("одна подпись на каждый тариф, доп и способ доставки; порядок доставки — как в списках выбора", () => {
     expect(getPlans().map((p) => planLabel(p.id))).toEqual(["Стандарт", "Базовый", "Премиум", "Электронная версия", "Твёрдая обложка"]);
     expect(addonLabels).toEqual({ express: "Экспресс-печать", giftwrap: "Подарочная упаковка" });
-    expect(Object.entries(deliveryLabels)).toEqual([["courier", "Курьер по городу"], ["post", "Доставка по Казахстану"], ["pickup", "Самовывоз"], ["abroad", "В другую страну (стоимость считает менеджер)"]]);
+    expect(Object.entries(deliveryLabels)).toEqual([["courier", "Курьер по городу"], ["post", "Доставка по Казахстану"], ["postomat", "Kaspi Постомат"], ["pickup", "Самовывоз"], ["abroad", "В другую страну (стоимость считает менеджер)"]]);
     expect(Object.keys(addonLabels).sort()).toEqual(getAddons().map((a) => a.id).sort());
     expect(Object.keys(deliveryLabels).sort()).toEqual(getDeliveryOptions().map((d) => d.id).sort());
   });

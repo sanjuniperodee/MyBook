@@ -24,6 +24,7 @@ import type { TraceDeadline, TraceNote } from "./botTrace";
 
 export { SELLER_MAX_FOLLOW_UPS, SELLER_STAGES, WARM_FIRST_FOLLOW_UP_MS, followUpDelayMs, isWarmLead, newSellerAiState, readSellerAi, type SellerAiState, type SellerRemind, type SellerStage } from "./botSellerState";
 import { SELLER_MAX_FOLLOW_UPS, SELLER_STAGES, isWarmLead, readSellerAi, type SellerAiState, type SellerRemind, type SellerStage } from "./botSellerState";
+import { deadlineHintsOff } from "@/lib/occasions";
 export const SELLER_ACTIONS = ["reply", "wait", "issue_invoice", "handoff", "close_lost"] as const;
 export type SellerAction = (typeof SELLER_ACTIONS)[number];
 export const SELLER_HANDOFFS = ["none", "human_request", "call_request", "price_request", "paid_claim", "payment_issue", "complaint", "custom_request", "file_received", "objection", "unsure"] as const;
@@ -998,7 +999,9 @@ export function sellerEventDate(state: Pick<BotState, "filled" | "ai">, env: Pic
 /** Последний день старта (lastStartDay) с доставкой по городу клиента: в Алматы — в день готовности. */
 export function lastStartFor(eventIso: string, env: Pick<BotEnv, "config" | "catalog">, city = ""): string | null {
   const sell = env.config.sell;
-  return lastStartDay(eventIso, { ...sell, deliveryDays: isAlmaty(city) ? 0 : sell.deliveryDays }, env.catalog.productionDays);
+  const day = lastStartDay(eventIso, { ...sell, deliveryDays: isAlmaty(city) ? 0 : sell.deliveryDays }, env.catalog.productionDays);
+  // Напоминание, которое пришлось бы на дни новогодней паузы, не планируется.
+  return day && !deadlineHintsOff(eventIso, new Date(`${day}T12:00:00+05:00`)) ? day : null;
 }
 
 /** Вердикт по сроку к дате — считает код, модель его только пересказывает. Город известен — доставка по нему. */

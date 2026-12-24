@@ -24,6 +24,7 @@ import { clientIp } from "../../core/http/client-ip";
 import { Input, RequestLocale, SessionToken } from "../../core/http/decorators";
 import { Endpoint } from "../../core/http/endpoint";
 import { CRM_DEALS_PORTS, type CrmDealsPorts, type CrmRequestMeta } from "./crm-core.tokens";
+import { inCrmOrder } from "@/shared/domain/pricing";
 
 /**
  * Контекст 4A — сделки CRM (10 маршрутов API v1): форма правки, сохранение, тариф/подарки договорённости и действия
@@ -85,7 +86,7 @@ export class CrmDealsController {
       fields: fieldsOut(defs, deal.customFields),
       canEdit: staff.context.can("deals.edit") && staff.context.canWork(deal.assigneeId),
       plan: plan ?? null,
-      plans: getPlans()
+      plans: inCrmOrder(getPlans())
         .filter((p) => !p.hidden || p.id === plan)
         .map((p) => ({ id: p.id, label: planLabel(p.id), price: p.price })),
       gifts: [...gifts],
