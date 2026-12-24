@@ -20,8 +20,9 @@ const SOFT_HYPHEN = "­";
 const cache = new Map<string, string[]>();
 
 /**
- * Слоги слова для переноса. Слова с казахскими буквами — по слоговым правилам; латиница — по языку книги (английские
- * шаблоны или узбекские слоги); остальные — по русским шаблонам.
+ * Слоги слова для переноса. Слова с казахскими буквами, а в казахской книге и вся кириллица («саудамыз» особых букв
+ * не содержит, а русские шаблоны рвут его «са-уда-мыз») — по слоговым правилам; латиница — по языку книги
+ * (английские шаблоны или узбекские слоги); остальные — по русским шаблонам.
  */
 export function hyphenateWord(word: string, lang: Locale | undefined): string[] {
   if (word.length < MIN_WORD) return [word];
@@ -30,7 +31,7 @@ export function hyphenateWord(word: string, lang: Locale | undefined): string[] 
   if (!parts) {
     if (lang === "tr" && /[a-zçğıöşü]/iu.test(word)) {
       parts = hyphenTr.hyphenateSync(word, { minWordLength: MIN_WORD }).split(SOFT_HYPHEN);
-    } else if (isKazakhWord(word)) {
+    } else if (isKazakhWord(word) || (lang === "kk" && /\p{Script=Cyrillic}/u.test(word))) {
       parts = hyphenateKk(word);
     } else if (isUzbekWord(word)) {
       parts = lang === "en"
