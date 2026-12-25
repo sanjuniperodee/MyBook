@@ -96,6 +96,7 @@ export const api: typeof ru = {
   invoiceNotFound: "Invoice not found",
   kaspiNotConnected: "Payment via Kaspi is unavailable right now — pay by transfer to the number instead",
   kaspiUnavailable: "Kaspi didn’t respond. Please try again in a minute or pay by transfer to the number",
+  kaspiNoClient: "Kaspi couldn’t find a customer with this number. Enter the number linked to your Kaspi or pay by QR code",
   invalidAmount: "Check the amount and the payment date",
   receiptInvalid: "This receipt won’t work: we need a screenshot, photo or PDF up to 12 MB",
   kaspiRate: "Too many invoices in a row. Please wait a couple of minutes.",

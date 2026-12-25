@@ -96,6 +96,7 @@ export const api: typeof ru = {
   invoiceNotFound: "Hisob topilmadi",
   kaspiNotConnected: "Kaspi orqali to‘lov hozir mavjud emas — raqamga o‘tkazma orqali to‘lang",
   kaspiUnavailable: "Kaspi javob bermadi. Bir daqiqadan keyin qaytadan urinib ko‘ring yoki raqamga o‘tkazma orqali to‘lang",
+  kaspiNoClient: "Kaspi bu raqam bo‘yicha mijozni topmadi. Kaspi bog‘langan raqamni kiriting yoki QR-kod orqali to‘lang",
   invalidAmount: "Summa va to‘lov sanasini tekshiring",
   receiptInvalid: "Chek mos kelmaydi: 12 MB gacha skrinshot, surat yoki PDF kerak",
   kaspiRate: "Ketma-ket juda ko‘p hisob yaratildi. Bir necha daqiqa kuting.",

@@ -1,3 +1,5 @@
+import { errorMessageFor } from "@/i18n/domain-errors";
+import { messagesFor } from "@/i18n/messages";
 import { describe, expect, it } from "vitest";
 import { createHmac } from "node:crypto";
 import { consoleLogger } from "@/shared/application";
@@ -418,6 +420,14 @@ describe("Kaspi: клиент kaspi-pos", () => {
     expect(calls[0].url).toBe("http://kaspi-pos:3000/api/invoice/create");
     expect(calls[0].init.headers).toMatchObject({ "X-Token-SN": "TSN", "X-Vtoken-Secret": "VSEC", "X-Profile-Id": "12345", "Content-Type": "application/json" });
     expect(JSON.parse(String(calls[0].init.body))).toEqual({ phoneNumber: "77010000000", amount: 100, comment: "MyBooks №1" });
+  });
+
+  it("счёт на номер без Kaspi — «клиент не найден», а не «Kaspi не ответил»: повтор через минуту не поможет (заказ №416)", async () => {
+    // Ответ Kaspi с прода 25.12.
+    const refused = { StatusCode: 990000029, Message: "Клиент не найден", ErrorDisplayType: "modal", Code: 32, CodeSubsystem: "QR" };
+    const err = await new KaspiPosClient(memConfig(), async () => json(refused)).createInvoice("77010000000", 24_900, "MyBooks №416").catch((e: unknown) => e);
+    expect(err).toMatchObject({ code: "kaspiNoClient" });
+    expect(errorMessageFor(messagesFor("ru"), err)).toBe("Kaspi не нашёл клиента с этим номером. Укажите номер, к которому привязан Kaspi, или оплатите по QR-коду");
   });
 
   it("ошибки: нет сессии, сессия не принята, сервис недоступен, отказ Kaspi", async () => {

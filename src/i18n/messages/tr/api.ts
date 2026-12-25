@@ -96,6 +96,7 @@ export const api: typeof ru = {
   invoiceNotFound: "Fatura bulunamadı",
   kaspiNotConnected: "Kaspi ile ödeme şu anda kullanılamıyor. Telefon numarasına para göndererek ödeme yapabilirsiniz.",
   kaspiUnavailable: "Kaspi yanıt vermedi. Bir dakika sonra tekrar deneyin veya telefon numarasına para gönderin.",
+  kaspiNoClient: "Kaspi bu numarayla bir müşteri bulamadı. Kaspi hesabınıza bağlı numarayı girin veya QR kodla ödeyin.",
   invalidAmount: "Tutarı ve ödeme tarihini kontrol edin",
   receiptInvalid: "Bu dekont kabul edilemiyor. En fazla 12 MB boyutunda bir ekran görüntüsü, fotoğraf veya PDF yükleyin.",
   kaspiRate: "Arka arkaya çok fazla fatura istediniz. Birkaç dakika bekleyin.",

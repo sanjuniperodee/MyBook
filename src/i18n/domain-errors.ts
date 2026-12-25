@@ -58,6 +58,7 @@ function orderingText(m: Messages, err: DomainError): string | null {
     // Только из «Интеграций» (там свой текст); клиенту не попадает.
     kaspiSessionShared: m.api.kaspiNotConnected,
     kaspiUnavailable: m.api.kaspiUnavailable,
+    kaspiNoClient: m.api.kaspiNoClient,
     invalidAmount: m.api.invalidAmount,
     receiptInvalid: m.api.receiptInvalid,
     // Правило денег по заказу для сотрудника (не оплачен — в печать только с постоплатой и т. п.): текст в самой ошибке.

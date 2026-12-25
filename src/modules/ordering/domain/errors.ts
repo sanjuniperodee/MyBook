@@ -30,6 +30,7 @@ export type OrderingErrorCode =
   | "kaspiNotConnected"
   | "kaspiSessionShared"
   | "kaspiUnavailable"
+  | "kaspiNoClient"
   | "invalidAmount"
   | "receiptInvalid"
   | "paymentRule"

@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { kaspiStatusCode, OrderingError, parseKaspiHistory, parseKaspiPayment, type KaspiMethod, type KaspiPaymentView } from "../../domain";
+import { KASPI_NO_CLIENT, kaspiStatusCode, OrderingError, parseKaspiHistory, parseKaspiPayment, type KaspiMethod, type KaspiPaymentView } from "../../domain";
 import type { KaspiAuthGateway, KaspiConfigStore, KaspiGateway, KaspiSession } from "../../application/ports";
 
 /** Таймауты к kaspi-pos: вход дольше (SMS), чтение — быстрее, чтобы страница оплаты не висела; история кассы — фоновая, отвечает долго. */
@@ -87,6 +87,7 @@ export class KaspiPosClient implements KaspiGateway, KaspiAuthGateway {
   private created(body: unknown): KaspiPaymentView {
     const code = kaspiStatusCode(body);
     const view = parseKaspiPayment(body);
+    if (code === KASPI_NO_CLIENT) throw new OrderingError("kaspiNoClient");
     if (code !== 0 || !view) throw new OrderingError("kaspiUnavailable", `kaspi-pos: StatusCode ${code}`);
     return view;
   }

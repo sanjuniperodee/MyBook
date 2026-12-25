@@ -42,6 +42,7 @@ export function invoiceText(invoice: DealInvoice, kaspi: { phone: string; org: s
 /** Тексты для менеджера, когда счёт Kaspi на номер не выставился (счёт по ссылке при этом действует). */
 const KASPI_PUSH_ERRORS: Partial<Record<string, string>> = {
   kaspiUnavailable: "Kaspi не ответил",
+  kaspiNoClient: "Kaspi не нашёл клиента с этим номером",
   kaspiNotConnected: "кассир Kaspi не подключён",
   phoneInvalid: "номер чата не подходит для Kaspi",
   notPayable: "счёт уже не ждёт оплаты",

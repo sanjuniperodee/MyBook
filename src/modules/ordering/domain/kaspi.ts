@@ -105,6 +105,9 @@ export function parseKaspiPayment(body: unknown, fallbackId?: string): KaspiPaym
   };
 }
 
+/** `StatusCode` отказа «Клиент не найден»: на этот номер Kaspi счёт не выставит, сколько ни повторяй. */
+export const KASPI_NO_CLIENT = 990000029;
+
 /** Ошибка создания платежа в kaspi-pos: `StatusCode` не 0. */
 export function kaspiStatusCode(body: unknown): number {
   const root = record(body);
