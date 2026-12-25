@@ -102,6 +102,7 @@ export type EditorBookRow = Pick<
   | "recipientGender"
   | "layoutRev"
   | "paginationRev"
+  | "keepLines"
   | "chapterStart"
   | "titlePage"
   | "coverPhotoId"
@@ -135,6 +136,7 @@ export function editorBook(book: EditorBookRow, coverPhotos: CoverPhotos): Edito
     recipientGender: book.recipientGender,
     layoutRev: book.layoutRev,
     paginationRev: book.paginationRev,
+    keepLines: book.keepLines,
     chapterStart: book.chapterStart,
     titlePage: book.titlePage,
     coverPhotoId: book.coverPhotoId,

@@ -36,6 +36,8 @@ export interface SampleEntry {
   paragraphs: string[];
   /** Перед какими абзацами автор оставил пустую строку (строфы стихов) — номера абзацев (данные идут с сервера). */
   breaks?: readonly number[];
+  /** Строки как набрал автор (ContentItem.keepLines). */
+  keepLines?: boolean;
   photos?: EntryPhoto[];
   media?: AnswerMedia[];
   /** «С новой страницы»: перед историей — переход на следующую полосу. */
@@ -367,7 +369,7 @@ export function EntryBody({
   id?: string;
   flow?: FlowDecisions;
 }) {
-  const blocks = answerBlocks(entry.paragraphs, { plain: kit.design.plainAnswers, breaks: new Set(entry.breaks) });
+  const blocks = answerBlocks(entry.paragraphs, { plain: kit.design.plainAnswers, breaks: new Set(entry.breaks), keepLines: entry.keepLines });
   const items = (entry.photos ?? []).map((p) => ({ p, style: normalizeStyle(p.inline) }));
   const rows = rowsByBlock(blocks, layoutInline(items, entry.paragraphs.length));
   const media = rowsByBlock(blocks, layoutMedia(entry.media ?? [], entry.paragraphs.length));

@@ -6,9 +6,10 @@ import type { BookBundle } from "./render";
 /**
  * Поля книги, которые не печатаются: служебные (кто, статус «открыта для правок», время правки) и приглашение близких.
  * Всё остальное в книге — в отпечатке: новое поле по умолчанию считается печатным (лишний раз согласовать — не страшно,
- * напечатать несогласованное — страшно).
+ * напечатать несогласованное — страшно). keepLines — исключение: у новых книг правило уже в содержимом
+ * (ContentItem.keepLines), а у прежних поле появилось позже согласования и не должно менять их отпечаток.
  */
-const NOT_PRINTED = new Set(["id", "userId", "status", "inviteToken", "inviteText", "occasion", "occasionDate", "createdAt", "updatedAt"]);
+const NOT_PRINTED = new Set(["id", "userId", "status", "inviteToken", "inviteText", "occasion", "occasionDate", "keepLines", "createdAt", "updatedAt"]);
 
 /** У фото не печатается только время записи (правка снимка — новый файл, storageKey). */
 const PHOTO_NOT_PRINTED = new Set(["createdAt", "updatedAt"]);

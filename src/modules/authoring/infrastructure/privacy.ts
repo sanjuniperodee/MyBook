@@ -12,7 +12,7 @@ const bookFilePrefixes = (bookId: string) => [`photos/${bookId}`, `answer-media/
  * вёрстки. Всё остальное (название, имена, посвящение, обложка, оборот, настройки) возвращается к значениям по
  * умолчанию — так новая колонка с личными данными стирается сама, без правки этого списка.
  */
-const KEEP = new Set<string>(["id", "userId", "theme", "status", "format", "layoutRev", "paginationRev", "createdAt", "updatedAt"]);
+const KEEP = new Set<string>(["id", "userId", "theme", "status", "format", "layoutRev", "paginationRev", "keepLines", "createdAt", "updatedAt"]);
 
 const resetBookColumns = () => {
   const set: Record<string, unknown> = {};

@@ -70,6 +70,7 @@ const book = (over: Partial<Book> = {}): Book => ({
   tocLines: {},
   layoutRev: 2,
   paginationRev: 1,
+  keepLines: false,
   inviteToken: null,
   inviteText: "",
   endText: null,

@@ -19,7 +19,7 @@ import { bookKind, CHAPTER_TITLE_MAX, RECORDED_BY_MAX, type BookKind, type Recip
 import { AuthoringError } from "./errors";
 import { AuthoringEvents, type BookRef } from "./events";
 import { CUSTOM_QUESTION } from "./Question";
-import { NEW_BOOK_LAYOUT_REV, NEW_BOOK_PAGINATION_REV } from "./layout-rev";
+import { NEW_BOOK_KEEP_LINES, NEW_BOOK_LAYOUT_REV, NEW_BOOK_PAGINATION_REV } from "./layout-rev";
 
 export type Gender = "m" | "f";
 
@@ -79,6 +79,8 @@ export interface BookProps {
    * пустая полоса), 1 — где выпадет. Новые книги — 2; автор переключает в «Страницах» → «Элементы» (setOpenersLeft).
    */
   paginationRev: number;
+  /** Строки ответов как набрал автор (lib/book/answer-blocks.ts): новые книги — true, начатые до выпуска — false. */
+  keepLines: boolean;
   inviteToken: string | null;
   /** Свой текст приглашения на странице письма близких; пусто — по умолчанию (с «её получит …» у подарка). */
   inviteText: string;
@@ -229,6 +231,7 @@ export class Book extends AggregateRoot<BookProps> {
       tocLines: {},
       layoutRev: NEW_BOOK_LAYOUT_REV,
       paginationRev: NEW_BOOK_PAGINATION_REV,
+      keepLines: NEW_BOOK_KEEP_LINES,
       inviteToken: null,
       inviteText: "",
       endText: null,

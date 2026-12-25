@@ -58,6 +58,7 @@ export function bookSpreadSample(
     heading: string | null;
     paragraphs: string[];
     breaks?: number[];
+    keepLines?: boolean;
     photos?: { id: string; url: string; width: number; height: number; caption: string; inline?: PhotoItem["inline"] }[];
     media?: NonNullable<ContentItem["media"]>;
     pageBreak?: boolean;
@@ -76,6 +77,7 @@ export function bookSpreadSample(
         heading: it.heading,
         paragraphs,
         ...(breaks.size ? { breaks: [...breaks] } : {}),
+        ...(it.keepLines ? { keepLines: true } : {}),
         ...(it.photos?.length ? { photos: it.photos.map((p) => ({ id: p.id, url: photoUrl(p.id, "view"), width: p.width, height: p.height, caption: p.caption, inline: p.inline })) } : {}),
         ...(it.media?.length ? { media: it.media } : {}),
         ...(it.pageBreak ? { pageBreak: true } : {}),

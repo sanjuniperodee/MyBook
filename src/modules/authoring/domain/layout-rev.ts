@@ -23,3 +23,9 @@ export const LAYOUT_REV2_APPLY: boolean = (NEW_BOOK_LAYOUT_REV as LayoutRev) ===
 
 /** Полосы глав новой книги (books.pagination_rev): начальная полоса главы всегда слева — как разворот в «Страницах». */
 export const NEW_BOOK_PAGINATION_REV = 2;
+
+/**
+ * Строки ответов новой книги (books.keep_lines): как набрал автор — Enter всегда начинает новую строку. Книги, начатые
+ * раньше, живут по прежнему правилу (строка со строчной буквы — продолжение): их вёрстка не меняется.
+ */
+export const NEW_BOOK_KEEP_LINES = true;

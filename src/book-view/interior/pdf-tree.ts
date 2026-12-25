@@ -447,7 +447,7 @@ export function paginateSample(kit: PageKit, sample: { entries: readonly SampleE
   const rowHeights = new Map<string, number>();
   const entries: TreeEntry[] = sample.entries.map((e, i) => {
     const id = sampleEntryId(i);
-    const blocks = answerBlocks(e.paragraphs, { plain: design.plainAnswers, breaks: new Set(e.breaks) });
+    const blocks = answerBlocks(e.paragraphs, { plain: design.plainAnswers, breaks: new Set(e.breaks), keepLines: e.keepLines });
     const items = (e.photos ?? []).map((p) => ({ p, style: normalizeStyle(p.inline) }));
     const rows = rowsByBlock(blocks, layoutInline(items, e.paragraphs.length));
     for (const [key, list] of rows)
@@ -460,10 +460,10 @@ export function paginateSample(kit: PageKit, sample: { entries: readonly SampleE
 }
 
 /** Ответ главы превью для дерева — так же, как его раскладывает превью редактора (ChapterPages: info). */
-export function previewTreeEntry(e: { id: string; heading: string | null; pageBreak?: boolean; answer: string; photos: readonly { width: number; height: number; caption?: string; inline?: InlinePhotoStyle | null }[]; media: readonly AnswerMedia[] }, plain: boolean | undefined): TreeEntry {
+export function previewTreeEntry(e: { id: string; heading: string | null; pageBreak?: boolean; keepLines?: boolean; answer: string; photos: readonly { width: number; height: number; caption?: string; inline?: InlinePhotoStyle | null }[]; media: readonly AnswerMedia[] }, plain: boolean | undefined): TreeEntry {
   const { paragraphs, breaks } = splitParagraphsDetailed(e.answer);
   const all = e.photos.map((p) => ({ p, style: normalizeStyle(p.inline) }));
-  const blocks = answerBlocks(paragraphs, { plain, breaks });
+  const blocks = answerBlocks(paragraphs, { plain, breaks, keepLines: e.keepLines });
   return {
     id: e.id,
     heading: e.heading,

@@ -153,9 +153,9 @@ interface EntryPart {
 }
 
 /** Ответ по порядку вёрстки: начало (заголовок), блоки текста, ряды фото и карточки QR-кодов между ними. first — первый ответ главы. */
-function entryParts(heading: string | null, answer: string, photos: RowPhoto[], media: readonly Partial<AnswerMedia>[], first: boolean, m: TextMetrics): EntryPart[] {
+function entryParts(heading: string | null, answer: string, photos: RowPhoto[], media: readonly Partial<AnswerMedia>[], first: boolean, m: TextMetrics, keepLines?: boolean): EntryPart[] {
   const { paragraphs, breaks } = splitParagraphsDetailed(answer);
-  const blocks = answerBlocks(paragraphs, { plain: m.design.plainAnswers, breaks });
+  const blocks = answerBlocks(paragraphs, { plain: m.design.plainAnswers, breaks, keepLines });
   const rows = rowsByBlock(blocks, layoutInline(photos.map((p) => ({ p, style: normalizeStyle(p.inline) })), paragraphs.length));
   const cards = rowsByBlock(blocks, layoutMedia(normalizeMedia(media), paragraphs.length));
   const parts: EntryPart[] = [{ h: headingHeight(heading, first, m) }];
@@ -181,8 +181,8 @@ function entryParts(heading: string | null, answer: string, photos: RowPhoto[], 
 }
 
 /** Высота ответа в вёрстке главы, pt: начало, блоки текста, ряды фото и карточки QR-кодов. first — первый ответ главы. */
-function entryHeight(heading: string | null, answer: string, photos: RowPhoto[], media: readonly Partial<AnswerMedia>[], first: boolean, m: TextMetrics): number {
-  return entryParts(heading, answer, photos, media, first, m).reduce((sum, p) => sum + p.h, 0);
+function entryHeight(heading: string | null, answer: string, photos: RowPhoto[], media: readonly Partial<AnswerMedia>[], first: boolean, m: TextMetrics, keepLines?: boolean): number {
+  return entryParts(heading, answer, photos, media, first, m, keepLines).reduce((sum, p) => sum + p.h, 0);
 }
 
 /**
@@ -200,7 +200,7 @@ function runHeight(items: readonly ContentItem[], m: TextMetrics, lead = 0) {
     const breaks = i > 0 && !!it.pageBreak;
     if (breaks) nextPage();
     const at = used;
-    for (const part of entryParts(it.heading, it.answer, it.photos ?? [], it.media ?? [], i === 0 || breaks || !!it.continued, m)) {
+    for (const part of entryParts(it.heading, it.answer, it.photos ?? [], it.media ?? [], i === 0 || breaks || !!it.continued, m, it.keepLines)) {
       const top = used - Math.floor(used / page + 1e-6) * page;
       if (top > 0.5 && (part.brk || (part.keep && top + part.h > page))) nextPage();
       used += part.h;
@@ -340,8 +340,8 @@ export function estimateContentPages(content: BookContent): number {
 }
 
 /** Оценка для одного ответа: сколько страниц он займёт посреди главы (для индикатора в редакторе). */
-export function estimateAnswerPages(heading: string | null, answer: string, photos: RowPhoto[], m: TextMetrics, media: readonly Partial<AnswerMedia>[] = []) {
-  return entryHeight(heading, answer, photos, media, false, m) / m.height;
+export function estimateAnswerPages(heading: string | null, answer: string, photos: RowPhoto[], m: TextMetrics, media: readonly Partial<AnswerMedia>[] = [], keepLines?: boolean) {
+  return entryHeight(heading, answer, photos, media, false, m, keepLines) / m.height;
 }
 
 /** Передние полосы книги для номеров полос превью: до оглавления, само оглавление (строки) и его полос по оценке. Оглавление в конце книги передних полос не занимает — его здесь нет. */

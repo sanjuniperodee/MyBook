@@ -1,0 +1,1 @@
+ALTER TABLE "books" ADD COLUMN "keep_lines" boolean DEFAULT false NOT NULL;

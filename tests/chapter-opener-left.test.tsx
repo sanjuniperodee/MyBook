@@ -83,6 +83,7 @@ const book: Book = {
   tocLines: {},
   layoutRev: 2,
   paginationRev: 2,
+  keepLines: false,
   inviteToken: null,
   inviteText: "",
   endText: null,

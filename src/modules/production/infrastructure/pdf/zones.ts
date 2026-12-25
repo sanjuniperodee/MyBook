@@ -40,7 +40,7 @@ export function readZones(layout: unknown, content: BookContent, questions: Read
     if (!list) {
       const it = items.get(item);
       const { paragraphs, breaks } = splitParagraphsDetailed(it?.answer ?? "");
-      list = answerBlocks(paragraphs, { plain: content.interior.plainAnswers, breaks }).map((b) => b.from);
+      list = answerBlocks(paragraphs, { plain: content.interior.plainAnswers, breaks, keepLines: it?.keepLines }).map((b) => b.from);
       blockFrom.set(item, list);
     }
     return list[index];

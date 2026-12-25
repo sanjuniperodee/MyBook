@@ -143,10 +143,13 @@ function joinBroken(lines: string[]) {
 }
 
 /**
+ * keepLines — строки как набрал автор (books.keep_lines, новые книги): Enter всегда начинает новую строку, с какой бы
+ * буквы она ни начиналась. Без него строка со строчной буквы после строки без точки — продолжение предыдущей.
+ *
  * plain — «все ответы одним стилем» (дизайн книги): только абзацы, списки и выделенные строки, без выделенного
  * короткого ответа, лида и стихов — чтобы короткие ответы не выглядели иначе, чем длинные.
  */
-export function answerBlocks(paragraphs: string[], { plain = false, breaks }: { plain?: boolean; /** Перед какими абзацами автор оставил пустую строку (splitParagraphsDetailed). */ breaks?: ReadonlySet<number> } = {}): AnswerBlock[] {
+export function answerBlocks(paragraphs: string[], { plain = false, breaks, keepLines = false }: { plain?: boolean; keepLines?: boolean; /** Перед какими абзацами автор оставил пустую строку (splitParagraphsDetailed). */ breaks?: ReadonlySet<number> } = {}): AnswerBlock[] {
   // Пометки автора — до чистки: «>> строка <<» — по центру, «^^Слова^^ …» — капитель в начале абзаца.
   const centered = paragraphs.map((p) => centerLine(p));
   const leads = paragraphs.map((p, k) => (centered[k] === null ? leadMark(p) : null));
@@ -160,7 +163,7 @@ export function answerBlocks(paragraphs: string[], { plain = false, breaks }: { 
   const listy = lines.some((l, k) => BULLET.test(l) || isStrong(l) || isMarked(k));
   const text = lines.join(" ");
   if (!plain && total <= QUOTE_MAX_CHARS && sentences(text) <= QUOTE_MAX_SENTENCES && !listy && !isDialogue(lines[0])) {
-    const joined = joinBroken(lines);
+    const joined = keepLines ? lines : joinBroken(lines);
     if (joined.length <= 2) return [{ kind: "quote", lines: joined, from: 0, to: n - 1 }];
   }
 
@@ -216,7 +219,7 @@ export function answerBlocks(paragraphs: string[], { plain = false, breaks }: { 
     // Абзац: строки, перенесённые посреди фразы (Enter вместо пробела), склеиваются в один абзац.
     const from = i;
     const group = [line];
-    while (i + 1 < n && continues(lines[i], lines[i + 1]) && !isStrong(lines[i + 1]) && !BULLET.test(lines[i + 1]) && !NUMBERED.test(lines[i + 1]) && !isMarked(i + 1)) group.push(lines[++i]);
+    while (!keepLines && i + 1 < n && continues(lines[i], lines[i + 1]) && !isStrong(lines[i + 1]) && !BULLET.test(lines[i + 1]) && !NUMBERED.test(lines[i + 1]) && !isMarked(i + 1)) group.push(lines[++i]);
     i++;
     const lead = leads[from] ? Math.min(leads[from]!.lead, group[0].length) : 0;
     blocks.push({ kind: "para", text: group.join(" "), from, to: i - 1, ...(lead ? { lead } : {}) });

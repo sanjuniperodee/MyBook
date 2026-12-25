@@ -903,11 +903,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > web-book-pages (9 маршрутов): 200 (draft & ordered), ETag/304, 404 чужой книги 1`] = `
 {
-  "body": "{"book":{"id":"aaaa1111-1111-4111-8111-111111111111","userId":"11111111-1111-4111-8111-111111111111","theme":"love","status":"draft","title":"Наша история","subtitle":"Воспоминания","authorName":"Алия","authorGender":"f","recordedBy":"","recipientName":"Марат","recipientGender":"m","namesOnCover":"","hideRecipientOnCover":false,"coverLines":true,"coverTemplate":"linen","coverPhotoId":"cccc1111-1111-4111-8111-111111111111","coverPhotoExtra":[],"backText":"С любовью навсегда","backLayout":"quote","backPhotoId":null,"backPhotoExtra":[],"photoFrames":{},"dedication":"Моему мужу","interior":"classic","interiorStyle":{},"coverDesign":null,"coverBack":null,"format":"a5","photoPlacement":"chapters","showToc":true,"tocMode":"chapters","tocLines":{},"layoutRev":2,"paginationRev":2,"inviteToken":"inv-token-123","inviteText":"","endText":null,"chapterStart":"page","titlePage":true,"language":"ru","occasion":"anniversary","occasionDate":"2027-06-15","plan":null,"createdAt":"2026-11-01T10:00:00.000Z","updatedAt":"2026-11-25T10:00:00.000Z"}}",
+  "body": "{"book":{"id":"aaaa1111-1111-4111-8111-111111111111","userId":"11111111-1111-4111-8111-111111111111","theme":"love","status":"draft","title":"Наша история","subtitle":"Воспоминания","authorName":"Алия","authorGender":"f","recordedBy":"","recipientName":"Марат","recipientGender":"m","namesOnCover":"","hideRecipientOnCover":false,"coverLines":true,"coverTemplate":"linen","coverPhotoId":"cccc1111-1111-4111-8111-111111111111","coverPhotoExtra":[],"backText":"С любовью навсегда","backLayout":"quote","backPhotoId":null,"backPhotoExtra":[],"photoFrames":{},"dedication":"Моему мужу","interior":"classic","interiorStyle":{},"coverDesign":null,"coverBack":null,"format":"a5","photoPlacement":"chapters","showToc":true,"tocMode":"chapters","tocLines":{},"layoutRev":2,"paginationRev":2,"keepLines":false,"inviteToken":"inv-token-123","inviteText":"","endText":null,"chapterStart":"page","titlePage":true,"language":"ru","occasion":"anniversary","occasionDate":"2027-06-15","plan":null,"createdAt":"2026-11-01T10:00:00.000Z","updatedAt":"2026-11-25T10:00:00.000Z"}}",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""eOo-C610MhXDSoSe5H5GWxOVkLI"",
+    "etag": ""aLRw-najdCnK77RreKzN4Iqn5WY"",
   },
   "request": "GET /api/v1/web/books/aaaa1111-1111-4111-8111-111111111111",
   "status": 200,
@@ -919,7 +919,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""eOo-C610MhXDSoSe5H5GWxOVkLI"",
+    "etag": ""aLRw-najdCnK77RreKzN4Iqn5WY"",
   },
   "request": "GET /api/v1/web/books/aaaa1111-1111-4111-8111-111111111111",
   "status": 304,
@@ -978,11 +978,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Authoring, часть 1 — все 37 маршрутов) > web-book-pages (9 маршрутов): 200 (draft & ordered), ETag/304, 404 чужой книги 7`] = `
 {
-  "body": "{"epigraphs":{},"book":{"id":"aaaa1111-1111-4111-8111-111111111111","format":"a5","interior":"classic","interiorStyle":{},"dedication":"Моему мужу","showToc":true,"tocMode":"chapters","tocLines":{},"photoPlacement":"chapters","title":"Наша история","language":"ru","names":["Алия","Марат"],"theme":"love","kind":"gift","authorGender":"f","recipientGender":"m","layoutRev":2,"paginationRev":2,"chapterStart":"page","titlePage":true,"coverPhotoId":"cccc1111-1111-4111-8111-111111111111","coverPhotoExtra":[],"backPhotoId":null,"backPhotoExtra":[],"coverPhotos":{"front":[],"back":[]}},"proofreadAi":true,"writerAi":false,"initialQuestions":[{"id":"bbbb1111-1111-4111-8111-111111111111","chapter":"meeting","chapterTitle":"Разное","prompt":"Как вы познакомились?","hint":"Вспомните первый день","defaultTitle":"Первая встреча","displayText":null,"hideHeading":false,"answer":"Мы встретились в Алматы осенним вечером и сразу разговорились на три часа.","media":[],"isCustom":false},{"id":"bbbb2222-2222-4222-8222-222222222222","chapter":"meeting","chapterTitle":"Разное","prompt":"Что запомнилось больше всего?","hint":null,"defaultTitle":"Главный момент","displayText":null,"hideHeading":false,"answer":"","media":[],"isCustom":false}],"chapters":[{"key":"meeting","title":"Разное","epigraph":"","own":false}],"initialPhotos":[{"id":"cccc1111-1111-4111-8111-111111111111","width":1600,"height":1200,"caption":"Осень в горах","layout":"full","questionId":null,"inline":null,"crop":null,"chapter":"meeting","opener":true,"onCover":null},{"id":"cccc2222-2222-4222-8222-222222222222","width":1200,"height":1600,"caption":"Прогулка","layout":"bleed","questionId":"bbbb1111-1111-4111-8111-111111111111","inline":null,"crop":null,"chapter":null,"opener":false,"onCover":null}],"maxPhotos":120,"letters":[{"id":"dddd1111-1111-4111-8111-111111111111","authorName":"Дана","relation":"сестра","text":"Желаю вам счастья и долгих лет!"}],"editable":true}",
+  "body": "{"epigraphs":{},"book":{"id":"aaaa1111-1111-4111-8111-111111111111","format":"a5","interior":"classic","interiorStyle":{},"dedication":"Моему мужу","showToc":true,"tocMode":"chapters","tocLines":{},"photoPlacement":"chapters","title":"Наша история","language":"ru","names":["Алия","Марат"],"theme":"love","kind":"gift","authorGender":"f","recipientGender":"m","layoutRev":2,"paginationRev":2,"keepLines":false,"chapterStart":"page","titlePage":true,"coverPhotoId":"cccc1111-1111-4111-8111-111111111111","coverPhotoExtra":[],"backPhotoId":null,"backPhotoExtra":[],"coverPhotos":{"front":[],"back":[]}},"proofreadAi":true,"writerAi":false,"initialQuestions":[{"id":"bbbb1111-1111-4111-8111-111111111111","chapter":"meeting","chapterTitle":"Разное","prompt":"Как вы познакомились?","hint":"Вспомните первый день","defaultTitle":"Первая встреча","displayText":null,"hideHeading":false,"answer":"Мы встретились в Алматы осенним вечером и сразу разговорились на три часа.","media":[],"isCustom":false},{"id":"bbbb2222-2222-4222-8222-222222222222","chapter":"meeting","chapterTitle":"Разное","prompt":"Что запомнилось больше всего?","hint":null,"defaultTitle":"Главный момент","displayText":null,"hideHeading":false,"answer":"","media":[],"isCustom":false}],"chapters":[{"key":"meeting","title":"Разное","epigraph":"","own":false}],"initialPhotos":[{"id":"cccc1111-1111-4111-8111-111111111111","width":1600,"height":1200,"caption":"Осень в горах","layout":"full","questionId":null,"inline":null,"crop":null,"chapter":"meeting","opener":true,"onCover":null},{"id":"cccc2222-2222-4222-8222-222222222222","width":1200,"height":1600,"caption":"Прогулка","layout":"bleed","questionId":"bbbb1111-1111-4111-8111-111111111111","inline":null,"crop":null,"chapter":null,"opener":false,"onCover":null}],"maxPhotos":120,"letters":[{"id":"dddd1111-1111-4111-8111-111111111111","authorName":"Дана","relation":"сестра","text":"Желаю вам счастья и долгих лет!"}],"editable":true}",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""IQfF9WilV_RFvb0oPBRnB0GE3qc"",
+    "etag": ""H31TMa5tGeSlRic43kU5DvuhUoY"",
   },
   "request": "GET /api/v1/web/books/aaaa1111-1111-4111-8111-111111111111/pages/questions",
   "status": 200,
@@ -994,7 +994,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""IQfF9WilV_RFvb0oPBRnB0GE3qc"",
+    "etag": ""H31TMa5tGeSlRic43kU5DvuhUoY"",
   },
   "request": "GET /api/v1/web/books/aaaa1111-1111-4111-8111-111111111111/pages/questions",
   "status": 304,

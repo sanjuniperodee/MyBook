@@ -193,6 +193,7 @@ function bookRow(key: string, design: InteriorId, format: FormatId, language: Lo
     layoutRev: 1,
     // Прежние полосы глав: снимки вёрстки не меняются; начальную полосу слева проверяют pdf-critical и chapter-opener-left.
     paginationRev: 1,
+    keepLines: false,
     inviteToken: null,
     inviteText: "",
     endText: null,

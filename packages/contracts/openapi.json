@@ -45458,6 +45458,9 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "keepLines": {
+            "type": "boolean"
+          },
           "inviteToken": {
             "type": [
               "string",
@@ -46564,6 +46567,9 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "keepLines": {
+            "type": "boolean"
+          },
           "chapterStart": {
             "type": "string",
             "enum": [
@@ -47325,6 +47331,9 @@
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             }
+          },
+          "keepLines": {
+            "type": "boolean"
           },
           "photos": {
             "type": "array",

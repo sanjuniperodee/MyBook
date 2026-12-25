@@ -27,6 +27,8 @@ export interface ContentItem {
   pageBreak?: true;
   /** Перед этой частью — фото на всю страницу (под обрез) из той же истории: текст до него — в предыдущей части. */
   photoBefore?: PhotoItem;
+  /** Строки ответа — как набрал автор (books.keep_lines); нет — ключа нет: прежние книги собираются как раньше. */
+  keepLines?: true;
   /** Продолжение истории после фото на всю страницу: без заголовка и разделителя, в оглавление не идёт. */
   continued?: true;
 }
@@ -157,6 +159,8 @@ export type BookLike = Pick<
   Partial<Pick<Book, "tocMode" | "tocLines">> &
   /** Фраза последней страницы (end-page.ts): нет или null — «Продолжение следует…». */
   Partial<Pick<Book, "endText">> &
+  /** Строки ответов как набрал автор (answer-blocks.ts, keepLines); нет — прежнее правило. */
+  Partial<Pick<Book, "keepLines">> &
   /** Как начинается глава (chapter-head.ts); нет — своей начальной полосой. */
   Partial<Pick<Book, "chapterStart">> &
   /** Титульный лист (books.title_page); нет — есть. */
@@ -350,6 +354,7 @@ export function assembleBookContent(
         photos: qPhotos,
         ...(media.length ? { media } : {}),
         ...(q.pageBreak || everyNewPage ? { pageBreak: true as const } : {}),
+        ...(book.keepLines ? { keepLines: true as const } : {}),
       }),
     );
   }
@@ -449,7 +454,7 @@ export function assembleBookContent(
       number: chapters.length + 1,
       title: texts.letters.title,
       epigraph: texts.letters.epigraph,
-      items: letterItems.map((l) => ({ id: l.id, heading: printableText(l.relation.trim() ? `${l.authorName.trim()}, ${l.relation.trim()}` : l.authorName.trim()), answer: printableText(l.text.trim()) })),
+      items: letterItems.map((l) => ({ id: l.id, heading: printableText(l.relation.trim() ? `${l.authorName.trim()}, ${l.relation.trim()}` : l.authorName.trim()), answer: printableText(l.text.trim()), ...(book.keepLines ? { keepLines: true as const } : {}) })),
       photos: letterPhotos.filter((p) => p !== opener),
       ...(opener ? { openerPhoto: opener } : {}),
     });
@@ -568,6 +573,7 @@ function splitAtPagePhotos(item: ContentItem): ContentItem[] {
       photos: partPhotos,
       ...(partMedia.length ? { media: partMedia } : {}),
       ...(i === 0 && item.pageBreak ? { pageBreak: true as const } : {}),
+      ...(item.keepLines ? { keepLines: true as const } : {}),
       ...(i > 0 ? { photoBefore: { ...cuts[i - 1], layout: "bleed" as const }, continued: true as const } : {}),
     };
     parts.push(part);

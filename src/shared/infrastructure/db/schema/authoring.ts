@@ -120,6 +120,11 @@ export const books = pgTable(
      * слева, напротив первой полосы текста (перед ней при необходимости пустая полоса). Заказанные до выпуска книги — 1.
      */
     paginationRev: smallint("pagination_rev").notNull().default(2),
+    /**
+     * Строки ответов как набрал автор (src/lib/book/answer-blocks.ts, keepLines): Enter всегда начинает новую строку.
+     * У книг до выпуска — false: их вёрстка и число страниц не меняются. Ставит только создание книги (Book.start).
+     */
+    keepLines: boolean("keep_lines").notNull().default(false),
     /** Токен публичной ссылки для писем от близких; null — приём писем выключен. */
     inviteToken: text("invite_token"),
     /**

@@ -84,6 +84,7 @@ export function toWebBookRow(book: BookSchemaRow): WebBookRowDto {
       : {}) as WebBookRowDto["tocLines"],
     layoutRev: book.layoutRev,
     paginationRev: book.paginationRev,
+    keepLines: book.keepLines,
     inviteToken: book.inviteToken ?? null,
     inviteText: book.inviteText,
     endText: book.endText ?? null,
@@ -101,6 +102,7 @@ export function toWebBookRow(book: BookSchemaRow): WebBookRowDto {
 export function fromWebBookRow(dto: WebBookRowDto): BookSchemaRow {
   return {
     ...dto,
+    keepLines: dto.keepLines ?? false,
     plan: dto.plan ?? null,
     createdAt: new Date(dto.createdAt),
     updatedAt: new Date(dto.updatedAt),

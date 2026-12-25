@@ -139,6 +139,7 @@ describe("картинка обложки для осмотра (настоящ�
     tocLines: {},
     layoutRev: 1,
     paginationRev: 1,
+    keepLines: false,
     inviteToken: null,
     inviteText: "",
     endText: null,

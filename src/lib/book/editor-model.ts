@@ -112,6 +112,8 @@ export interface EditorBook {
   layoutRev?: Book["layoutRev"];
   /** Полосы глав (layout.ts, PAGINATION_REV_2): начальная полоса главы слева — пустые полосы в объёме и стороны полос в превью. */
   paginationRev?: Book["paginationRev"];
+  /** Строки ответов как набрал автор (books.keep_lines); нет — книга склеивает оборванные строки. */
+  keepLines?: Book["keepLines"];
   /** Как начинается глава (chapter-head.ts): своя полоса, название над текстом или чистый лист. */
   chapterStart?: Book["chapterStart"];
   /** Титульный лист (books.title_page): нет — печатается. Без него в объёме нет двух полос. */
@@ -142,6 +144,8 @@ export interface PreviewEntry {
   id: string;
   heading: string | null;
   answer: string;
+  /** Строки как набрал автор (ContentItem.keepLines). */
+  keepLines?: boolean;
   photos: PreviewPhoto[];
   media: AnswerMedia[];
   /** «С новой страницы» (автор или оформление «каждая история с новой страницы») — разрыв перед историей, как в PDF. */
@@ -300,7 +304,7 @@ export function previewFromContent(
   };
   // Текст — как его печатает сборка (layout.ts): заголовок и ответ без эмодзи и пробелов по краям, подписи QR так же;
   // абзацы те же, что у PDF, — от них считаются места фото и QR.
-  const entryOf = (q: EditorQuestion, shown: ReadonlySet<string>, printed?: { heading: string | null; pageBreak?: true }): PreviewEntry => {
+  const entryOf = (q: EditorQuestion, shown: ReadonlySet<string>, printed?: { heading: string | null; pageBreak?: true; keepLines?: true }): PreviewEntry => {
     const heading = printed ? printed.heading : editorHeading(q);
     return {
       id: q.id,
@@ -309,6 +313,7 @@ export function previewFromContent(
       photos: photos.filter((p) => p.questionId === q.id && shown.has(p.id)).map(toPhoto),
       media: normalizeMedia(q.media).map((m) => ({ ...m, title: printableText(m.title) })),
       ...(printed?.pageBreak ? { pageBreak: true } : {}),
+      ...(printed?.keepLines ? { keepLines: true } : {}),
     };
   };
 
@@ -322,7 +327,7 @@ export function previewFromContent(
     }
     const entries = parts.map(({ id, items }) => {
       const q = qById.get(id);
-      if (!q) return { id, heading: items[0].heading, answer: items.map((x) => x.answer).join("\n"), photos: [], media: [], ...(items[0].pageBreak ? { pageBreak: true } : {}) };
+      if (!q) return { id, heading: items[0].heading, answer: items.map((x) => x.answer).join("\n"), photos: [], media: [], ...(items[0].pageBreak ? { pageBreak: true } : {}), ...(items[0].keepLines ? { keepLines: true } : {}) };
       const shown = new Set(items.flatMap((x) => [...(x.photos ?? []), ...(x.photoBefore ? [x.photoBefore] : [])].map((p) => p.id)));
       return entryOf(q, shown, items[0]);
     });

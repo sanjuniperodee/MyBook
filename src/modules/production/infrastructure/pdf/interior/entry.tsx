@@ -81,7 +81,7 @@ interface Node {
 
 function entryParts({ kit, item, leadIn, start, fresh }: { kit: PdfKit; item: ContentItem; leadIn: boolean; /** Ответ открывает главу: буквица. */ start: boolean; fresh: boolean }): Node[][] {
   const { paragraphs, breaks } = splitParagraphsDetailed(item.answer);
-  const blocks = answerBlocks(paragraphs, { plain: kit.design.plainAnswers, breaks });
+  const blocks = answerBlocks(paragraphs, { plain: kit.design.plainAnswers, breaks, keepLines: item.keepLines });
   const photos = (item.photos ?? []).filter((p) => kit.options.images.has(p.id));
   const rows = rowsByBlock(
     blocks,

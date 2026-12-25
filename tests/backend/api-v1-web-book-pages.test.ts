@@ -95,6 +95,7 @@ function makeBook(over: Partial<BookRow> = {}): BookRow {
     tocLines: {},
     layoutRev: 2,
     paginationRev: 2,
+    keepLines: false,
     inviteToken: "inv-token-123",
     inviteText: "",
     endText: null,
