@@ -6,6 +6,7 @@ import type { OrderPlaced } from "@/modules/ordering/domain";
 import { deliveryAddress } from "@/modules/ordering/ui/labels";
 import { catalogVars } from "@/modules/messaging/domain/botFaq";
 import { businessContext } from "@/modules/assistant/domain/prompts";
+import { locales } from "@/i18n/config";
 import { messagesFor } from "@/i18n/messages";
 import { setup } from "./doubles/ordering";
 
@@ -47,9 +48,9 @@ describe("способ «в другую страну»", () => {
 });
 
 describe("курьер — только Алматы, пятый способ — международная доставка", () => {
-  it("ни в способах доставки, ни в вопросах на сайте нет курьера по Астане — на всех языках", async () => {
-    for (const locale of ["ru", "kk", "ky", "uz", "tr", "en"] as const) {
-      const [{ common }, { checkout }] = await Promise.all([import(`@/i18n/messages/${locale}/common`), import(`@/i18n/messages/${locale}/checkout`)]);
+  it("ни в способах доставки, ни в вопросах на сайте нет курьера по Астане — на всех языках", () => {
+    for (const locale of locales) {
+      const { common, checkout } = messagesFor(locale);
       expect(common.delivery.courier.description, locale).toMatch(/Алматы|Almat/);
       expect(common.delivery.courier.description, locale).not.toMatch(/Астан|Astan/);
       expect(checkout.courierCity, locale).toMatch(/^(Алматы|Almat[yiı])$/);
@@ -58,9 +59,8 @@ describe("курьер — только Алматы, пятый способ �
     }
     expect(businessContext()).toContain("только этот город");
   });
-  it("по-русски способ называется «Международная доставка»", async () => {
-    const { common } = await import("@/i18n/messages/ru/common");
-    expect(common.delivery.abroad.name).toBe("Международная доставка");
+  it("по-русски способ называется «Международная доставка»", () => {
+    expect(messagesFor("ru").common.delivery.abroad.name).toBe("Международная доставка");
   });
 });
 
