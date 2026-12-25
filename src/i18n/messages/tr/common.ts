@@ -128,11 +128,11 @@ export const common: Messages["common"] = {
   ],
   plans,
   delivery: {
-    courier: { name: "Şehir içi kurye", description: "Almatı ve Astana’da baskıdan sonra 1–2 gün. Ücret adrese göre hesaplanır." },
+    courier: { name: "Şehir içi kurye", description: "Yalnızca Almatı’da, baskıdan sonra 1–2 gün. Ücret adrese göre hesaplanır." },
     post: { name: "Kazakistan geneline teslimat", description: "CDEK / Kazpost ile 3–7 gün. Ücret adrese göre hesaplanır." },
     postomat: { name: "Kaspi Postomat", description: "Adres alanına size uygun Kaspi teslimat dolabını yazın — ücret ayrıca hesaplanır" },
     pickup: { name: "Stüdyodan teslim", description: "Almatı’daki stüdyomuzdan" },
-    abroad: { name: "Yurt dışına teslimat", description: "Rusya, Kırgızistan, Özbekistan ve diğer ülkeler. Ücret ve süre adrese göre hesaplanır." },
+    abroad: { name: "Uluslararası teslimat", description: "Rusya, Kırgızistan, Özbekistan ve diğer ülkeler. Ücret ve süre adrese göre hesaplanır." },
   },
   addons: {
     express: { name: "Ekspres baskı", description: "Kitabınızı öncelikli olarak 3–4 iş gününde basarız" },

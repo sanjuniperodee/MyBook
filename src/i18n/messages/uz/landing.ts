@@ -211,7 +211,7 @@ export const landing: typeof ru = {
       ],
       [
         "Yetkazib berish qancha turadi va qancha kutish kerak?",
-        `Tayyorlash ${days.standard} ish kunini oladi (ekspress bosmada ${days.premium} kun). Almati va Astana bo‘ylab hamda butun Qozog‘iston bo‘ylab kuryer orqali yetkazamiz, boshqa mamlakatlarga ham jo‘natamiz. Yetkazib berish narxi alohida hisoblanadi — shahar va usulga bog‘liq, menejer manzilingiz bo‘yicha aytadi. Elektron nusxani to‘lovdan so‘ng darhol yuklab olish mumkin.`,
+        `Tayyorlash ${days.standard} ish kunini oladi (ekspress bosmada ${days.premium} kun). Almati bo‘ylab kuryer orqali va butun Qozog‘iston bo‘ylab yetkazamiz, boshqa mamlakatlarga ham jo‘natamiz. Yetkazib berish narxi alohida hisoblanadi — shahar va usulga bog‘liq, menejer manzilingiz bo‘yicha aytadi. Elektron nusxani to‘lovdan so‘ng darhol yuklab olish mumkin.`,
       ],
       [
         "Matnlarimni kimdir ko‘radimi?",

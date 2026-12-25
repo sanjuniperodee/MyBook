@@ -129,11 +129,11 @@ export const common: Messages["common"] = {
   ],
   plans,
   delivery: {
-    courier: { name: "City courier", description: "Almaty and Astana, 1–2 days after printing — the cost is calculated individually" },
+    courier: { name: "City courier", description: "Almaty only, 1–2 days after printing — the cost is calculated individually" },
     post: { name: "Delivery across Kazakhstan", description: "CDEK / Kazpost, 3–7 days — the cost is calculated individually" },
     postomat: { name: "Kaspi Postomat", description: "Enter the Kaspi parcel locker you prefer in the address field — the price is calculated individually" },
     pickup: { name: "Pickup", description: "From our studio in Almaty" },
-    abroad: { name: "Delivery to another country", description: "Russia, Kyrgyzstan, Uzbekistan and other countries — the cost and time are calculated individually" },
+    abroad: { name: "International delivery", description: "Russia, Kyrgyzstan, Uzbekistan and other countries — the cost and time are calculated individually" },
   },
   addons: {
     express: { name: "Express printing", description: "We print your book out of turn — in 3–4 working days" },

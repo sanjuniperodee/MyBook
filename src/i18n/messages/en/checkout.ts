@@ -28,6 +28,8 @@ export const checkout: typeof ru = {
   country: "Country",
   countryPlaceholder: "For example, Russia",
   city: "City",
+  courierCity: "Almaty",
+  courierCityHint: "The courier works in Almaty only. For other cities choose “Delivery across Kazakhstan”.",
   address: "Address",
   addressPlaceholder: "Street, house, apartment",
   postalCode: "Postal code",

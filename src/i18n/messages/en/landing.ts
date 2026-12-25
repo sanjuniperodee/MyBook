@@ -211,7 +211,7 @@ export const landing: typeof ru = {
       ],
       [
         "How much is delivery and how long is the wait?",
-        `Production takes ${days.standard} business days (${days.premium} with express printing). We deliver by courier in Almaty and Astana and across Kazakhstan, and we also ship to other countries. The delivery cost is calculated individually — it depends on the city and the method, and a manager will quote it for your address. You can download the digital copy right after payment.`,
+        `Production takes ${days.standard} business days (${days.premium} with express printing). We deliver by courier in Almaty and across Kazakhstan, and we also ship to other countries. The delivery cost is calculated individually — it depends on the city and the method, and a manager will quote it for your address. You can download the digital copy right after payment.`,
       ],
       [
         "Will anyone see my texts?",

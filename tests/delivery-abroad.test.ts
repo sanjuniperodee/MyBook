@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { applyCatalog, getDeliveryOptions, isQuotedDelivery, sanitizeOverrides } from "@/config/site";
 import { calculatePrice, quoteCheckout } from "@/modules/ordering/domain/Pricing";
@@ -42,6 +43,24 @@ describe("способ «в другую страну»", () => {
       expect(m.mail.order.created.quoted("Россия")).toContain("Россия");
     }
     expect(messagesFor("ru").checkout.quoted.price).toBe("рассчитывается индивидуально");
+  });
+});
+
+describe("курьер — только Алматы, пятый способ — международная доставка", () => {
+  it("ни в способах доставки, ни в вопросах на сайте нет курьера по Астане — на всех языках", async () => {
+    for (const locale of ["ru", "kk", "ky", "uz", "tr", "en"] as const) {
+      const [{ common }, { checkout }] = await Promise.all([import(`@/i18n/messages/${locale}/common`), import(`@/i18n/messages/${locale}/checkout`)]);
+      expect(common.delivery.courier.description, locale).toMatch(/Алматы|Almat/);
+      expect(common.delivery.courier.description, locale).not.toMatch(/Астан|Astan/);
+      expect(checkout.courierCity, locale).toMatch(/^(Алматы|Almat[yiı])$/);
+      // Вопросы на главной: ответы там собираются функциями, поэтому смотрим сам словарь.
+      expect(readFileSync(`src/i18n/messages/${locale}/landing.ts`, "utf8"), locale).not.toMatch(/Астан|Astan/);
+    }
+    expect(businessContext()).toContain("только этот город");
+  });
+  it("по-русски способ называется «Международная доставка»", async () => {
+    const { common } = await import("@/i18n/messages/ru/common");
+    expect(common.delivery.abroad.name).toBe("Международная доставка");
   });
 });
 

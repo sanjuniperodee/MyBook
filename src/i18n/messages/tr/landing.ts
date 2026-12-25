@@ -210,7 +210,7 @@ export const landing: typeof ru = {
       ],
       [
         "Teslimat ücreti nedir, ne kadar sürer?",
-        `Üretim ${days.standard} iş günü, hızlı baskıda ${days.premium} iş günü sürer. Almatı ve Astana'da kurye ile, Kazakistan genelinde ise adresinize teslim ediyoruz. Yurt dışına da gönderim yapıyoruz. Teslimat ücreti şehre ve gönderim yöntemine göre hesaplanır; adresiniz için tutarı temsilciniz bildirir. Dijital kopyayı ödeme sonrası hemen indirebilirsiniz.`,
+        `Üretim ${days.standard} iş günü, hızlı baskıda ${days.premium} iş günü sürer. Almatı'da kurye ile, Kazakistan genelinde ise adresinize teslim ediyoruz. Yurt dışına da gönderim yapıyoruz. Teslimat ücreti şehre ve gönderim yöntemine göre hesaplanır; adresiniz için tutarı temsilciniz bildirir. Dijital kopyayı ödeme sonrası hemen indirebilirsiniz.`,
       ],
       [
         "Yazdıklarımı başkaları görebilir mi?",

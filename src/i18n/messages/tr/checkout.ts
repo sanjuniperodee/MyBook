@@ -27,6 +27,8 @@ export const checkout: typeof ru = {
   country: "Ülke",
   countryPlaceholder: "Örneğin Rusya",
   city: "Şehir",
+  courierCity: "Almatı",
+  courierCityHint: "Kurye yalnızca Almatı içindedir. Diğer şehirler için “Kazakistan geneline teslimat” seçeneğini seçin.",
   address: "Adres",
   addressPlaceholder: "Sokak, bina, daire",
   postalCode: "Posta kodu",

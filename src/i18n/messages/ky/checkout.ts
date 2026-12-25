@@ -25,6 +25,8 @@ export const checkout: typeof ru = {
   country: "Өлкө",
   countryPlaceholder: "Мисалы, Россия",
   city: "Шаар",
+  courierCity: "Алматы",
+  courierCityHint: "Курьер Алматы боюнча гана. Башка шаарларга — «Казакстан боюнча жеткирүү».",
   address: "Дарек",
   addressPlaceholder: "Көчө, үй, батир",
   postalCode: "Индекс",

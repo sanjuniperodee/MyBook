@@ -131,11 +131,11 @@ export const common: Messages["common"] = {
   ],
   plans,
   delivery: {
-    courier: { name: "Shahar bo‘ylab kuryer", description: "Almati va Astana, bosmadan keyin 1–2 kun — narxi alohida hisoblanadi" },
+    courier: { name: "Shahar bo‘ylab kuryer", description: "Faqat Almati, bosmadan keyin 1–2 kun — narxi alohida hisoblanadi" },
     post: { name: "Qozog‘iston bo‘ylab yetkazib berish", description: "CDEK / Qazpochta, 3–7 kun — narxi alohida hisoblanadi" },
     postomat: { name: "Kaspi Postomat", description: "«Manzil» maydoniga qulay Kaspi postomatini yozing — narxi alohida hisoblanadi" },
     pickup: { name: "Olib ketish", description: "Almatidagi studiyamizdan" },
-    abroad: { name: "Boshqa davlatga yetkazib berish", description: "Rossiya, Qirg‘iziston, O‘zbekiston va boshqa davlatlar — narxi va muddati alohida hisoblanadi" },
+    abroad: { name: "Xalqaro yetkazib berish", description: "Rossiya, Qirg‘iziston, O‘zbekiston va boshqa davlatlar — narxi va muddati alohida hisoblanadi" },
   },
   addons: {
     express: { name: "Ekspress bosma", description: "Navbatsiz bosamiz — 3–4 ish kunida" },

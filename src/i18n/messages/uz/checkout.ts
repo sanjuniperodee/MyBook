@@ -26,6 +26,8 @@ export const checkout: typeof ru = {
   country: "Davlat",
   countryPlaceholder: "Masalan, Rossiya",
   city: "Shahar",
+  courierCity: "Almati",
+  courierCityHint: "Kuryer faqat Almati bo‘ylab. Boshqa shaharlarga — «Qozog‘iston bo‘ylab yetkazib berish».",
   address: "Manzil",
   addressPlaceholder: "Ko‘cha, uy, xonadon",
   postalCode: "Pochta indeksi",

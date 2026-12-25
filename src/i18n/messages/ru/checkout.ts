@@ -27,6 +27,9 @@ export const checkout = {
   country: "Страна",
   countryPlaceholder: "Например, Россия",
   city: "Город",
+  /** Курьер — только по Алматы: город подставлен и не меняется. */
+  courierCity: "Алматы",
+  courierCityHint: "Курьер ездит только по Алматы. В другие города — «Доставка по Казахстану».",
   address: "Адрес",
   addressPlaceholder: "Улица, дом, квартира",
   postalCode: "Индекс",
