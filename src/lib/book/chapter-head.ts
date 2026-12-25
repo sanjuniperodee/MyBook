@@ -37,7 +37,7 @@ const lines = (chars: number, width: number, size: number, em: number) => (chars
 export function chapterHeadHeight(design: InteriorDesign, S: InteriorSizes, text: { title: string; epigraph?: string; number: number | null }, width: number): number {
   const H = chapterHeadSizes(S);
   const markKind = design.opener.number;
-  const mark = !text.number || markKind === "none" ? 0 : markKind === "label" ? S.kicker * 1.4 + S.kickerGap : H.numeral * OPENER.numeral.lineHeight * (1 + OPENER.numeral.after);
+  const mark = !text.number || markKind === "none" ? 0 : markKind === "label" ? S.kicker * 1.4 + S.kickerGap : H.numeral * OPENER.numeral.lineHeight * (1 + (design.opener.numeralAfter ?? OPENER.numeral.after));
   const face = design.display;
   const em = TITLE_EM + (face.upper ? 0.12 + (face.tracking ?? 0) : (face.tracking ?? 0));
   const title = lines(text.title.length, width * 0.9, H.title, em) * H.title * OPENER.title.lineHeight;

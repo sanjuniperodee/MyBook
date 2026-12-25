@@ -24,6 +24,7 @@ import { fontFile, type FontKey } from "@/lib/book/fonts";
 import { getFormat } from "@/lib/book/formats";
 import {
   getInteriorDesign,
+  isRetiredInterior,
   pickerInteriorDesigns,
   interiorDirection,
   interiorsForCover,
@@ -136,7 +137,7 @@ export function buildPagesView(input: {
 }): PagesViewOutput {
   const { book, viewer, locale, sample, edition } = input;
   const choices = pickerInteriorDesigns(edition);
-  const interiorDesigns = isEditionInterior(book.interior) && !choices.some((d) => d.id === book.interior)
+  const interiorDesigns = (isEditionInterior(book.interior) || isRetiredInterior(book.interior)) && !choices.some((d) => d.id === book.interior)
     ? [getInteriorDesign(book.interior), ...choices] : choices;
   const m = messagesFor(locale);
   const t = m.books.pages;

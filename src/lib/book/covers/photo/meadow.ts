@@ -1,4 +1,4 @@
-import { backTop, def, serifItalic, TOP } from "./kit";
+import { def, serifItalic, TOP } from "./kit";
 
 export const meadow = def({
   id: "meadow",
@@ -10,6 +10,7 @@ export const meadow = def({
     zoom: 1,
     base: "#A28D7C",
     back: "photo",
+    backView: { focus: { x: 0.84, y: 0.5 }, zoom: 1, flip: true, spine: "#6E4A38", tone: { kind: "top", color: "#FFF7EC", opacity: 0.35, size: 0.42 } },
     shade: { kind: "top", color: "#FFF7EC", opacity: 0.45, size: 0.4 },
   },
   textArea: { ...TOP, y: 0.07 },
@@ -17,5 +18,5 @@ export const meadow = def({
   title: serifItalic("#3B2A20"),
   soft: "#5E4636",
   ornament: { kind: "line", color: "#8B6B52" },
-  back: backTop,
+  back: { area: { x: 0.14, y: 0.06, w: 0.72, h: 0.24 }, brand: "#FFF3E2" },
 });

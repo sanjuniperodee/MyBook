@@ -24,6 +24,7 @@ import { lens } from "./collection/lens";
 import { luna } from "./collection/luna";
 import { luxe } from "./collection/luxe";
 import { magazine } from "./collection/magazine";
+import { masterInteriors } from "./collection/masters";
 import { memories } from "./collection/memories";
 import { mountains } from "./collection/mountains";
 import { novel } from "./collection/novel";
@@ -37,10 +38,11 @@ import { stars } from "./collection/stars";
 import { vintage } from "./collection/vintage";
 import { watercolor } from "./collection/watercolor";
 import { classic, minimal, modern } from "./legacy";
-import type { InteriorDesign, InteriorId, StyleDirection } from "./types";
+import type { InteriorDesign, InteriorId, MasterInteriorId, StyleDirection } from "./types";
 
 export const byId: Record<InteriorId, InteriorDesign> = {
   ...Object.fromEntries(approvedDesignEditions.map(({ interior }) => [interior.id, interior])) as Record<ApprovedInteriorId, InteriorDesign>,
+  ...(Object.fromEntries(masterInteriors.map((d) => [d.id, d])) as Record<MasterInteriorId, InteriorDesign>),
   classic,
   modern,
   minimal,
@@ -80,21 +82,30 @@ export const byId: Record<InteriorId, InteriorDesign> = {
 };
 
 /**
- * Порядок в выборе: сначала библиотека стилей дизайнера (двенадцать направлений), затем прежние дизайны —
+ * Порядок в выборе: сначала стили на музейных работах (в пару к таким же обложкам), за ними библиотека стилей дизайнера (двенадцать направлений), затем прежние дизайны —
  * спокойная классика и дальше чередуем настроения.
  */
 export const interiorDesigns: InteriorDesign[] = (
   [
+    "art-magnolia", "art-mist", "art-morris", "art-lilies", "art-fern", "art-poppy", "art-wave", "art-maple",
     "novel", "journal", "airy", "luxe", "amour", "scrapbook", "lens", "magazine", "artbook", "antique", "contemporary", "kids",
     "classic", "photobook", "gallery", "romance", "cinema", "stars", "memories", "arches", "herbarium", "oyu", "luna", "editorial",
     "watercolor", "shanyrak", "mountains", "deco", "album", "sea", "airmail", "vintage", "confetti", "modern", "minimal",
   ] as const
 ).map((id) => byId[id]);
 
+/**
+ * Стили, рисунок которых сделан кодом и заменён картиной: из выбора убраны, но книги с ними открываются и печатаются как
+ * раньше (пятна «Акварели», волны «Моря», хребты «Гор», веточка «Гербария»).
+ */
+const retiredInteriors = new Set<string>(["watercolor", "sea", "mountains", "herbarium"]);
+export const isRetiredInterior = (id: string) => retiredInteriors.has(id);
+
 /** Temporary rollout override for the synchronized web/mobile readers; default order stays byte-for-byte unchanged. */
 export function pickerInteriorDesigns(edition?: DesignEdition): InteriorDesign[] {
   const letter = canChooseOpenLetter(edition) && !customCover("openletter");
-  const base = letter ? interiorDesigns.flatMap((d) => d.id === "airmail" ? [d, byId[OPEN_LETTER_INTERIOR]] : [d]) : interiorDesigns;
+  const shown = interiorDesigns.filter((d) => !isRetiredInterior(d.id));
+  const base = letter ? shown.flatMap((d) => d.id === "airmail" ? [d, byId[OPEN_LETTER_INTERIOR]] : [d]) : shown;
   return edition === APPROVED_DESIGNS_V1 ? [...availableDesignEditions().map(({ interior }) => interior), ...base] : base;
 }
 
@@ -108,10 +119,33 @@ export function getInteriorDesign(id: string): InteriorDesign {
   return isInteriorId(id) ? byId[id] : byId[DEFAULT_INTERIOR];
 }
 
+/**
+ * Пары у обложек с фото клиента (covers/keepsake) — как у прежних обложек того же характера. Не в pairsWith самих
+ * дизайнов: он входит в отпечаток книги, и правка пересобрала бы превью всех начатых книг.
+ */
+const PAIRED_LIKE: Record<string, string[]> = {
+  phlinen: ["linen", "arch"],
+  phcase: ["leather", "retro"],
+  phlocket: ["velvet", "medallion"],
+  phnavy: ["midnight", "indigo"],
+  phwine: ["glow", "saddle"],
+  phsilk: ["heart", "roses"],
+  phmorris: ["passepartout", "retro"],
+  phmaple: ["autumn"],
+  phhalf: ["split", "terracotta"],
+  phfull: ["photo", "fade"],
+  phmono: ["mono", "duotone"],
+  phpair: ["diptych", "sage"],
+  phtrio: ["strips", "film"],
+  phfour: ["mosaic", "collage"],
+  phsix: ["grid", "film"],
+};
+
 /** Дизайны в пару к обложке — для подсказки «к вашей обложке». */
 export function interiorsForCover(coverId: string, edition?: DesignEdition): InteriorDesign[] {
   if (isEditionCover(coverId) && customCover(coverId)) return [];
-  return pickerInteriorDesigns(edition).filter((d) => d.pairsWith.includes(coverId));
+  const like = Object.hasOwn(PAIRED_LIKE, coverId) ? PAIRED_LIKE[coverId] : [];
+  return pickerInteriorDesigns(edition).filter((d) => [coverId, ...like].some((id) => d.pairsWith.includes(id)));
 }
 
 /**

@@ -20,7 +20,7 @@ export { pdfRenderQueue, reactPdfRenderer, storageFileStore } from "./infrastruc
 export { pdfPageRaster } from "./infrastructure/pageRaster";
 export { renderCoverBackPreview, renderCoverSpreadPreview, renderCoverPreview, renderPagesPreview, sampleBundle, type PreviewPicture } from "./infrastructure/coverPreview";
 export { PAGES_IMAGE_WIDTHS, PAGES_SPREADS, pagesSample, pagesVersion, renderPagesSpreadsOnce, type PagesImageWidth, type PagesSample, type PagesSpread } from "./infrastructure/pagesPreview";
-export { coverPhotoDataUrl, coverPhotoResized, isCoverPhotoKey } from "./infrastructure/coverPhotos";
+export { coverAssets, coverImageHref, coverPhotoDataUrl, coverPhotoResized, isCoverPhotoKey } from "./infrastructure/coverPhotos";
 
 /** PDF подарочного сертификата. Рендерер тяжёлый, поэтому загружается только при первом вызове. */
 export async function renderGiftPdf(d: import("./infrastructure/pdf/gift").GiftPdfData): Promise<Buffer> {

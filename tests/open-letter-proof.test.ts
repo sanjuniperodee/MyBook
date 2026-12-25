@@ -6,7 +6,7 @@ import { locales } from "@/i18n/config";
 import { getCoverTemplate, isKnownCover, pickerCovers, coverTemplates, renderCoverSvg } from "@/lib/book/covers";
 import { OPEN_LETTER_COVER, OPEN_LETTER_DESIGN, OPEN_LETTER_INTERIOR } from "@/lib/book/covers/openletter-rollout";
 import { openLetterFront, openLetterOpener as openerBytes, openLetterSpine } from "@/lib/book/covers/collection/openletter-assets";
-import { getInteriorDesign, interiorsForCover, interiorDesigns, pickerInteriorDesigns } from "@/lib/book/interiors";
+import { getInteriorDesign, interiorsForCover, interiorDesigns, isRetiredInterior, pickerInteriorDesigns } from "@/lib/book/interiors";
 import { openLetterOpener } from "@/lib/book/interior-art/openletter";
 import { coverFrontGeometry, coverSpreadGeometry, getFormat } from "@/lib/book/formats";
 import { getCoverArt } from "@/server/cover-art";
@@ -30,7 +30,7 @@ describe("open letter: bundled reader-first edition",()=>{
     expect(startBook().snapshot().coverTemplate).not.toBe(OPEN_LETTER_COVER);
     expect(startBook().snapshot().interior).not.toBe(OPEN_LETTER_INTERIOR);
     expect(pickerCovers().map(t=>t.id)).toEqual(coverTemplates.map(t=>t.id));
-    expect(pickerInteriorDesigns().map(t=>t.id)).toEqual(interiorDesigns.map(t=>t.id));
+    expect(pickerInteriorDesigns().map(t=>t.id)).toEqual(interiorDesigns.filter(t=>!isRetiredInterior(t.id)).map(t=>t.id));
     expect(pickerCovers().some(t=>t.id===OPEN_LETTER_COVER)).toBe(false);
     expect(pickerInteriorDesigns().some(t=>t.id===OPEN_LETTER_INTERIOR)).toBe(false);
     expect(pickerCovers(OPEN_LETTER_DESIGN).filter(t=>t.id===OPEN_LETTER_COVER)).toHaveLength(1);

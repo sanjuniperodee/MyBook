@@ -8,6 +8,8 @@
  * без своих фото заказ не оформить. Обложки на готовых снимках (фото — часть дизайна) — в covers/photo.
  * Оборот у них свой — спокойный фон в цвет лица: композицию с фото на задней крышке не повторяем.
  * Правила скорости растрирования — в covers/svg-kit.ts.
+ *
+ * Из выбора убраны: новые обложки с фото клиента — covers/keepsake. Книги с этими открываются и печатаются как раньше.
  */
 import { arch } from "./arch";
 import { circle } from "./circle";
@@ -62,10 +64,4 @@ export const clientPhotoTemplates: CoverTemplate[] = [
   diptych,
   stack,
   grid,
-];
-
-/** Порядок в выборе: чередуем окна, карточки, «во всю» и коллажи. */
-export const clientPhotoOrder = [
-  "fade", "arch", "polaroid", "gallery", "magazine", "heart", "stack", "mono", "medallion", "split", "stamp", "circle",
-  "collage", "glow", "torn", "passepartout", "retro", "diptych", "strips", "duotone", "mosaic", "minimal", "film", "grid", "indigo",
 ];

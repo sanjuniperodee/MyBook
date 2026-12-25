@@ -85,7 +85,7 @@ describe("edition readers (safe while catalog visibility is off)", () => {
       const openerHash = "53d20fdb2c2f5ba43e0ab8ebffde42aa25adbcf94d371c64703cff744f663e5a";
       expect(embedded(String(response?.raw))).toEqual([spineHash, frontHash]);
       const dimensions = coverSpreadGeometry(format, 30);
-      expect(embedded(renderCoverSvg(cover, dimensions, { uid: "approved" }))).toEqual([spineHash, frontHash, openerHash]);
+      expect(embedded(renderCoverSvg(cover, dimensions, { uid: "approved" }))).toEqual([spineHash, frontHash, spineHash, frontHash]); // оборот — отражённое лицо
       expect(embedded(renderCoverSvg(getCoverTemplate("herbarium"), dimensions, { uid: "previous" }))).toEqual([]);
 
       const content = contentFor(bundle);

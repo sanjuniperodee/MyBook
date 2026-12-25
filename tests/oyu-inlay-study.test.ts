@@ -10,7 +10,7 @@ import { openerArtShapes } from "../src/lib/book/interior-art/opener-art";
 import { openerFlow } from "../src/lib/book/page-geometry";
 describe("isolated Oyu / reciprocal cut edition", () => {
     it("leaves the registered legacy editions in place and does not offer the private proof", () => {
-        expect(getCoverTemplate("oyu")).toBe(originalCover);
+        expect(getCoverTemplate("oyu")).toEqual({ ...originalCover, hidden: true });
         expect(getInteriorDesign("oyu")).toBe(originalInterior);
         expect(originalInterior.opener.art).toBe("oyu");
         expect(originalInterior.frame).toBe("double");

@@ -3,7 +3,9 @@ import "server-only";
 import { Text, Image, Page, View } from "@react-pdf/renderer";
 import { BookText } from "../book-text";
 import { SUNRISE_WASH } from "@/lib/book/studies/sunrise-light-wash";
-import { mm } from "@/lib/book/formats";
+import { balancedShare } from "@/lib/book/balance";
+import { mm, MM_TO_PT } from "@/lib/book/formats";
+import { textArea } from "@/lib/book/page-geometry";
 import type { PhotoItem } from "@/lib/book/layout";
 import { chapterMark, PHOTO_COLORS, type InteriorPalette } from "@/lib/book/interiors";
 import { frameShapes, openerArtShapes, openerEmblemShapes } from "@/lib/book/interior-art";
@@ -18,7 +20,7 @@ import { CHAPTER_HEAD, chapterHeadSizes } from "@/lib/book/chapter-head";
 import { PdfPageLayer } from "@/modules/production/infrastructure/pdf/art";
 import { Folio } from "./folio";
 import { labelStyle, noHyphens, pageMark, textFace, zone, type PdfKit } from "./kit";
-import { Placed, Vignette } from "./parts";
+import { Placed, plateSource, Vignette } from "./parts";
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -69,7 +71,7 @@ function ChapterMark({ kit, colors, number, numeralSize = kit.sizes.numeral }: {
       </BookText>
     );
   if (mark?.kind === "numeral")
-    return <BookText language={kit.content.language} style={{ ...textFace(design.opener.numeral ?? design.display, numeralSize), lineHeight: OPENER.numeral.lineHeight, textAlign, color: colors.accent, marginBottom: numeralSize * OPENER.numeral.after }}>{mark.text}</BookText>;
+    return <BookText language={kit.content.language} style={{ ...textFace(design.opener.numeral ?? design.display, numeralSize), lineHeight: OPENER.numeral.lineHeight, textAlign, color: colors.accent, marginBottom: numeralSize * (design.opener.numeralAfter ?? OPENER.numeral.after) }}>{mark.text}</BookText>;
   return null;
 }
 
@@ -107,7 +109,7 @@ export function Opener({ kit, chapterKey, number, title, epigraph, photo }: { ki
       }} /> : null}
       {material ? <Image fixed src={material.src} style={{ position: "absolute", left: mm(kit.bleed + material.x), top: mm(kit.bleed + material.y), width: mm(material.w), height: mm(material.h) }} /> : null}
       <PdfPageLayer shapes={[...artShapes, ...frameShapes(design.frame, box, colors)]} box={box} />
-      {velvetPlate ? <Image fixed src={velvetPlate.url} style={{
+      {velvetPlate ? <Image fixed src={plateSource(velvetPlate)} style={{
         position:"absolute", top:mm(velvetPlate.box.y+box.bleed), left:mm(velvetPlate.box.x+box.bleed),
         width:mm(velvetPlate.box.w), height:mm(velvetPlate.box.h), objectFit:"cover",
       }} /> : null}
@@ -126,7 +128,7 @@ export function Opener({ kit, chapterKey, number, title, epigraph, photo }: { ki
         <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...textFace(design.display, fit.titleSize), lineHeight: OPENER.title.lineHeight, textAlign: align, color: colors.ink, maxWidth: OPENER.title.maxWidth }}>{title}</BookText>
         {design.opener.vignette === false ? <View style={{ height: S.vignetteGap }} /> : <Vignette kit={kit} rule={VIGNETTE_RULE.opener} colors={colors} align={align} />}
         {epigraph ? (
-          <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...italicBody, fontSize: S.epigraph, lineHeight: OPENER.epigraph.lineHeight, textAlign: align, color: colors.muted, maxWidth: OPENER.epigraph.maxWidth[align], ...(fit.epigraphLines ? { maxLines: fit.epigraphLines, textOverflow: "ellipsis" as const } : {}) }}>{epigraph}</BookText>
+          <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...italicBody, fontSize: S.epigraph, lineHeight: OPENER.epigraph.lineHeight, textAlign: align, color: colors.muted, maxWidth: `${balancedShare(design, epigraph, S.epigraph, textArea(format).w * MM_TO_PT, parseFloat(OPENER.epigraph.maxWidth[align]) / 100) * 100}%`, ...(fit.epigraphLines ? { maxLines: fit.epigraphLines, textOverflow: "ellipsis" as const } : {}) }}>{epigraph}</BookText>
         ) : null}
       </Placed>
     </Page>

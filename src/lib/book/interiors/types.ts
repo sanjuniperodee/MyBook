@@ -4,8 +4,12 @@ import type { FontKey, Typography } from "../fonts";
 import type { Drawing } from "../interior-art";
 import type { PhotoCaption, PhotoFrame } from "../photo-pages";
 
+/** Стили на музейных работах — в пару к обложкам src/lib/book/covers/masters. */
+export type MasterInteriorId = "art-mist" | "art-lilies" | "art-wave" | "art-poppy" | "art-maple" | "art-magnolia" | "art-fern" | "art-morris";
+
 export type InteriorId =
   | ApprovedInteriorId
+  | MasterInteriorId
   | "classic"
   | "modern"
   | "minimal"
@@ -145,6 +149,16 @@ export interface InteriorPalette {
   ornament: string;
 }
 
+/**
+ * Сцена на всю полосу файлом: снимки assets/cover-photos/<key>.jpg (A5) и <key>sq.jpg (квадрат), лист с вылетами. В отличие
+ * от отпечатка href, картинка не едет в коде сайта. top — где кончается место под текст, доля высоты страницы.
+ */
+export interface OpenerScene {
+  key: string;
+  top: number;
+  mode: "scene";
+}
+
 export interface InteriorDesign {
   /** Present only on an explicitly saved, matching interior revision. */
   editorialRevision?: "folios-v2";
@@ -168,6 +182,8 @@ export interface InteriorDesign {
     number: "label" | "digits" | "padded" | "roman" | "none";
     /** Начертание и кегль цифры (для number ≠ "label"). По умолчанию — как у названий. */
     numeral?: TextFace & { size: number };
+    /** Отбивка под цифрой, доля её кегля (по умолчанию OPENER.numeral.after): высокие цифры касались названия. */
+    numeralAfter?: number;
     /** Подпись «Глава 1» другим начертанием (например, рукописным). */
     kicker?: TextFace & { size: number };
     /** Кегль названия главы, pt. */
@@ -186,7 +202,7 @@ export interface InteriorDesign {
      */
     photo?: "bleed" | "polaroid" | "full" | "arch" | "circle" | "framed" | "sun-print";
     /** Встроенная иллюстрация внизу главы без снимка автора. Только локальный отпечаток и доля высоты страницы. */
-    plate?: { href: `data:image/jpeg;base64,${string}`; top: number; mode?: "scene" };
+    plate?: { href: `data:image/jpeg;base64,${string}`; top: number; mode?: "scene" } | OpenerScene;
     /** Виньетка под названием главы (по умолчанию есть). */
     vignette?: boolean;
   };
@@ -234,7 +250,7 @@ export interface InteriorDesign {
   /** Тон бумаги всех полос (по умолчанию белая). */
   paper?: string;
   /** Титул: композиция и кегль названия, pt (по умолчанию 30). */
-  titlePage?: { layout?: TitleLayout; size?: number; /** Имя автора на титульном листе; false — без имени (по умолчанию есть). */ author?: boolean; /** Свой текст вместо имени автора на титульном листе (до 80 знаков). */ line?: string; /** Цвет названия на титуле: accent — акцентный цвет книги (по умолчанию — цвет текста). */ color?: "accent" };
+  titlePage?: { layout?: TitleLayout; size?: number; /** Титул — на той же сцене, что начала глав (opener.plate): название там же, где название главы, цветами opener.fill. */ scene?: true; /** Имя автора на титульном листе; false — без имени (по умолчанию есть). */ author?: boolean; /** Свой текст вместо имени автора на титульном листе (до 80 знаков). */ line?: string; /** Цвет названия на титуле: accent — акцентный цвет книги (по умолчанию — цвет текста). */ color?: "accent" };
   /** Свой рисунок книги (нарисовал ИИ-дизайнер): на титуле и над названием главы; цвета — роли main и accent. */
   emblem?: Drawing;
   /** Своё оформление отдельных глав по ключу главы. */

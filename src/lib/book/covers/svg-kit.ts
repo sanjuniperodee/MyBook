@@ -41,6 +41,60 @@ export function bg(g: CoverGeometry, fill: string) {
 }
 
 
+/** Фактуры переплёта: размер снимка и его средняя яркость (0–1) — от неё отсчитывается тон ткани. */
+const MATERIALS = {
+  flax: { width: 3200, height: 4800, mean: 0.8 },
+  saddle: { width: 3072, height: 4608, mean: 0.23 },
+} as const;
+export type MaterialKey = keyof typeof MATERIALS;
+/** Фактура переплёта шаблона: снимок и цвет, в который он перекрашен. */
+export interface CoverMaterial {
+  key: MaterialKey;
+  color: string;
+}
+
+/** Перекраска снимка фактуры: каждый канал — k × яркость + offset (0–1). Одна формула у SVG-фильтра и у сервера. */
+export function materialTint({ key, color }: CoverMaterial) {
+  const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
+  const lum = rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11;
+  // На тёмном тоне складки мягче, иначе ткань выглядит пыльной.
+  const k = 0.35 + lum * 0.45;
+  const luma = [n(k * 0.3), n(k * 0.59), n(k * 0.11)] as const;
+  return { luma, offset: rgb.map((c) => Math.round((c - k * MATERIALS[key].mean) * 1000) / 1000) };
+}
+
+/**
+ * Настоящая ткань (flax) или кожа (saddle) вместо заливки: снимок фактуры, перекрашенный в цвет шаблона — нити и поры остаются,
+ * тон свой. Кадр считается от лицевой крышки, влево — зеркальные копии, поэтому превью лица и развёртка совпадают.
+ * back — только оборот, корешок и шарниры: на лице снимок клиента во всю крышку, как у переплёта с тканевым корешком.
+ */
+export function cloth(g: CoverGeometry, ctx: Pick<ArtContext, "uid" | "imageHref" | "assetHref">, material: CoverMaterial, opts: { side?: "back" | "all" } = {}) {
+  const { key, color } = material;
+  const base = bg(g, color);
+  if (opts.side === "back" && !g.back) return base;
+  const m = MATERIALS[key];
+  const id = `${ctx.uid}cl`;
+  const f = g.front;
+  // Загиб — 20 мм (print.cover.wrapMm): фактура закрывает лицо вместе с ним и в превью, и в развёртке.
+  const s = Math.max((f.w + 20) / m.width, (f.h + 40) / m.height);
+  const w = m.width * s;
+  const h = m.height * s;
+  const y = f.y + f.h / 2 - h / 2;
+  const right = opts.side === "back" ? f.x : g.width;
+  // Сервер отдаёт снимок уже перекрашенным (coverImageHref): фильтр на всю развёртку в 300 dpi librsvg считает секундами.
+  const tinted = !!ctx.imageHref;
+  const href = (ctx.imageHref ?? ctx.assetHref?.(key) ?? `/api/cover-photos/${key}?w=1600`).replace(/&/g, "&amp;");
+  const { luma, offset } = materialTint(material);
+  const filter = tinted ? "" : `<filter id="${id}f" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${offset.map((o) => `${luma.join(" ")} 0 ${o}`).join(" ")} 0 0 0 1 0"/></filter>`;
+  let out = `${base}<defs>${filter}<image id="${id}i" href="${href}" width="${n(w)}" height="${n(h)}" preserveAspectRatio="none"/><clipPath id="${id}c"><rect x="0" y="0" width="${n(right)}" height="${n(g.height)}"/></clipPath></defs><g clip-path="url(#${id}c)"><g${tinted ? "" : ` filter="url(#${id}f)"`}>`;
+  if (opts.side !== "back") out += `<use href="#${id}i" x="${n(f.x)}" y="${n(y)}"/>`;
+  for (let i = 0; f.x - i * w > 0; i++) {
+    const x = f.x - (i + 1) * w + 0.2;
+    out += i % 2 ? `<use href="#${id}i" x="${n(x)}" y="${n(y)}"/>` : `<use href="#${id}i" transform="translate(${n(x + w)} ${n(y)}) scale(-1 1)"/>`;
+  }
+  return `${out}</g></g>`;
+}
+
 export function label(r: Rect, fill: string, opts: { stroke?: string; shadowId?: string; rx?: number; inset?: number } = {}) {
   const rx = opts.rx ?? 0.6;
   let out = "";
@@ -56,6 +110,22 @@ export function label(r: Rect, fill: string, opts: { stroke?: string; shadowId?:
 
 export function petalPath(r: number, width = 0.42) {
   return `M0,0 C${n(r * 0.35)},${n(-r * width)} ${n(r * 0.95)},${n(-r * width * 0.8)} ${n(r)},0 C${n(r * 0.95)},${n(r * width * 0.8)} ${n(r * 0.35)},${n(r * width)} 0,0Z`;
+}
+
+/**
+ * Лицо, отражённое на оборот: рисунок шаблона, построенный на задней крышке и зеркально повёрнутый к корешку, — волна,
+ * складка и облака сходятся у корешка, а не обрываются. veil — тон поверх, чтобы оборот был тише лица. Рисунок с местами
+ * под фото так не повторяют.
+ */
+export function reversedFace(art: (g: CoverGeometry, ctx: ArtContext) => string, g: CoverGeometry, ctx: ArtContext, veil?: { color: string; opacity: number }) {
+  if (!g.back || !g.spine) return "";
+  const b = g.back;
+  const edge = g.spine.x;
+  // Вместе с шарниром: до корешка доходит сам рисунок, а не заливка под ним.
+  const front = { ...b, w: edge - b.x };
+  const own: CoverGeometry = { width: edge + b.x, height: g.height, front };
+  const id = `${ctx.uid}rv`;
+  return `<clipPath id="${id}c"><rect x="0" y="0" width="${n(edge)}" height="${n(g.height)}"/></clipPath><g clip-path="url(#${id}c)"><g transform="translate(${n(front.x * 2 + front.w)} 0) scale(-1 1)">${art(own, { uid: id })}</g>${veil ? `<rect width="${n(edge)}" height="${n(g.height)}" fill="${veil.color}" fill-opacity="${veil.opacity}"/>` : ""}</g>`;
 }
 
 // ─── фото ───────────────────────────────────────────────────────────────────
@@ -99,6 +169,8 @@ export interface ArtContext {
    * не выбрал фото. Без него — рисованный пейзаж (там, где внешний снимок не загрузится: картинка-SVG, 3D-книга).
    */
   sampleHref?: (key: string) => string;
+  /** Адрес картинки из CoverTemplate.assets или неперекрашенной фактуры (material.key) по ключу; без него — /api/cover-photos. */
+  assetHref?: (key: string) => string;
   /** Снимки-примеры по местам — renderCoverSvg заполняет из CoverTemplate.samples через sampleHref. */
   samples?: string[];
 }

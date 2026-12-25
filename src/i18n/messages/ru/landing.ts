@@ -295,6 +295,9 @@ export const landing = {
   },
   /** Надписи на обложках-примерах (ключ — id обложки). */
   coverSamples: {
+    artmagnolia: { title: "Для мамы", names: "С любовью, Жанна" },
+    artwave: { title: "Навсегда", names: "Даурен & Сабина" },
+    artmorris: { title: "Наш дом", names: "Дана & Тимур" },
     peony: { title: "Ты — моё всё", names: "Алия & Марғұлан" },
     roses: { title: "Моя любовь", names: "Ерлан & Асель" },
     velvet: { title: "Десять лет вместе", names: "Арман & Диана" },

@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { cropSvg, getCoverTemplate, isKnownCover, renderCoverSvg, type CoverTemplate } from "@/lib/book/covers";
 import { coverFrontGeometry, coverSpreadGeometry, formats, getFormat, type BookFormat } from "@/lib/book/formats";
 import { Lru } from "@/lib/lru";
-import { coverPhotoDataUrl } from "@/modules/production";
+import { coverAssets, coverImageHref, coverPhotoDataUrl } from "@/modules/production";
 
 /**
  * Фон обложки (без текста) отдельным файлом — общий генератор и LRU-кэш для сайта (`/api/covers/{file}`) и NestJS.
@@ -33,12 +33,13 @@ const PHOTO_PX = { lite: 420, full: 1000 };
 async function photoArt(template: CoverTemplate, format: BookFormat, lite: boolean, back: boolean, plainBack: boolean, webp: boolean, pages: number): Promise<Buffer> {
   const px = lite ? PHOTO_PX.lite : PHOTO_PX.full;
   // Снимок встраиваем уменьшенным: на холсте развёртки он примерно вдвое шире лица.
-  const imageHref = template.photo ? await coverPhotoDataUrl(template.photo.photo.key, lite ? 900 : 2400) : undefined;
+  const imageHref = await coverImageHref(template, lite ? 900 : 2400);
+  const assetHref = await coverAssets(template, lite ? 700 : 1600);
   // Обложка с фото клиента — на снимках-примерах: место под фото меньше лица, хватает меньшего размера.
   const samples = new Map(await Promise.all((template.samples ?? []).map(async (k) => [k, await coverPhotoDataUrl(k, lite ? 700 : 1400)] as const)));
   const g = back ? coverSpreadGeometry(format, pages) : coverFrontGeometry(format);
   const side = back ? g.back! : g.front;
-  let svg = renderCoverSvg(template, g, { uid: `${template.id}${format.id}`, imageHref, sampleHref: (k) => samples.get(k) ?? "" }, { plainBack });
+  let svg = renderCoverSvg(template, g, { uid: `${template.id}${format.id}`, imageHref, assetHref, sampleHref: (k) => samples.get(k) ?? "" }, { plainBack });
   if (back) svg = cropSvg(svg, side, { w: g.width, h: g.height });
   // Единицы SVG — миллиметры; librsvg читает их как пиксели при 72 dpi.
   const raster = sharp(Buffer.from(svg), { density: (72 * px) / side.w, limitInputPixels: false })

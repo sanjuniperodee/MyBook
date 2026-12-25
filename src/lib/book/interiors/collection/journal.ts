@@ -17,6 +17,7 @@ export const journal: InteriorDesign = {
     align: "left",
     number: "padded",
     numeral: { font: "notodisplay", weight: 400, size: 88 },
+    numeralAfter: 0.2,
     titleSize: 30,
     top: 0.14,
     vignette: false,

@@ -1,10 +1,14 @@
 import "server-only";
+import path from "node:path";
 import type { ReactNode } from "react";
 import { View } from "@react-pdf/renderer";
 import type { InteriorPalette } from "@/lib/book/interiors";
 import { frameShapes, vignetteDrawing } from "@/lib/book/interior-art";
 import { PdfDrawing, PdfPageLayer } from "@/modules/production/infrastructure/pdf/art";
 import type { PdfKit } from "./kit";
+
+/** Картина начальной полосы: встроенный отпечаток или файл коллекции (react-pdf читает его с диска). */
+export const plateSource = (plate: { url: string; file: string | null }) => (plate.file ? path.join(process.cwd(), "assets", "cover-photos", `${plate.file}.jpg`) : plate.url);
 
 /** Рамка дизайна вокруг полосы. */
 export function Frame({ kit, colors }: { kit: PdfKit; colors: InteriorPalette }) {

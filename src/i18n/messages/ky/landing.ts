@@ -283,6 +283,9 @@ export const landing: typeof ru = {
     questionsCount: (n: number) => `Суроолордун бир бөлүгү гана көрсөтүлгөн — китепте бардыгы ${n}.`,
   },
   coverSamples: {
+    artmagnolia: { title: "Энеге", names: "Сүйүү менен, Жанна" },
+    artwave: { title: "Түбөлүккө", names: "Даурен & Сабина" },
+    artmorris: { title: "Биздин үй", names: "Дана & Тимур" },
     peony: { title: "Сен — менин бардыгым", names: "Айдай & Эрмек" },
     roses: { title: "Менин сүйүүм", names: "Ерлан & Асель" },
     velvet: { title: "Он жыл бирге", names: "Арман & Диана" },

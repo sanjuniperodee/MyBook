@@ -64,6 +64,20 @@ export interface PhotoLayout {
   shade?: PhotoShade;
   plate?: PhotoPlate;
   frame?: PhotoFrame;
+  /** Свой кадр того же снимка на обороте и однотонный корешок — вместо зеркального продолжения снимка. */
+  backView?: BackView;
+}
+
+export interface BackView {
+  /** Точка снимка в центре задней крышки и масштаб — как focus и zoom лица. */
+  focus: { x: number; y: number };
+  zoom: number;
+  /** Снимок зеркально — ветка или склон смотрят к корешку. */
+  flip?: boolean;
+  /** Цвет корешка между двумя кадрами. */
+  spine: string;
+  /** Тон поверх кадра под текст: на всю крышку (full) или переходом сверху или снизу. */
+  tone?: { kind: "full" | "top" | "bottom"; color: string; opacity: number; size?: number };
 }
 
 /** Шаблон на снимке как данные — так его хранит CRM и так описаны встроенные. */
@@ -79,7 +93,7 @@ export interface PhotoTemplateData {
   names: CoverTextStyle;
   ornament?: { kind: "line" | "heart" | "star" | "dots"; color: string };
   spine: { color: string; font: FontKey };
-  back: { color: string; font: FontKey; mirror?: boolean; area?: Rect };
+  back: { color: string; font: FontKey; mirror?: boolean; area?: Rect; brand?: string };
 }
 
 /** Ширина растушёвки края снимка, мм. */
@@ -196,6 +210,29 @@ export function samplePageUrl(scene: number, width = 1000) {
   return coverPhotoUrl(PAGE_SAMPLES[((scene % PAGE_SAMPLES.length) + PAGE_SAMPLES.length) % PAGE_SAMPLES.length], width);
 }
 
+/**
+ * Оборот со своим кадром: снимок кадрируется от задней крышки с загибами (как лицо — от лицевой) и доходит до корешка;
+ * корешок однотонный — у двух кадров нет общего шва и зеркального узора.
+ */
+function backViewLayer(layout: PhotoLayout, view: BackView, g: CoverGeometry, uid: string): string {
+  if (!g.back || !g.spine) return "";
+  const b = g.back;
+  const edge = g.spine.x;
+  // Зеркальная «лицевая» геометрия: задняя крышка с шарниром на месте лица, загиб — с внешнего края.
+  const own = { width: g.width, height: g.height, front: { x: g.width - edge, y: b.y, w: edge - b.x, h: b.h } };
+  const p = photoPlacement({ ...layout, focus: { x: view.flip ? view.focus.x : 1 - view.focus.x, y: view.focus.y }, zoom: view.zoom }, own);
+  const x = g.width - p.x - p.w;
+  const id = `${uid}bv`;
+  let out = `<defs><clipPath id="${id}"><rect x="0" y="0" width="${n(edge)}" height="${n(g.height)}"/></clipPath></defs><g clip-path="url(#${id})"><rect width="${n(edge)}" height="${n(g.height)}" fill="${layout.base}"/>`;
+  // Картинка в файле одна (кадр лица) — на обороте она же, растянутая до своего масштаба.
+  const k = Math.round((p.w / photoPlacement(layout, g).w) * 1e5) / 1e5;
+  out += `<use href="#${uid}im" transform="translate(${n(view.flip ? x + p.w : x)} ${n(p.y)}) scale(${view.flip ? -k : k} ${k})"/>`;
+  out += feather({ ...p, x }, { ...g, width: edge }, layout.base, `${id}f`, false);
+  if (layout.shade && layout.shade.kind !== "vignette") out += shadeLayer(layout.shade, g, `${id}s`);
+  if (view.tone) out += shadeLayer({ ...view.tone }, g, `${id}t`);
+  return `${out}</g><rect x="${n(edge)}" y="0" width="${n(g.spine.w)}" height="${n(g.height)}" fill="${view.spine}"/>`;
+}
+
 export function photoArt(data: Pick<PhotoTemplateData, "layout" | "textArea">) {
   return (g: CoverGeometry, ctx: ArtContext): string => {
     const { layout } = data;
@@ -224,6 +261,7 @@ export function photoArt(data: Pick<PhotoTemplateData, "layout" | "textArea">) {
     out += feather(p, g, layout.base, uid, mirrored);
     out += `</g>`;
     if (layout.shade) out += shadeLayer(layout.shade, g, uid);
+    if (layout.backView) out += backViewLayer(layout, layout.backView, g, uid);
     out += decor(data, g, uid);
     return out;
   };

@@ -296,6 +296,9 @@ export const landing: typeof ru = {
   },
   /** Надписи на обложках-примерах (ключ — id обложки). */
   coverSamples: {
+    artmagnolia: { title: "Oyijon uchun", names: "Mehr bilan, Janna" },
+    artwave: { title: "Abadiy", names: "Dauren & Sabina" },
+    artmorris: { title: "Bizning uy", names: "Dana & Timur" },
     peony: { title: "Sen — mening hamma narsam", names: "Aliya & Marg‘ulan" },
     roses: { title: "Sevgim", names: "Yerlan & Asel" },
     velvet: { title: "Birga o‘n yil", names: "Arman & Diana" },

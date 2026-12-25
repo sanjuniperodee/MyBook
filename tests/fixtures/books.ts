@@ -79,6 +79,14 @@ const COVERS: Record<InteriorId, { cover: string; back: BackLayout }> = {
   antique: { cover: "postcards", back: "quote" },
   contemporary: { cover: "glow", back: "photo" },
   kids: { cover: "lemons", back: "polaroids" },
+  "art-magnolia": { cover: "artmagnolia", back: "quote" },
+  "art-mist": { cover: "artmist", back: "minimal" },
+  "art-lilies": { cover: "artlilies", back: "letter" },
+  "art-fern": { cover: "artfern", back: "quote" },
+  "art-morris": { cover: "artmorris", back: "photo" },
+  "art-wave": { cover: "artwave", back: "quote" },
+  "art-poppy": { cover: "artpoppy", back: "polaroids" },
+  "art-maple": { cover: "artmaple", back: "letter" },
 };
 
 /**

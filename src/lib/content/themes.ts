@@ -99,7 +99,7 @@ type ThemeText = Omit<ThemeDef, keyof ThemeBase>;
 /** Порядок важен: любимому — первой (главная считает вопросы по первой теме), новые виды — в конце. */
 const base: ThemeBase[] = [
   { id: "love", kind: "gift", recipient: "required", emoji: "❤", defaultRecipientGender: "m", defaultCover: "peony", defaultInterior: "romance" },
-  { id: "mom", kind: "gift", recipient: "required", emoji: "✿", recipientGender: "f", defaultRecipientGender: "f", defaultCover: "tenderness", defaultInterior: "herbarium" },
+  { id: "mom", kind: "gift", recipient: "required", emoji: "✿", recipientGender: "f", defaultRecipientGender: "f", defaultCover: "tenderness", defaultInterior: "art-magnolia" },
   { id: "dad", kind: "gift", recipient: "required", emoji: "✦", recipientGender: "m", defaultRecipientGender: "m", defaultCover: "alatau", defaultInterior: "stars" },
   // Родителям — сразу вдвоём: один получатель — оба имени, род адресата не спрашиваем (банк во множественном числе).
   { id: "parents", kind: "gift", recipient: "required", emoji: "❧", recipientGenderChoice: false, defaultRecipientGender: "m", defaultCover: "flax", defaultInterior: "classic" },
@@ -110,17 +110,17 @@ const base: ThemeBase[] = [
   // Снохе — от свекрови, свёкра или мужа; адресат женского рода.
   { id: "daughterinlaw", kind: "gift", recipient: "required", emoji: "❦", recipientGender: "f", defaultRecipientGender: "f", defaultCover: "postcards", defaultInterior: "vintage" },
   // Дочери или сыну: род ребёнка выбирают в мастере.
-  { id: "child", kind: "gift", recipient: "required", emoji: "❀", defaultRecipientGender: "f", defaultCover: "clouds", defaultInterior: "watercolor" },
-  { id: "sibling", kind: "gift", recipient: "required", emoji: "✧", defaultRecipientGender: "f", defaultCover: "lemons", defaultInterior: "album" },
+  { id: "child", kind: "gift", recipient: "required", emoji: "❀", defaultRecipientGender: "f", defaultCover: "clouds", defaultInterior: "art-mist" },
+  { id: "sibling", kind: "gift", recipient: "required", emoji: "✧", defaultRecipientGender: "f", defaultCover: "artpoppy", defaultInterior: "art-poppy" },
   { id: "friend", kind: "gift", recipient: "required", emoji: "☀", defaultRecipientGender: "f", defaultCover: "party", defaultInterior: "confetti" },
   // Учителю: чаще дарят учительнице; осенняя обложка — к Дню учителя.
   { id: "teacher", kind: "gift", recipient: "required", emoji: "✐", defaultRecipientGender: "f", defaultCover: "autumn", defaultInterior: "editorial" },
   // Коллеге и руководителю: род адресата выбирают в мастере (как у учителя).
   { id: "colleague", kind: "gift", recipient: "required", emoji: "☕", defaultRecipientGender: "f", defaultCover: "mist", defaultInterior: "airy" },
-  { id: "boss", kind: "gift", recipient: "required", emoji: "✦", defaultRecipientGender: "m", defaultCover: "midnight", defaultInterior: "luxe" },
+  { id: "boss", kind: "gift", recipient: "required", emoji: "✦", defaultRecipientGender: "m", defaultCover: "artmorris", defaultInterior: "art-morris" },
   // Род получателя у автобиографии и своей книги не используется: в их текстах нет [..|..].
-  { id: "autobiography", kind: "autobiography", recipient: "none", emoji: "❦", defaultRecipientGender: "m", defaultCover: "leather", defaultInterior: "vintage" },
-  { id: "blank", kind: "blank", recipient: "optional", emoji: "✎", defaultRecipientGender: "m", defaultCover: "linen", defaultInterior: "classic" },
+  { id: "autobiography", kind: "autobiography", recipient: "none", emoji: "❦", defaultRecipientGender: "m", defaultCover: "saddle", defaultInterior: "vintage" },
+  { id: "blank", kind: "blank", recipient: "optional", emoji: "✎", defaultRecipientGender: "m", defaultCover: "flax", defaultInterior: "classic" },
 ];
 
 const text: Record<Locale, Record<ThemeId, ThemeText>> = {

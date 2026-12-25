@@ -27,9 +27,9 @@ export const MOODS: Mood[] = [
     pages: { paper: "#FBF5EF", ink: "#2B2024", muted: "#8A7378", accent: "#9C3D54", ornament: "#C58A96" },
     cover: { background: "#F4E4E1", title: "#7A2E43", accent: "#C9A26A", gradient: ["#F7E8E4", "#E8C9C7"] },
     fonts: [["cormorant", "lora"], ["alice", "lora"], ["playfair", "ebgaramond"], ["badscript", "lora"]],
-    interiors: ["amour", "romance", "herbarium"],
+    interiors: ["amour", "romance", "art-fern"],
     layouts: ["romance-arch", "romance-script", "gift-ribbon"],
-    templates: ["peony", "roses", "velvet", "constellation", "letter"],
+    templates: ["peony", "roses", "velvet", "milkyway", "postcards"],
     decor: ["hearts", "rings", "flourish", "botanical", "sprig"],
   },
   {
@@ -40,7 +40,7 @@ export const MOODS: Mood[] = [
     fonts: [["ebgaramond", "ebgaramond"], ["cormorant", "ptserif"], ["cormorantsc", "spectral"], ["playfair", "literata"]],
     interiors: ["novel", "classic", "journal"],
     layouts: ["fiction-type", "biography-portrait", "premium-deco"],
-    templates: ["linen", "leather", "flax", "marble"],
+    templates: ["flax", "saddle", "marble"],
     decor: ["fleuron", "laurel", "vignette", "hedera"],
   },
   {
@@ -51,7 +51,7 @@ export const MOODS: Mood[] = [
     fonts: [["oldstandard", "oldstandard"], ["cormorantsc", "ebgaramond"], ["prata", "alegreya"]],
     interiors: ["antique", "vintage", "shanyrak", "airmail"],
     layouts: ["family-heritage", "biography-band", "photo-film"],
-    templates: ["leather", "postcards", "letter", "saddle"],
+    templates: ["saddle", "postcards"],
     decor: ["fleuron", "hedera", "flourish", "shanyrak"],
   },
   {
@@ -62,7 +62,7 @@ export const MOODS: Mood[] = [
     fonts: [["forum", "spectral"], ["cormorantsc", "spectral"], ["notodisplay", "literata"], ["yeseva", "ebgaramond"]],
     interiors: ["luxe", "oyu", "deco"],
     layouts: ["premium-deco", "premium-oyu", "minimal-circle"],
-    templates: ["midnight", "oyu", "deco", "velvet"],
+    templates: ["artbay", "artvelvet", "velvet"],
     decor: ["laurel", "diamond", "sunburst", "fleuron"],
   },
   {
@@ -73,7 +73,7 @@ export const MOODS: Mood[] = [
     fonts: [["intertight", "intertight"], ["raleway", "intertight"], ["geologica", "onest"], ["montserrat", "montserrat"]],
     interiors: ["airy", "minimal", "contemporary", "lens"],
     layouts: ["minimal-swiss", "minimal-circle", "art-bauhaus"],
-    templates: ["minimal", "mono", "mist", "linen"],
+    templates: ["phlinen", "phmono", "mist", "flax"],
     decor: ["dots", "diamond", "wave"],
   },
   {
@@ -84,7 +84,7 @@ export const MOODS: Mood[] = [
     fonts: [["oswald", "spectral"], ["playfair", "lora"], ["notodisplay", "literata"], ["yeseva", "alegreya"]],
     interiors: ["magazine", "editorial", "modern", "cinema"],
     layouts: ["fiction-duotone", "bigphoto-full", "photo-grid"],
-    templates: ["magazine", "duotone", "film", "mono"],
+    templates: ["phfull", "phmono", "phtrio"],
     decor: ["star", "dots", "sunburst"],
   },
   {
@@ -93,9 +93,9 @@ export const MOODS: Mood[] = [
     pages: { paper: "#FBF7F2", ink: "#2C2724", muted: "#8C8079", accent: "#7E8F6A", ornament: "#B4A48C" },
     cover: { background: "#EEF0E6", title: "#4D5A3C", accent: "#B58C6A", gradient: ["#F3F1E8", "#DDE3D0"] },
     fonts: [["lora", "lora"], ["cormorant", "lora"], ["alice", "ptserif"], ["caveat", "alegreya"]],
-    interiors: ["herbarium", "watercolor", "romance", "memories"],
+    interiors: ["art-fern", "art-lilies", "romance", "memories"],
     layouts: ["art-botanical", "gift-tag", "family-polaroids"],
-    templates: ["tenderness", "eucalyptus", "lavender", "meadow", "herbarium", "dried"],
+    templates: ["tenderness", "eucalyptus", "lavender", "meadow", "artfern", "dried"],
     decor: ["botanical", "sprig", "hedera", "flourish"],
   },
   {
@@ -106,7 +106,7 @@ export const MOODS: Mood[] = [
     fonts: [["caveat", "alegreya"], ["kurale", "alegreya"], ["playfair", "lora"], ["badscript", "ptserif"]],
     interiors: ["scrapbook", "album", "memories", "photobook"],
     layouts: ["family-polaroids", "collage-scatter", "collage-mosaic"],
-    templates: ["party", "autumn", "lemons", "postcards", "sunrise"],
+    templates: ["party", "autumn", "mint", "postcards", "artpoppy"],
     decor: ["sparkle", "stars", "heart", "sunburst"],
   },
   {
@@ -117,7 +117,7 @@ export const MOODS: Mood[] = [
     fonts: [["comfortaa", "nunito"], ["pangolin", "nunito"], ["montalt", "nunito"]],
     interiors: ["kids", "confetti"],
     layouts: ["kids-bubbles", "kids-sky"],
-    templates: ["clouds", "party", "lemons", "surf", "sakura"],
+    templates: ["clouds", "party", "mint", "surf", "sakura"],
     decor: ["confetti", "stars", "sparkle", "crescent"],
   },
   {
@@ -126,7 +126,7 @@ export const MOODS: Mood[] = [
     pages: { paper: "#F7F6F1", ink: "#1E2522", muted: "#6E7A74", accent: "#2E6A5A", ornament: "#8DA399" },
     cover: { background: "#1F3A36", title: "#F1EAD8", accent: "#C8B27A", gradient: ["#2A4A44", "#14272A"] },
     fonts: [["geologica", "literata"], ["cormorant", "ptserif"], ["raleway", "spectral"]],
-    interiors: ["mountains", "sea", "lens", "stars"],
+    interiors: ["art-maple", "art-wave", "lens", "stars"],
     layouts: ["bigphoto-print", "photo-film", "minimal-circle"],
     templates: ["alatau", "peaks", "steppe", "surf", "mist", "milkyway"],
     decor: ["peaks", "wave", "sprig", "star"],
@@ -139,7 +139,7 @@ export const MOODS: Mood[] = [
     fonts: [["cormorant", "ptserif"], ["forum", "spectral"], ["philosopher", "philosopher"]],
     interiors: ["shanyrak", "oyu"],
     layouts: ["premium-oyu", "family-heritage"],
-    templates: ["oyu", "steppe", "indigo"],
+    templates: ["steppe", "alatau", "phnavy"],
     decor: ["ram", "shanyrak", "sunburst", "diamond"],
   },
   {
@@ -150,7 +150,7 @@ export const MOODS: Mood[] = [
     fonts: [["cormorant", "ptserif"], ["notodisplay", "literata"], ["raleway", "spectral"]],
     interiors: ["stars", "luna"],
     layouts: ["kids-sky", "minimal-circle", "premium-deco"],
-    templates: ["milkyway", "constellation", "midnight", "dusk", "lights"],
+    templates: ["milkyway", "artbay", "dusk", "lights"],
     decor: ["stars", "crescent", "sparkle", "star"],
   },
 ];

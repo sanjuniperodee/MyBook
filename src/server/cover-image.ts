@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { container } from "@/server/container";
-import { coverPhotoDataUrl, renderCoverBackPreview, renderCoverPreview, renderCoverSpreadPreview } from "@/modules/production";
+import { coverAssets, coverImageHref, coverPhotoDataUrl, renderCoverBackPreview, renderCoverPreview, renderCoverSpreadPreview } from "@/modules/production";
 import { coverPhotoSlots, getCoverTemplate, isKnownCover, renderCoverSvg } from "@/lib/book/covers";
 import { coverFrontGeometry, getFormat } from "@/lib/book/formats";
 import { getFile, putFile } from "@/shared/infrastructure/storage";
@@ -73,9 +73,10 @@ export async function coverTemplateThumb(
     }),
   );
   const samples = new Map(await Promise.all((template.samples ?? []).map(async (k) => [k, await coverPhotoDataUrl(k, 700)] as const)));
-  const imageHref = template.photo ? await coverPhotoDataUrl(template.photo.photo.key, 900) : undefined;
+  const imageHref = await coverImageHref(template, 900);
+  const assetHref = await coverAssets(template, 900);
   const g = coverFrontGeometry(getFormat(b.format));
-  const svg = renderCoverSvg(template, g, { uid: `t${templateId}`, photos: refs, imageHref, sampleHref: (k) => samples.get(k) ?? "" });
+  const svg = renderCoverSvg(template, g, { uid: `t${templateId}`, photos: refs, imageHref, assetHref, sampleHref: (k) => samples.get(k) ?? "" });
   const px = 420;
   const webp = await sharp(Buffer.from(svg), { density: (72 * px) / g.front.w, limitInputPixels: false })
     .resize(px, Math.round((px * g.front.h) / g.front.w), { fit: "fill" })

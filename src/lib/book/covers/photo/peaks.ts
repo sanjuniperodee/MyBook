@@ -1,4 +1,4 @@
-import { backBottom, BOTTOM, def } from "./kit";
+import { BOTTOM, def } from "./kit";
 
 export const peaks = def({
   id: "peaks",
@@ -10,6 +10,7 @@ export const peaks = def({
     zoom: 1,
     base: "#2A2E36",
     back: "photo",
+    backView: { focus: { x: 0.86, y: 0.5 }, zoom: 1, spine: "#161B24", tone: { kind: "bottom", color: "#0A0F18", opacity: 0.6, size: 0.5 } },
     shade: { kind: "bottom", color: "#0A0F18", opacity: 0.45, size: 0.4 },
   },
   textArea: BOTTOM,
@@ -18,5 +19,5 @@ export const peaks = def({
   soft: "#E8EEF5",
   names: { color: "#F2C9B8" },
   ornament: { kind: "line", color: "#F2C9B8" },
-  back: { ...backBottom, color: "#FFFFFF" },
+  back: { area: { x: 0.14, y: 0.66, w: 0.72, h: 0.24 }, color: "#FFFFFF" },
 });

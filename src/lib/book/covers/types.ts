@@ -2,7 +2,7 @@
 import type { CoverGeometry, Rect } from "../formats";
 import type { FontKey } from "../fonts";
 import type { PhotoLayout } from "../photo-cover";
-import type { ArtContext } from "./svg-kit";
+import type { ArtContext, CoverMaterial } from "./svg-kit";
 
 export type { ArtContext };
 
@@ -69,7 +69,20 @@ export interface CoverTemplate {
    * Задняя сторона. mirror — повторить композицию лица (плашку, рамку, марку): текст ложится туда же,
    * где на лице название. Иначе — свой спокойный фон из art, а текст — в области area (доли задней крышки).
    */
-  back: { color: string; brandPaper?: string; font: FontKey; mirror?: boolean; area?: Rect };
+  back: {
+    color: string;
+    brandPaper?: string;
+    font: FontKey;
+    mirror?: boolean;
+    /** С mirror — своя область вместо области названия (когда текст оборота шире плашки). */
+    area?: Rect;
+    /** Цвет марки MYBOOKS, если внизу оборота другой тон, чем под текстом (снег и лес на снимке). */
+    brand?: string;
+  };
+  /** Настоящая ткань или кожа переплёта — её рисует cloth() из svg-kit. */
+  material?: CoverMaterial;
+  /** Картинки рисунка, кроме снимка шаблона и фото клиента, — ключи assets/cover-photos: ткани и предметы (covers/keepsake). */
+  assets?: string[];
 }
 
 export interface CoverTextContent {

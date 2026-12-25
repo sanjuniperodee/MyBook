@@ -48,7 +48,7 @@ describe("the nine frozen visual approvals are separate from public editions", (
       expect(film).toMatchObject({ card: null, textTop: .052 });
       expect(film.img.y).toBeCloseTo(format.heightMm * .407);
       expect(film.under).toHaveLength(4);
-      expect(film.over).toHaveLength(2);
+      expect(film.over).toHaveLength(1);
       expect(instant.img.y).toBeCloseTo(format.heightMm * .53);
       expect(instant.textBottom).toBeGreaterThan(instant.textTop);
       expect(legacy).toMatchObject({ textTop: .6, img: { x: -3, y: -3 }, shade: { opacity: .82 } });

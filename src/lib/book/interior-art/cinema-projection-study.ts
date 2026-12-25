@@ -2,7 +2,7 @@ import type { Rect } from "../formats";
 import { n, rng } from "../covers/svg-kit";
 import type { Shape } from "./geometry";
 
-export function cinemaProjectionChapter(q:Rect,W:number,H:number,left:number):{under:Shape[];over:Shape[]} {
+export function cinemaProjectionChapter(q:Rect,W:number,H:number):{under:Shape[];over:Shape[]} {
   const {x,y,w,h}=q;
   const bandStart=y-5;
   const d=`M-3 ${n(bandStart-2.2)} Q${n(W*.4)} ${n(bandStart+.42)} ${n(W+3)} ${n(bandStart-4.8)}
@@ -21,6 +21,5 @@ export function cinemaProjectionChapter(q:Rect,W:number,H:number,left:number):{u
   under.push({kind:"path",d:highlights,stroke:"#fff1d2",opacity:.23,width:.11,round:true});
   return {under,over:[
     {kind:"path",d:`M${n(x-.4)} ${n(y-.62)}H${n(x+w*.86)}`,stroke:"#fff2ce",width:.18,opacity:.81},
-    {kind:"path",d:`M${n(left)} ${n(bandStart-7.2)}h${n(W*.10)}`,stroke:"#a05945",width:.31,opacity:.71},
   ]};
 }

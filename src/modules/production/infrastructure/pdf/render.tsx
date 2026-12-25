@@ -6,7 +6,7 @@ import type { Book, BookChapter, BookLetter, BookQuestion, Photo } from "@/share
 import { messagesFor } from "@/i18n/messages";
 import { coverPhotoIds, getCoverTemplate, renderCoverSvg } from "@/lib/book/covers";
 import { coverNames, printedCoverTitle } from "@/lib/book/cover-names";
-import { coverPhotoDataUrl, coverPhotoResized } from "../coverPhotos";
+import { coverAssets, coverImageHref, coverPhotoResized } from "../coverPhotos";
 import { layerRect, ownSpreadArt, parseCoverBack, parseCoverDesign, printedLayers, repeatedFrontLayers, templateForCover, type CoverBack, type CoverDesign, type CoverTexts } from "@/lib/book/cover-design";
 import type { CoverTemplate } from "@/lib/book/covers";
 import {
@@ -158,8 +158,9 @@ export function contentFor(bundle: BookBundle): BookContent {
  * 8 — длинное посвящение поднимается и уменьшается и больше не теряет последние строки (dedication-fit, обращение №62).
  * 9 — глава без начальной полосы, которая начинается с фото на всю страницу, открывается им, без пустой полосы перед ним
  *     (обращение №105).
+ * 10 — эпиграф и посвящение без висячего последнего слова (balance.ts), отбивки цифр и подзаголовка в крупном наборе.
  */
-const LAYOUT_VERSION = 9;
+const LAYOUT_VERSION = 10;
 
 /** Отпечаток содержимого: меняется вместе с текстом, фото и их раскладкой — ключ кэша предпросмотра. */
 export function contentFingerprint(bundle: BookBundle): string {
@@ -393,12 +394,13 @@ export async function coverBackground(
       return p ? { href: await coverPhotoHref(p, source), width: p.width, height: p.height, frame: frames[frameKey("cover", i)] } : undefined;
     }),
   );
-  // Обложка на снимке: для печати — оригинал, для превью — уменьшенная копия.
-  const imageHref = template.photo ? await coverPhotoDataUrl(template.photo.photo.key, source === "full" ? undefined : 2400) : undefined;
+  // Обложка на снимке (или фактура переплёта): для печати — оригинал, для превью — уменьшенная копия.
+  const imageHref = await coverImageHref(template, source === "full" ? undefined : 2400);
+  const assetHref = await coverAssets(template, source === "full" ? undefined : 1600);
   const px = dpi / 25.4;
   const sized = (body: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${geometry.width} ${geometry.height}" width="${Math.round(geometry.width * px)}" height="${Math.round(geometry.height * px)}">${body}</svg>`;
-  const svg = own.base !== null ? sized(own.base) : renderCoverSvg(template, geometry, { uid: "c", photos, imageHref }, { pxPerMm: px, noTexture: true, plainBack: back.design.plainArt });
+  const svg = own.base !== null ? sized(own.base) : renderCoverSvg(template, geometry, { uid: "c", photos, imageHref, assetHref }, { pxPerMm: px, noTexture: true, plainBack: back.design.plainArt });
   const base = await sharp(Buffer.from(svg), { limitInputPixels: false, density: 72 }).flatten({ background: "#ffffff" }).png({ compressionLevel: 1 }).toBuffer({ resolveWithObject: true });
   let img = sharp(base.data, { limitInputPixels: false });
   const layers: OverlayOptions[] = [];

@@ -1,17 +1,19 @@
 import "server-only";
-import { Text, Page, View } from "@react-pdf/renderer";
+/* eslint-disable jsx-a11y/alt-text -- react-pdf Image не поддерживает alt */
+import { Image, Text, Page, View } from "@react-pdf/renderer";
 import { BookText } from "../book-text";
 import { editorialProfile } from "@/lib/book/editorial-edition";
 import { folioArtwork } from "@/lib/book/editorial-edition/plan";
 import { titleEmblemShapes } from "@/lib/book/interior-art";
 import { titleLineText } from "@/lib/book/title-line";
-import { MM_TO_PT } from "@/lib/book/formats";
+import { mm, MM_TO_PT } from "@/lib/book/formats";
+import { openerPlate } from "@/lib/book/opener-plate";
 import { textArea } from "@/lib/book/page-geometry";
 import { fitWordSize } from "@/lib/book/word-fit";
 import { DISPLAY_TOP, FRONT, TITLE_LAYOUT, VIGNETTE_RULE } from "@/lib/book/typesetting";
 import { PdfPageLayer } from "../art";
 import { labelStyle, noHyphens, pageMark, textFace, type PdfKit } from "./kit";
-import { Frame, Placed, Vignette } from "./parts";
+import { Frame, Placed, plateSource, Vignette } from "./parts";
 
 /**
  * Титульный лист. Композиция — по дизайну (titlePage.layout): по центру с виньеткой (как раньше), влево с акцентной
@@ -20,8 +22,10 @@ import { Frame, Placed, Vignette } from "./parts";
 export function TitlePage({ kit }: { kit: PdfKit }) {
   const { content, design, sizes: S, italicBody, scale, box } = kit;
   const edition = editorialProfile(design);
-  const P = edition ? { ...design.palette, ink: edition.palette.ink, accent: edition.palette.accent, muted: edition.palette.accent, rule: edition.palette.soft } : design.palette;
-  const padding = edition ? { ...kit.pagePadding, backgroundColor: edition.palette.ground } : kit.pagePadding;
+  // Титул на картине (titlePage.scene) — та же сцена, место и цвета текста, что у начала главы.
+  const scene = design.titlePage?.scene && !edition ? openerPlate(kit.format, design, false) : null;
+  const P = scene && design.opener.fill ? design.opener.fill : edition ? { ...design.palette, ink: edition.palette.ink, accent: edition.palette.accent, muted: edition.palette.accent, rule: edition.palette.soft } : design.palette;
+  const padding = scene ? { ...kit.pagePadding, backgroundColor: design.opener.fill?.paper ?? kit.paper } : edition ? { ...kit.pagePadding, backgroundColor: edition.palette.ground } : kit.pagePadding;
   const layout = design.titlePage?.layout ?? "center";
   // Самое длинное слово названия — целиком в ширину полосы набора (как TitlePage в HTML).
   const title = (size: number, align: "left" | "center") => (
@@ -30,7 +34,7 @@ export function TitlePage({ kit }: { kit: PdfKit }) {
     </BookText>
   );
   const subtitle = (align: "left" | "center") =>
-    content.subtitle ? <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...italicBody, fontSize: S.subtitle, marginTop: FRONT.subtitle.before, textAlign: align, color: P.muted }}>{content.subtitle}</BookText> : null;
+    content.subtitle ? <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...italicBody, fontSize: S.subtitle, marginTop: FRONT.subtitle.before + (layout === "stack" ? S.title * TITLE_LAYOUT.stackSubtitle : 0), textAlign: align, color: P.muted }}>{content.subtitle}</BookText> : null;
   const line = titleLineText(design, content.authorName);
   const author = (align: "left" | "center") => (line ? <BookText language={kit.content.language} hyphenationCallback={noHyphens} style={{ ...labelStyle(kit, P.muted), textAlign: align }}>{line}</BookText> : null);
   const year = (align: "left" | "center" | "right") => <BookText language={kit.content.language} style={{ ...labelStyle(kit, P.muted, S.year), textAlign: align }}>{content.year}</BookText>;
@@ -85,13 +89,16 @@ export function TitlePage({ kit }: { kit: PdfKit }) {
     <Page {...pageMark("front")} size={kit.pageSize} style={padding}>
       {!edition && <Frame kit={kit} colors={P} />}
         {emblem}
-      <Placed top={DISPLAY_TOP.title}>
+      {scene ? <Image fixed src={plateSource(scene)} style={{ position: "absolute", left: mm(scene.box.x + box.bleed), top: mm(scene.box.y + box.bleed), width: mm(scene.box.w), height: mm(scene.box.h), objectFit: "cover" }} /> : null}
+      <Placed top={scene ? design.opener.top : DISPLAY_TOP.title}>
         {title(S.title, "center")}
         {subtitle("center")}
         {!edition && <Vignette kit={kit} rule={VIGNETTE_RULE.title} colors={P} />}
         {author("center")}
+        {scene ? <View style={{ height: S.vignetteGap * 0.6 }} /> : null}
+        {scene ? year("center") : null}
       </Placed>
-      {year("center")}
+      {scene ? null : year("center")}
     </Page>
   );
 }

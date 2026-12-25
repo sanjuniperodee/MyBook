@@ -10,6 +10,7 @@ export const party = def({
     zoom: 1,
     base: "#EEEEEE",
     back: "photo",
+    backView: { focus: { x: 0.86, y: 0.5 }, zoom: 1, spine: "#FFFFFF" },
     plate: { shape: "rounded", fill: "#FFFFFF", opacity: 0.92, pad: 0.05 },
   },
   textArea: { x: 0.15, y: 0.34, w: 0.7, h: 0.3 },

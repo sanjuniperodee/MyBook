@@ -9,6 +9,7 @@ import { coverNames } from "./cover-names";
 import { printableText } from "./printable";
 import { photoHref, photoImage, type PhotoRef } from "./covers/svg-kit";
 import { fontWidth, type FontKey } from "./fonts";
+import { countLinesEm, longestWordEm } from "./word-fit";
 import { PT_TO_MM, type Rect } from "./formats";
 import { COVER_TEXT_MAX } from "@mybook/contracts/limits";
 
@@ -127,6 +128,12 @@ export function countLines(text: string, size: number, width: number, font: Font
   return lines;
 }
 
+/** Строк в готовом блоке — по ширинам знаков шрифта; слово шире строки рвётся, тогда оценка countLines. */
+function textLines(text: string, size: number, width: number, font: FontKey): number {
+  const face = { font };
+  return longestWordEm(text, face) * size > width ? countLines(text, size, width, font) : countLinesEm(text, face, width / size);
+}
+
 /** Самый крупный кегль из диапазона, при котором текст помещается в рамку. */
 export function fitSize(text: string, w: number, h: number, font: FontKey, min: number, max: number, lineHeight: number): number {
   for (let size = max; size > min; size -= 0.1) if (countLines(text, size, w, font) * size * lineHeight <= h) return Math.round(size * 100) / 100;
@@ -135,9 +142,9 @@ export function fitSize(text: string, w: number, h: number, font: FontKey, min: 
 
 /** Область текста и цвета: на повторённой композиции лица — как надписи лица, иначе — цвета задней стороны. */
 function frame(template: CoverTemplate, W: number, H: number) {
-  const a: Rect = template.back.mirror ? template.textArea : (template.back.area ?? { x: 0.14, y: 0.26, w: 0.72, h: 0.44 });
-  const area: Box = { x: a.x * W, y: a.y * H, w: a.w * W, h: a.h * H };
   const mirror = !!template.back.mirror;
+  const a: Rect = template.back.area ?? (mirror ? template.textArea : { x: 0.14, y: 0.26, w: 0.72, h: 0.44 });
+  const area: Box = { x: a.x * W, y: a.y * H, w: a.w * W, h: a.h * H };
   return {
     area,
     main: mirror ? template.title.color : template.back.color,
@@ -145,6 +152,19 @@ function frame(template: CoverTemplate, W: number, H: number) {
     accent: mirror ? (template.ornament?.color ?? template.names.color) : template.back.color,
     font: template.back.font,
   };
+}
+
+/**
+ * Ширина строк, при которой их столько же, а последняя не остаётся одним коротким словом («…и учились быть / рядом»):
+ * самая узкая колонка с тем же числом строк. Считается по ширинам знаков шрифта, поэтому в браузере и в PDF одинаково.
+ */
+export function balancedWidth(text: string, size: number, width: number, font: FontKey): number {
+  const lines = (w: number) => countLinesEm(text, { font }, w / size);
+  const now = lines(width);
+  if (now < 2 || now > 8) return width;
+  let best = width;
+  for (let w = width - 1; w > width * 0.6 && lines(w) === now; w -= 1) best = w;
+  return best;
 }
 
 /** Вариант, который получится из выбранного при этом содержимом. */
@@ -168,11 +188,11 @@ function backBrand(height: number, ink: string, paper?: string): BackDesign["bra
 export function designBack(template: CoverTemplate, W: number, H: number, raw: BackContent): BackDesign {
   // Эмодзи на обороте не печатаются (в шрифтах обложки их нет) — и в превью их тоже нет.
   const content = { ...raw, text: printableText(raw.text), signature: printableText(raw.signature), names: printableText(raw.names) };
+  const text = content.text.trim().slice(0, BACK_TEXT_MAX);
+  const layout = resolveBackLayout(content.layout, text, content.photos.length);
   const fr = frame(template, W, H);
   const { font } = fr;
   let { area, main, soft, accent } = fr;
-  const text = content.text.trim().slice(0, BACK_TEXT_MAX);
-  const layout = resolveBackLayout(content.layout, text, content.photos.length);
 
   const blocks: BackBlock[] = [];
   const ornament = template.ornament?.kind ?? "line";
@@ -194,7 +214,7 @@ export function designBack(template: CoverTemplate, W: number, H: number, raw: B
   });
   const textItem = (t: string, opts: { size: number; lh: number; align: "center" | "left" | "right"; italic: boolean; color: string; weight?: number; gap?: number; tracking?: number; upper?: boolean; w?: number }) => {
     const w = opts.w ?? area.w;
-    const h = countLines(t, opts.size, w, font) * opts.size * opts.lh;
+    const h = textLines(t, opts.size, w, font) * opts.size * opts.lh;
     return {
       h,
       gap: opts.gap,
@@ -218,11 +238,11 @@ export function designBack(template: CoverTemplate, W: number, H: number, raw: B
     const size = fitSize(text, area.w, area.h - reserve, font, min, max, 1.45);
     return [
       ...(withOrnament ? [ornamentItem()] : []),
-      textItem(text, { size, lh: 1.45, align: "center", italic: true, color: main, gap: withOrnament ? 3 : 0 }),
+      textItem(text, { size, lh: 1.45, align: "center", italic: true, color: main, gap: withOrnament ? 3 : 0, w: balancedWidth(text, size, area.w, font) }),
       ...(sig ? [textItem(sig, { size: Math.max(8 * PT_TO_MM, size * 0.82), lh: 1.3, align: "center", italic: true, color: soft, gap: 3.5 })] : []),
     ];
   };
-  let brandColor = template.back.mirror ? soft : template.back.color;
+  let brandColor = template.back.brand ?? (template.back.mirror ? soft : template.back.color);
 
   if (layout === "quote") {
     stack(quoteItems(8 * PT_TO_MM, 16 * PT_TO_MM, true));
@@ -299,7 +319,7 @@ export function designBack(template: CoverTemplate, W: number, H: number, raw: B
  * фоне (на повторе композиции лица — как имена).
  */
 export function layeredBack(template: CoverTemplate, H: number): BackDesign {
-  return { layout: "minimal", plainArt: false, blocks: [], brand: backBrand(H, template.back.mirror ? template.names.color : template.back.color, template.back.brandPaper) };
+  return { layout: "minimal", plainArt: false, blocks: [], brand: backBrand(H, template.back.brand ?? (template.back.mirror ? template.names.color : template.back.color), template.back.brandPaper) };
 }
 
 /**

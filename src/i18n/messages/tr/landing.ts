@@ -295,6 +295,9 @@ export const landing: typeof ru = {
   },
   /** Captions on the sample covers (the key is the cover id). */
   coverSamples: {
+    artmagnolia: { title: "Anneme", names: "Sevgiyle, Janna" },
+    artwave: { title: "Sonsuza Dek", names: "Dauren ve Sabina" },
+    artmorris: { title: "Yuvamız", names: "Dana ve Timur" },
     peony: { title: "Sen Benim Her Şeyimsin", names: "Aliya ve Margulan" },
     roses: { title: "Sevgilim", names: "Erlan ve Asel" },
     velvet: { title: "Birlikte On Yıl", names: "Arman ve Diana" },

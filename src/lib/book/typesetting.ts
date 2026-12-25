@@ -468,7 +468,7 @@ export const OPENER = {
  * Композиции титула (titlePage.layout): акцентная линейка «влево» — длина pt × scale и толщина pt; «крупный набор» —
  * отступ сверху (доля полосы набора), кегль относительно названия, интерлиньяж и толщина линейки над выходными строками, pt.
  */
-export const TITLE_LAYOUT = { bar: 24, barThickness: 1.2, stackTop: 0.04, stackScale: 1.45, stackLineHeight: 1.02, ruleThickness: 0.6 } as const;
+export const TITLE_LAYOUT = { bar: 24, barThickness: 1.2, stackTop: 0.04, stackScale: 1.45, stackLineHeight: 1.02, stackSubtitle: 0.22, ruleThickness: 0.6 } as const;
 
 /** Титул, оборот титула, посвящение и финал: интерлиньяж, наибольшая ширина и отбивки (pt). */
 export const FRONT = {

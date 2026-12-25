@@ -11,6 +11,8 @@ export type Def = Omit<PhotoTemplateData, "name" | "subtitle" | "names" | "spine
   names?: Partial<CoverTextStyle>;
   /** Шрифт оборота и корешка — по умолчанию как у названия. */
   font?: FontKey;
+  /** Цвет надписи корешка — по умолчанию как у названия (не подходит, когда название на светлой плашке). */
+  spineText?: string;
   back?: Partial<PhotoTemplateData["back"]>;
 };
 
@@ -33,7 +35,7 @@ export function def(d: Def): CoverTemplate {
     subtitle: { font, size: 0.045, color: d.soft, italic: true, ...d.subtitle },
     names: { ...capsNames(d.soft), ...d.names },
     ornament: d.ornament,
-    spine: { color: d.title.color, font },
+    spine: { color: d.spineText ?? d.title.color, font },
     back: { color: d.title.color, font, ...d.back },
   });
 }

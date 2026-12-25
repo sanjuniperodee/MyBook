@@ -55,7 +55,7 @@ export function openerFit(format: BookFormat, design: InteriorDesign, text: { ti
   const epigraphHeight = (chars: number) => (chars ? lineCount(chars, epigraphWidth, S.epigraph, EPIGRAPH_EM) * epigraphLine : 0);
 
   // Свободная высота: либо по оценке полосы, либо как у самой длинной главы банков (она помещается во всех оформлениях).
-  const mark = !text.number ? 0 : markKind === "label" ? S.kicker * 1.4 + S.kickerGap : S.numeral * OPENER.numeral.lineHeight * (1 + OPENER.numeral.after);
+  const mark = !text.number ? 0 : markKind === "label" ? S.kicker * 1.4 + S.kickerGap : S.numeral * OPENER.numeral.lineHeight * (1 + (design.opener.numeralAfter ?? OPENER.numeral.after));
   const plate = openerPlate(format, design, text.photo);
   const byPage = area.h * MM_TO_PT * ((shot?.textBottom ?? plate?.textBottom ?? 1) - top) * SAFETY - mark - S.vignetteGap * 2;
   // Unlike a normal opener, the projection starts below the title; do not lay long text across it.

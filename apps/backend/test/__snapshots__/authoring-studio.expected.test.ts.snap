@@ -449,7 +449,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Контекст 2B — все 19 маршрутов) > pagesAiInfo, pagesAi, pagesChapters, pagesChaptersUpdate совпадают байт в байт 11`] = `
 {
-  "body": "sha256(25390):939ae11e8b5275e4671db58bde1cf1d1f3bd706ce0b1bb6be468784fd6470b33 {"view":{"bookId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","editable":true,"state":{"interior":"classic","dedication":"Любимой маме","showToc":true,"endText":null,"titlePage":true,"photoPlacement":"chapters","customCount":0,"styleJson":"{}"},"imageWidths":[600,1200],"spreadAspect":1.4095238095238096,"…",
+  "body": "sha256(27179):7a1f637be27b049f93fb79c4cea95567def1f360c4721f4cb540b27903767fed {"view":{"bookId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","editable":true,"state":{"interior":"classic","dedication":"Любимой маме","showToc":true,"endText":null,"titlePage":true,"photoPlacement":"chapters","customCount":0,"styleJson":"{}"},"imageWidths":[600,1200],"spreadAspect":1.4095238095238096,"…",
   "headers": {
     "cache-control": "no-store",
     "content-type": "application/json; charset=utf-8",
@@ -461,7 +461,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Контекст 2B — все 19 маршрутов) > pagesAiInfo, pagesAi, pagesChapters, pagesChaptersUpdate совпадают байт в байт 12`] = `
 {
-  "body": "sha256(25390):939ae11e8b5275e4671db58bde1cf1d1f3bd706ce0b1bb6be468784fd6470b33 {"view":{"bookId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","editable":true,"state":{"interior":"classic","dedication":"Любимой маме","showToc":true,"endText":null,"titlePage":true,"photoPlacement":"chapters","customCount":0,"styleJson":"{}"},"imageWidths":[600,1200],"spreadAspect":1.4095238095238096,"…",
+  "body": "sha256(27179):7a1f637be27b049f93fb79c4cea95567def1f360c4721f4cb540b27903767fed {"view":{"bookId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","editable":true,"state":{"interior":"classic","dedication":"Любимой маме","showToc":true,"endText":null,"titlePage":true,"photoPlacement":"chapters","customCount":0,"styleJson":"{}"},"imageWidths":[600,1200],"spreadAspect":1.4095238095238096,"…",
   "headers": {
     "cache-control": "no-store",
     "content-type": "application/json; charset=utf-8",
@@ -473,11 +473,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Контекст 2B — все 19 маршрутов) > pagesGet, pagesUpdate, pagesStudioGet, pagesStudioApply совпадают байт в байт 1`] = `
 {
-  "body": "sha256(23343):1bf221038696fd3d0f969b7d91c399d2b6774a51e31caa3fbc6104aeb6faf1d7 {"bookId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","editable":true,"state":{"interior":"classic","dedication":"Любимой маме","showToc":true,"endText":null,"titlePage":true,"photoPlacement":"chapters","customCount":0,"styleJson":"{}"},"imageWidths":[600,1200],"spreadAspect":1.4095238095238096,"spreads"…",
+  "body": "sha256(25132):213f3505ec845c231b08663dad2da449fce0a9bc652d9f100321326b89e18f9d {"bookId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","editable":true,"state":{"interior":"classic","dedication":"Любимой маме","showToc":true,"endText":null,"titlePage":true,"photoPlacement":"chapters","customCount":0,"styleJson":"{}"},"imageWidths":[600,1200],"spreadAspect":1.4095238095238096,"spreads"…",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""df2h_qkgrr4j0JH8D-P9NfFuI2w"",
+    "etag": ""mvqIFlWN5JJTK6DcF9ij7UndAUE"",
   },
   "request": "GET /api/v1/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/pages",
   "status": 200,
@@ -489,7 +489,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""df2h_qkgrr4j0JH8D-P9NfFuI2w"",
+    "etag": ""mvqIFlWN5JJTK6DcF9ij7UndAUE"",
   },
   "request": "GET /api/v1/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/pages",
   "status": 304,
@@ -498,11 +498,11 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Контекст 2B — все 19 маршрутов) > pagesGet, pagesUpdate, pagesStudioGet, pagesStudioApply совпадают байт в байт 3`] = `
 {
-  "body": "sha256(23540):3ae2ba02fdc5ec19e91833bcf0c18e79514c31f153d2e20abbedd53436a0ee91 {"bookId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","editable":true,"state":{"interior":"classic","dedication":"Любимой маме","showToc":true,"endText":null,"titlePage":true,"photoPlacement":"chapters","customCount":0,"styleJson":"{}"},"imageWidths":[600,1200],"spreadAspect":1.4095238095238096,"spreads"…",
+  "body": "sha256(25395):ad055fb80cbfdb4e5e5f4e3f2910476c288c5ed08a873b121ade7f05a99adbd8 {"bookId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","editable":true,"state":{"interior":"classic","dedication":"Любимой маме","showToc":true,"endText":null,"titlePage":true,"photoPlacement":"chapters","customCount":0,"styleJson":"{}"},"imageWidths":[600,1200],"spreadAspect":1.4095238095238096,"spreads"…",
   "headers": {
     "cache-control": "private, no-cache",
     "content-type": "application/json; charset=utf-8",
-    "etag": ""SRO-dodkufIPXT5nMR9VEXQ2O-o"",
+    "etag": ""Ljesx7VJxEptWzIEJe9bPp5zmb4"",
   },
   "request": "GET /api/v1/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/pages",
   "status": 200,
@@ -514,7 +514,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
   "body": "",
   "headers": {
     "cache-control": "private, no-cache",
-    "etag": ""SRO-dodkufIPXT5nMR9VEXQ2O-o"",
+    "etag": ""Ljesx7VJxEptWzIEJe9bPp5zmb4"",
   },
   "request": "GET /api/v1/books/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/pages",
   "status": 304,
@@ -556,7 +556,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Контекст 2B — все 19 маршрутов) > pagesGet, pagesUpdate, pagesStudioGet, pagesStudioApply совпадают байт в байт 8`] = `
 {
-  "body": "sha256(23343):1bf221038696fd3d0f969b7d91c399d2b6774a51e31caa3fbc6104aeb6faf1d7 {"bookId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","editable":true,"state":{"interior":"classic","dedication":"Любимой маме","showToc":true,"endText":null,"titlePage":true,"photoPlacement":"chapters","customCount":0,"styleJson":"{}"},"imageWidths":[600,1200],"spreadAspect":1.4095238095238096,"spreads"…",
+  "body": "sha256(25132):213f3505ec845c231b08663dad2da449fce0a9bc652d9f100321326b89e18f9d {"bookId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","editable":true,"state":{"interior":"classic","dedication":"Любимой маме","showToc":true,"endText":null,"titlePage":true,"photoPlacement":"chapters","customCount":0,"styleJson":"{}"},"imageWidths":[600,1200],"spreadAspect":1.4095238095238096,"spreads"…",
   "headers": {
     "cache-control": "no-store",
     "content-type": "application/json; charset=utf-8",
@@ -737,7 +737,7 @@ exports[`ответы Nest байт в байт (эталон — прежний
 
 exports[`ответы Nest байт в байт (эталон — прежний mybook-api) (Контекст 2B — все 19 маршрутов) > pagesGet, pagesUpdate, pagesStudioGet, pagesStudioApply совпадают байт в байт 23`] = `
 {
-  "body": "sha256(35699):29551e971356b1d1868d6746632e1cfafb13b7e939a6becc3aaac78b7359e0f5 {"view":{"bookId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","editable":true,"state":{"interior":"classic","dedication":"Любимой маме","showToc":true,"endText":null,"titlePage":true,"photoPlacement":"chapters","customCount":0,"styleJson":"{}"},"imageWidths":[600,1200],"spreadAspect":1.4095238095238096,"…",
+  "body": "sha256(37488):4e96235a81374b0f57a6f416d6f2004afdb731e78b856e24bf706b1abf4d9464 {"view":{"bookId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","editable":true,"state":{"interior":"classic","dedication":"Любимой маме","showToc":true,"endText":null,"titlePage":true,"photoPlacement":"chapters","customCount":0,"styleJson":"{}"},"imageWidths":[600,1200],"spreadAspect":1.4095238095238096,"…",
   "headers": {
     "cache-control": "no-store",
     "content-type": "application/json; charset=utf-8",

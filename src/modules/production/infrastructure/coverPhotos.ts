@@ -2,6 +2,8 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import type { CoverTemplate } from "@/lib/book/covers";
+import { materialTint } from "@/lib/book/covers/svg-kit";
 import { getFile } from "@/shared/infrastructure/storage";
 
 /**
@@ -37,6 +39,27 @@ export function coverPhotoResized(key: string, width: number): Promise<Buffer> {
     cache.set(id, hit);
   }
   return hit;
+}
+
+/**
+ * Картинка шаблона для рисунка обложки: снимок, а у обложек на ткани и коже — фактура, уже перекрашенная в цвет шаблона
+ * (та же формула, что у фильтра в браузере, — materialTint). undefined — рисунку картинка не нужна.
+ */
+export async function coverImageHref(template: Pick<CoverTemplate, "photo" | "material">, width?: number): Promise<string | undefined> {
+  if (template.photo) return coverPhotoDataUrl(template.photo.photo.key, width);
+  if (!template.material) return undefined;
+  const { luma, offset } = materialTint(template.material);
+  const source = width ? await coverPhotoResized(template.material.key, width) : await coverPhotoOriginal(template.material.key);
+  const row: [number, number, number] = [...luma];
+  const tinted = await sharp(source).recomb([row, row, row]).linear([1, 1, 1], offset.map((o) => o * 255)).jpeg({ quality: 88 }).toBuffer();
+  return `data:image/jpeg;base64,${tinted.toString("base64")}`;
+}
+
+/** Картинки шаблона (CoverTemplate.assets) — функцией по ключу для рисунка обложки. */
+export async function coverAssets(template: Pick<CoverTemplate, "assets">, width?: number): Promise<((key: string) => string) | undefined> {
+  if (!template.assets?.length) return undefined;
+  const loaded = new Map(await Promise.all(template.assets.map(async (key) => [key, await coverPhotoDataUrl(key, width)] as const)));
+  return (key) => loaded.get(key) ?? "";
 }
 
 export async function coverPhotoDataUrl(key: string, width?: number) {

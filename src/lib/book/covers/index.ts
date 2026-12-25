@@ -7,9 +7,11 @@ import { approvedDesignEditions, availableDesignEditions } from "../approved-des
 import { isEditionCover } from "../design-edition-ids";
 import { activeCustomCovers, customCover } from "../cover-registry";
 import type { CoverGeometry, Rect } from "../formats";
-import { classicTemplates, linen } from "./classic";
-import { clientPhotoOrder, clientPhotoTemplates } from "./client-photo";
+import { classicTemplates } from "./classic";
+import { clientPhotoTemplates } from "./client-photo";
 import { collectionTemplates } from "./collection";
+import { keepsakeTemplates } from "./keepsake";
+import { masterTemplates } from "./masters";
 import { photoCollection } from "./photo";
 import { withoutLines } from "./lines";
 import { APPROVED_DESIGNS_V1, canChooseOpenLetter, OPEN_LETTER_COVER, type DesignEdition } from "./openletter-rollout";
@@ -20,28 +22,28 @@ export type { ArtContext } from "./svg-kit";
 export { stripLines, withoutLines } from "./lines";
 export { coverMoods, type CoverMood, type CoverTemplate, type CoverTextContent, type CoverTextStyle } from "./types";
 
-const builtIn = [...classicTemplates, ...collectionTemplates, ...photoCollection, ...clientPhotoTemplates, ...approvedDesignEditions.map((e) => e.cover)];
+const builtIn = [...classicTemplates, ...collectionTemplates, ...photoCollection, ...masterTemplates, ...keepsakeTemplates, ...clientPhotoTemplates, ...approvedDesignEditions.map((e) => e.cover)];
 const byId: Record<string, CoverTemplate> = Object.fromEntries(builtIn.map((t) => [t.id, t]));
 
 /**
- * Рисованные обложки, у которых есть замена на снимке: из выбора убраны, но книги с ними
+ * Рисованные кодом обложки, у которых есть замена — на снимке, на музейной работе (masters) или, у прежних обложек с фото
+ * клиента, в настоящих вещах и переплётах (keepsake): из выбора убраны, но книги с ними
  * по-прежнему открываются и печатаются как раньше.
  */
-const retired = new Set(["blossom", "sage", "terracotta", "noir", "hearts", "ocean", "terrazzo", "script", "tulips", "mountains"]);
+const retired = new Set(["blossom", "sage", "terracotta", "noir", "hearts", "ocean", "terrazzo", "script", "tulips", "mountains", "oyu", "constellation", "linen", "sunrise", "midnight", "herbarium", "deco", "leather", "letter", "lemons", "photo", ...clientPhotoTemplates.map((t) => t.id)]);
 for (const id of retired) byId[id] = { ...byId[id], hidden: true };
 
 /** Все встроенные обложки, включая убранные из выбора. */
 export const allCoverTemplates: CoverTemplate[] = builtIn.map((t) => byId[t.id]);
 
 /**
- * Встроенные обложки в порядке выбора: сначала на готовых снимках (чередуем настроения), затем
- * с фото клиента, затем рисованные.
+ * Встроенные обложки в порядке выбора: сначала на музейных работах и готовых снимках (чередуем
+ * настроения), затем с фото клиента (keepsake).
  */
 export const coverTemplates: CoverTemplate[] = [
-  "peony", "sakura", "alatau", "tenderness", "velvet", "eucalyptus", "milkyway", "flax", "roses", "clouds", "saddle", "lavender",
+  "artmagnolia", "peony", "artlilies", "sakura", "artmorris", "alatau", "artfern", "artpoppy", "artwave", "artmist", "artvelvet", "artmaple", "artbay", "tenderness", "velvet", "eucalyptus", "milkyway", "flax", "roses", "clouds", "saddle", "lavender",
   "dusk", "marble", "bouquet", "mist", "lights", "dried", "peaks", "party", "postcards", "meadow", "surf", "autumn", "steppe", "mint",
-  ...clientPhotoOrder, "photo",
-  "oyu", "constellation", "linen", "sunrise", "midnight", "herbarium", "deco", "leather", "letter", "lemons",
+  ...keepsakeTemplates.map((t) => t.id),
 ].map((id) => byId[id]);
 
 /** Что видит клиент в выборе: опубликованные шаблоны из CRM, затем встроенные. */
@@ -53,7 +55,7 @@ export function pickerCovers(edition?: DesignEdition): CoverTemplate[] {
   if (edition !== APPROVED_DESIGNS_V1 && !letter) return base;
   return [
     ...(edition === APPROVED_DESIGNS_V1 ? availableDesignEditions().map(({ cover }) => ({ ...cover, hidden: false })) : []),
-    ...base.flatMap((t) => letter && t.id === "letter" && !t.custom ? [t, byId[OPEN_LETTER_COVER]] : [t]),
+    ...base.flatMap((t) => letter && t.id === "postcards" && !t.custom ? [t, byId[OPEN_LETTER_COVER]] : [t]),
   ];
 }
 
@@ -74,7 +76,7 @@ export const PICKER_SHOWN = 12;
 
 /** Шаблон по id; lines = false — без декоративных линий (books.cover_lines): тот же объект на каждый вызов. */
 export function getCoverTemplate(id: string, lines = true): CoverTemplate {
-  const template = (isEditionCover(id) ? customCover(id) : undefined) ?? (Object.hasOwn(byId, id) ? byId[id] : customCover(id)) ?? linen;
+  const template = (isEditionCover(id) ? customCover(id) : undefined) ?? (Object.hasOwn(byId, id) ? byId[id] : customCover(id)) ?? byId.linen;
   return lines ? template : withoutLines(template);
 }
 

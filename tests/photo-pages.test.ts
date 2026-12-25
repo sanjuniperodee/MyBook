@@ -29,9 +29,10 @@ describe("обложки с фото", () => {
     const slots = coverPhotoSlots(t);
     for (const g of [coverFrontGeometry(getFormat("a5")), coverSpreadGeometry(getFormat("square"), 96)]) {
       const full = renderCoverSvg(t, g, { uid: "t", photos: Array(slots).fill(href) }, { pxPerMm: 0.5, noTexture: true });
-      expect(full.match(/<image /g)?.length).toBe(slots);
+      // Фактура переплёта (cloth) — <image id=…> в <defs>, снимки на местах — без id.
+      expect(full.match(/<image (?!id=)/g)?.length).toBe(slots);
       const empty = renderCoverSvg(t, g, { uid: "t" }, { pxPerMm: 0.5, noTexture: true });
-      expect(empty).not.toContain("<image ");
+      expect(empty).not.toMatch(/<image (?!id=)/);
       for (let i = 0; i < slots; i++) expect(empty).toContain(`tp${i}sky`);
       for (const svg of [full, empty]) {
         expect(svg).not.toMatch(/NaN|undefined/);

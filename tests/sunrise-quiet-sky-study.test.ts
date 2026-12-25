@@ -10,7 +10,7 @@ import {openerArtShapes} from "../src/lib/book/interior-art/opener-art";
 
 describe("Sunrise / Quiet Sky private study",()=>{
  it("leaves the original pair and catalogue alone",()=>{
-  expect(getCoverTemplate("sunrise")).toBe(sunrise);
+  expect(getCoverTemplate("sunrise")).toEqual({ ...sunrise, hidden: true });
   expect(getInteriorDesign("watercolor")).toBe(watercolor);
   expect(isKnownCover(c.id)).toBe(false);expect(c.hidden).toBe(true);
   expect(c.id).toBe(i.id);

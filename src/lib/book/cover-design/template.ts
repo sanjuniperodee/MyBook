@@ -49,7 +49,7 @@ export function templateForCover(template: CoverTemplate, front: CoverDesign | n
   const out: CoverTemplate = { ...template };
   if (fill) {
     const paper = backgroundMid(fill.bg);
-    out.back = { ...template.back, color: inkOn(paper), brandPaper: paper, mirror: false };
+    out.back = { ...template.back, color: inkOn(paper), brandPaper: paper, brand: undefined, mirror: false };
   }
   if (spine) out.spine = { ...template.spine, color: inkOn(backgroundMid(spine)) };
   // Свой фон лица: рисунка шаблона нет вовсе — ни фактуры, ни образца шаблона.

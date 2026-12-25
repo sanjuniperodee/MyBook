@@ -22,10 +22,10 @@ describe("only the three accepted preview directions", () => {
       expect(pickerIDs.has(id)).toBe(false);
     }
   });
-  it("still resolves all six original selections by identity", () => {
-    expect(getCoverTemplate("herbarium")).toBe(originalHerbarium);
-    expect(getCoverTemplate("oyu")).toBe(originalOyu);
-    expect(getCoverTemplate("polaroid")).toBe(originalPolaroid);
+  it("still resolves all six original selections (drawn covers are only retired from the picker)", () => {
+    expect(getCoverTemplate("herbarium")).toEqual({ ...originalHerbarium, hidden: true });
+    expect(getCoverTemplate("oyu")).toEqual({ ...originalOyu, hidden: true });
+    expect(getCoverTemplate("polaroid")).toEqual({ ...originalPolaroid, hidden: true });
     expect(getInteriorDesign("herbarium")).toBe(originalHerbariumInterior);
     expect(getInteriorDesign("oyu")).toBe(originalOyuInterior);
     expect(getInteriorDesign("memories")).toBe(originalMemories);

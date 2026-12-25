@@ -9,7 +9,7 @@ import { openerArtShapes } from "../src/lib/book/interior-art/opener-art";
 import { openerFlow } from "../src/lib/book/page-geometry";
 describe("isolated Gatsby Foyer study", () => {
     it("does not register the proof or change the original book's cover/opener lookup", () => {
-        expect(getCoverTemplate("deco")).toBe(originalCover);
+        expect(getCoverTemplate("deco")).toEqual({ ...originalCover, hidden: true });
         expect(getInteriorDesign("deco")).toBe(originalInterior);
         expect(originalInterior.opener.art).toBe("sunburst");
         expect(isKnownCover(decoFoyerCover.id)).toBe(false);

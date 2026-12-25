@@ -1,4 +1,4 @@
-import { backMiddle, def, serifItalic, TOP } from "./kit";
+import { def, serifItalic, TOP } from "./kit";
 
 export const bouquet = def({
   id: "bouquet",
@@ -9,5 +9,5 @@ export const bouquet = def({
   title: serifItalic("#6E2238"),
   soft: "#8E4456",
   ornament: { kind: "heart", color: "#B8586F" },
-  back: backMiddle,
+  back: { area: { x: 0.1, y: 0.07, w: 0.62, h: 0.34 } },
 });

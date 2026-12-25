@@ -17,6 +17,7 @@ export const magazine: InteriorDesign = {
     align: "left",
     number: "padded",
     numeral: { font: "oswald", weight: 600, size: 110 },
+    numeralAfter: 0.3,
     titleSize: 34,
     top: 0.12,
     vignette: false,

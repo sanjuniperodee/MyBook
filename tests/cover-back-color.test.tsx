@@ -269,17 +269,21 @@ describe("цвет оборота: превью = печать", () => {
 describe("марка MYBOOKS на обороте", () => {
   // 27.11.2026: под маркой рисовалась «контрастная» к её цвету плашка — у шаблонов с цветными чернилами вышел чёрный
   // прямоугольник под розовыми буквами. Плашка нужна только своей однотонной заливке (слои конструктора поверх).
-  it("у оборота шаблона — без подложки, цветом чернил шаблона; у своей заливки — подложка цвета заливки", () => {
+  it("у оборота шаблона — без подложки, цветом чернил шаблона (на узорной ткани — бумажная бирка, back.brandPaper); у своей заливки — подложка цвета заливки", () => {
     const W = backRect.w;
     const H = backRect.h;
     const content = { ...backContent(book(), [], now), photos: [] };
     for (const template of allCoverTemplates) {
       for (const layout of ["quote", "letter", "polaroids"] as const) {
         const { brand } = designBack(template, W, H, { ...content, layout });
-        expect(brand.paper, `${template.id} ${layout}`).toBeNull();
+        expect(brand.paper, `${template.id} ${layout}`).toBe(template.back.brandPaper ?? null);
+      }
+      if (template.back.brandPaper) {
+        expect(["phsilk", "phmorris"]).toContain(template.id);
+        continue;
       }
       const minimal = designBack(template, W, H, { ...content, text: "" }).brand;
-      expect(minimal, template.id).toMatchObject({ paper: null, color: template.back.mirror ? template.names.color : template.back.color });
+      expect(minimal, template.id).toMatchObject({ paper: null, color: template.back.brand ?? (template.back.mirror ? template.names.color : template.back.color) });
     }
     const filled = templateForCover(getCoverTemplate("linen"), null, parseCoverBack({ background: { kind: "color", color: "#1F1A17" } }));
     expect(designBack(filled, W, H, content).brand).toMatchObject({ paper: "#1F1A17", color: "#ffffff" });

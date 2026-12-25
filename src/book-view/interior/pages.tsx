@@ -18,6 +18,7 @@ import { opalPlate } from "@/lib/book/design-proofs/opal-herbarium";
 import { openLetterComposition, openLetterOpener } from "@/lib/book/interior-art/openletter";
 import { openerFlow, textArea, pageSide } from "@/lib/book/page-geometry";
 import { dedicationFit } from "@/lib/book/dedication-fit";
+import { balancedShare } from "@/lib/book/balance";
 import { openerPlate } from "@/lib/book/opener-plate";
 import { openerFit } from "@/lib/book/opener-fit";
 import { openerMaterialBand } from "@/lib/book/opener-material-band";
@@ -105,7 +106,7 @@ function ChapterMark({ kit, colors, number, numeralSize = kit.sizes.numeral }: {
   if (mark?.kind === "label")
     return <div style={{ ...(design.opener.kicker ? { ...faceCss(design.opener.kicker, S.kicker, u), lineHeight: faceLineHeight(design.opener.kicker) } : labelCss(kit, colors.accent)), color: colors.accent, marginBottom: u.pt(S.kickerGap) }}>{mark.text}</div>;
   if (mark?.kind === "numeral")
-    return <div style={{ ...faceCss(design.opener.numeral ?? design.display, numeralSize, u), lineHeight: OPENER.numeral.lineHeight, color: colors.accent, marginBottom: u.pt(numeralSize * OPENER.numeral.after) }}>{mark.text}</div>;
+    return <div style={{ ...faceCss(design.opener.numeral ?? design.display, numeralSize, u), lineHeight: OPENER.numeral.lineHeight, color: colors.accent, marginBottom: u.pt(numeralSize * (design.opener.numeralAfter ?? OPENER.numeral.after)) }}>{mark.text}</div>;
   return null;
 }
 
@@ -154,6 +155,8 @@ export function OpenerPage({ kit, number, title, epigraph, photo, folio, recto, 
   const material = openerMaterialBand(design.opener.materialBand, format, !!shot);
   const plate = letterPlate ?? opalPlate(art, format.widthMm, flow.top, !!shot);
   const folioAt = openerFolio(format, design.frame, shot ? (shot.card ?? shot.img) : null, [velvetPlate?.box, material, plate?.rect]);
+  // Ширина эпиграфа — без висячего последнего слова, как в PDF.
+  const epigraphShare = epigraph ? balancedShare(design, epigraph, S.epigraph, textArea(format).w * MM_TO_PT, share(OPENER.epigraph.maxWidth[align])) : 1;
   const shapes = [
     ...(art ? openerArtShapes(art, { w: format.widthMm, h: format.heightMm, flowTop: flow.top, k: flow.k, palette: colors, seed: number ?? 0 }) : []),
     ...(shot ? [] : openerEmblemShapes(design.emblem, { w: format.widthMm, h: format.heightMm, flowTop: flow.top, k: flow.k, palette: colors })),
@@ -179,13 +182,13 @@ export function OpenerPage({ kit, number, title, epigraph, photo, folio, recto, 
           </div>
           {design.opener.vignette === false ? <div style={{ height: u.pt(S.vignetteGap) }} /> : <Vignette kit={kit} rule={VIGNETTE_RULE.opener} colors={colors} align={align} />}
           {epigraph ? (
-            <div style={{ ...italicBody(kit, S.epigraph), lineHeight: OPENER.epigraph.lineHeight, color: colors.muted, maxWidth: OPENER.epigraph.maxWidth[align],
+            <div style={{ ...italicBody(kit, S.epigraph), lineHeight: OPENER.epigraph.lineHeight, color: colors.muted, maxWidth: `${epigraphShare * 100}%`,
                 // Without the PDF line breaker (thumbnail or fonts still loading), do not let a long
                 // quote cross a bottom-aligned picture. The number of lines comes from the same fit as print.
                 ...((shot?.textBottom !== undefined || velvetPlate !== null) && fit.epigraphLines && !kit.breaker
                   ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: fit.epigraphLines, overflow: "hidden" } : {}),
               }}>
-              {displayText(kit, epigraph, italicSpec(kit, S.epigraph), share(OPENER.epigraph.maxWidth[align]), align === "left" ? "left" : "center", { maxLines: fit.epigraphLines || undefined })}
+              {displayText(kit, epigraph, italicSpec(kit, S.epigraph), epigraphShare, align === "left" ? "left" : "center", { maxLines: fit.epigraphLines || undefined })}
             </div>
           ) : null}
         </Placed>
@@ -276,7 +279,9 @@ export function PhotoPage({ kit, photos, scene = 0, folio, className, style }: P
 export function TitlePage({ kit, title, subtitle, author, year, className, style }: PageProps & { title: string; subtitle: string; author: string; year: number }) {
   const { design, format, sizes: S, u } = kit;
   const edition = editorialProfile(design);
-  const P = edition ? { ...design.palette, ink: edition.palette.ink, accent: edition.palette.accent, muted: edition.palette.accent, rule: edition.palette.soft } : design.palette;
+  // Титул на картине (titlePage.scene) — та же сцена, место и цвета текста, что у начала главы, как в PDF.
+  const scene = design.titlePage?.scene && !edition ? openerPlate(format, design, false) : null;
+  const P = scene && design.opener.fill ? design.opener.fill : edition ? { ...design.palette, ink: edition.palette.ink, accent: edition.palette.accent, muted: edition.palette.accent, rule: edition.palette.soft } : design.palette;
   const layout = design.titlePage?.layout ?? "center";
   const scale = metricsOf(kit).scale;
   // Кегль — с подбором по самому длинному слову в ширину полосы набора, как в PDF (иначе слово обрезается).
@@ -291,7 +296,7 @@ export function TitlePage({ kit, title, subtitle, author, year, className, style
     );
   };
   const subtitleEl = subtitle ? (
-    <div style={{ ...italicBody(kit, S.subtitle), color: P.muted, marginTop: u.pt(FRONT.subtitle.before), lineHeight: faceLineHeight(quoteFace(design)) }}>{displayText(kit, subtitle, italicSpec(kit, S.subtitle), 1, align)}</div>
+    <div style={{ ...italicBody(kit, S.subtitle), color: P.muted, marginTop: u.pt(FRONT.subtitle.before + (layout === "stack" ? S.title * TITLE_LAYOUT.stackSubtitle : 0)), lineHeight: faceLineHeight(quoteFace(design)) }}>{displayText(kit, subtitle, italicSpec(kit, S.subtitle), 1, align)}</div>
   ) : null;
   const line = titleLineText(design, author);
   const authorEl = line ? <div style={labelCss(kit, P.muted)}>{line}</div> : null;
@@ -337,17 +342,19 @@ export function TitlePage({ kit, title, subtitle, author, year, className, style
   else
     body = (
       <>
-        <Placed top={DISPLAY_TOP.title}>
+        <Placed top={scene ? design.opener.top : DISPLAY_TOP.title}>
           {titleEl(S.title)}
           {subtitleEl}
           {!edition && <Vignette kit={kit} rule={VIGNETTE_RULE.title} colors={P} />}
           {authorEl}
+          {scene ? <div style={{ marginTop: u.pt(S.vignetteGap * 0.6) }}>{yearEl}</div> : null}
         </Placed>
-        <div className="text-center">{yearEl}</div>
+        {scene ? null : <div className="text-center">{yearEl}</div>}
       </>
     );
   return (
-    <PageSurface kit={kit} paper={edition?.palette.ground} shapes={edition ? folioArtwork(edition, "title", format) : [...titleEmblemShapes(design.emblem, layout, { w: format.widthMm, h: format.heightMm, palette: P }), ...pageFrame(kit, P)]} className={className} style={style}>
+    <PageSurface kit={kit} paper={scene ? design.opener.fill?.paper : edition?.palette.ground} shapes={edition ? folioArtwork(edition, "title", format) : [...titleEmblemShapes(design.emblem, layout, { w: format.widthMm, h: format.heightMm, palette: P }), ...pageFrame(kit, P)]} className={className} style={style}>
+      {scene ? <PageImage kit={kit} rect={scene.box} url={scene.url} scene={0} /> : null}
       <TextArea kit={kit} className="flex flex-col">
         {body}
       </TextArea>
@@ -361,12 +368,13 @@ export function DedicationPage({ kit, text, placeholder, className, style }: Pag
   const P = design.palette;
   // Длинное посвящение поднимается и уменьшается так же, как в PDF (dedication-fit.ts).
   const fit = dedicationFit(format, design, text);
+  const width = balancedShare(design, text, fit.size, textArea(format).w * MM_TO_PT, share(FRONT.dedication.maxWidth));
   return (
     <PageSurface kit={kit} shapes={pageFrame(kit, P)} className={className} style={style}>
       <TextArea kit={kit} className="flex flex-col">
         <Placed top={fit.top}>
-          <div style={{ ...italicBody(kit, fit.size), lineHeight: FRONT.dedication.lineHeight, color: P.ink, maxWidth: FRONT.dedication.maxWidth, whiteSpace: "pre-line", overflowWrap: "anywhere", opacity: text ? 1 : 0.4 }}>
-            {text ? displayText(kit, text, italicSpec(kit, fit.size), share(FRONT.dedication.maxWidth), "center") : placeholder}
+          <div style={{ ...italicBody(kit, fit.size), lineHeight: FRONT.dedication.lineHeight, color: P.ink, maxWidth: `${width * 100}%`, whiteSpace: "pre-line", overflowWrap: "anywhere", opacity: text ? 1 : 0.4 }}>
+            {text ? displayText(kit, text, italicSpec(kit, fit.size), width, "center") : placeholder}
           </div>
         </Placed>
       </TextArea>

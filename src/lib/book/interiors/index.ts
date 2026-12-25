@@ -32,6 +32,7 @@ export {
 } from "./types";
 export { applyInteriorStyle, chapterDesign, parseInteriorStyle, isEmptyStyle, fillPalette, luminance, isHexColor, fontRoles, interiorStyleOptions, LIMITS, MAX_STYLED_CHAPTERS, type InteriorStyle, type FontRole, type FontPick } from "./style";
 export { PAPER, PHOTO_COLORS } from "./colors";
-export { interiorDesigns, pickerInteriorDesigns, DEFAULT_INTERIOR, isInteriorId, getInteriorDesign, interiorsForCover, interiorDirection } from "./catalog";
+export { interiorDesigns, isRetiredInterior,
+  pickerInteriorDesigns, DEFAULT_INTERIOR, isInteriorId, getInteriorDesign, interiorsForCover, interiorDirection } from "./catalog";
 export { bookInterior } from "./resolve";
 export { romanNumeral, chapterMark } from "./chapter-mark";

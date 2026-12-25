@@ -88,7 +88,8 @@ describe("обложки с фото клиента", () => {
     const t = getCoverTemplate(id);
     const slots = Math.max(1, t.photoSlots ?? 1);
     const svg = renderCoverSvg(t, coverFrontGeometry(getFormat("a5")), { uid: "s", sampleHref: (k) => `/api/cover-photos/${k}` }, { noTexture: true });
-    expect(svg.match(/<image /g)?.length).toBe(slots);
+    // Снимок фактуры переплёта (cloth) — в <defs> и с id, места под фото — без id.
+    expect(svg.match(/<image (?!id=)/g)?.length).toBe(slots);
     expect(svg).not.toContain("ssky");
   });
 

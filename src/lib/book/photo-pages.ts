@@ -301,7 +301,7 @@ export function openerPhotoPlan(format: BookFormat, design: InteriorDesign): Ope
   if (kind === "full" && design.opener.filmProjection) {
     const w = W*.550, h=w*(H+6)/(W+6);
     const img={x:W*.896-w,y:H*.407,w,h};
-    const stage=cinemaProjectionChapter(img,W,H,pageSide(format));
+    const stage=cinemaProjectionChapter(img,W,H);
     return {img,card:null,...stage,textTop:.052};
   }
   if (kind === "full") {
